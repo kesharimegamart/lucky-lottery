@@ -317,6 +317,27 @@ main.wrap{position:relative;z-index:1}
   main.wrap{row-gap:8px;padding-bottom:18px}
   .wrap .result-ticker{order:-100;margin:0;padding:6px 9px}
   .wrap .recent-panel{order:-99;margin:0;padding:7px 8px}
+
+/* Display-only number ranges; no extra database reads. */
+.wrap .number-ranges{order:-98;margin:0;padding:8px;border:1.5px solid #ffca62;border-radius:14px;background:linear-gradient(135deg,#5b1010,#2c0909);min-width:0}
+.number-ranges h2{font-size:13px;color:#ffe6a4;text-align:center;margin:0 0 7px;letter-spacing:.25px}
+.number-range-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.range-card,.range-badge{--range-light:#a1edb2;--range-dark:#075b29;--range-mid:#16833c;background:linear-gradient(150deg,var(--range-mid),var(--range-dark));color:#fff;border:1px solid var(--range-light)}
+.range-small{--range-light:#a1edb2;--range-dark:#075b29;--range-mid:#16833c}
+.range-medium{--range-light:#93d1ff;--range-dark:#102c86;--range-mid:#175fbe}
+.range-big{--range-light:#ffda83;--range-dark:#8b3006;--range-mid:#ce650b}
+.range-bigger{--range-light:#e0b0ff;--range-dark:#4b137d;--range-mid:#8d29be}
+.range-card{text-align:center;padding:9px 2px;border-radius:10px;min-width:0;box-shadow:inset 0 1px 7px #ffffff30;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.range-card strong,.range-card small{display:block;white-space:nowrap}
+.range-card strong{font-size:clamp(10px,3vw,16px);font-weight:900}
+.range-card small{font-size:clamp(9px,2.5vw,13px);margin-top:4px;color:#fff}
+.range-card.range-active{border-color:#fff3a5;outline:1px solid #ffe34d;box-shadow:0 0 9px #ffd45b,inset 0 0 8px #ffe34d60}
+.range-badge{display:inline-block;border-radius:6px;font-size:10px;font-weight:900;padding:3px 6px;line-height:1.2;white-space:nowrap}
+.recent-item .range-badge{display:block;margin:4px 1px 0;padding:3px 0;font-size:clamp(8px,2.3vw,11px)}
+.result-classification .range-badge{font-size:13px;padding:6px 10px;border-radius:999px}
+#slots .slot-classification .range-badge{font-size:clamp(8px,2.2vw,10px);padding:3px 5px}
+@media(max-width:340px){.number-range-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
   .recent-item:first-child{background:linear-gradient(135deg,#805017,#45100c);border-color:#ffdd77;box-shadow:inset 0 0 0 1px #ffdd7770}
   .wrap .market-panel,.wrap .result-formats,.wrap .today-summary,.wrap .winners-showcase,.wrap .compact-results,.wrap .compact-history{margin:0}
   .wrap .home-wallet{margin-bottom:0!important}
@@ -335,6 +356,7 @@ main.wrap{position:relative;z-index:1}
 <main class="wrap">
 <div class="result-ticker"><span class="ticker-label">📢 LIVE RESULTS</span><div class="ticker-window"><span class="ticker-content" id="resultTicker">आज के रिजल्ट लोड हो रहे हैं…</span></div></div>
 <section class="recent-panel" aria-label="आज के अंतिम पाँच रिजल्ट"><div class="recent-head"><strong>📊 Last 5 Results</strong><a href="#today-results">पूरा रिजल्ट देखें ›</a></div><div class="recent-list" id="recentResults"><div class="recent-empty">रिजल्ट लोड हो रहे हैं…</div></div></section>
+<section class="number-ranges" id="numberRanges" aria-label="Number categories"><h2>NUMBER CATEGORIES</h2><div class="number-range-grid"><div class="range-card range-small" data-range="SMALL"><strong>SMALL</strong><small>001–250</small></div><div class="range-card range-medium" data-range="MEDIUM"><strong>MEDIUM</strong><small>251–500</small></div><div class="range-card range-big" data-range="BIG"><strong>BIG</strong><small>501–750</small></div><div class="range-card range-bigger" data-range="BIGGER"><strong>BIGGER</strong><small>751–999<br>+ 000</small></div></div></section>
 <section class="market-quotes-panel" aria-label="मार्केट भाव">
   <div class="market-quotes-grid">
     <a class="market-quote-link" href="https://www.tradingview.com/symbols/NSE-NIFTY/" target="_blank" rel="noopener noreferrer"><strong>Nifty 50</strong><small>भाव देखें ↗</small></a>
@@ -448,13 +470,18 @@ main.wrap{position:relative;z-index:1}
 <div class="result-format"><dt>Double Digit</dt><dd id="doubleResult">—</dd></div>
 <div class="result-format"><dt>Triple Digit</dt><dd id="tripleResult">—</dd></div>
 </dl>
-<section class="hero" id="today-results"><div class="eyebrow">TODAY'S TRIPLE DIGIT RESULT</div><div class="balls" id="heroBalls"><div class="ball">—</div><div class="ball">—</div><div class="ball">—</div></div><div class="result-classification" id="heroClassification" aria-label="आखिरी अंक से रंग और ऑड ईवन"></div><div class="resultMeta" id="heroTime">आज का प्रकाशित रिजल्ट</div><div class="next" id="nextText">रिजल्ट लोड हो रहे हैं…</div></section>
+<section class="hero" id="today-results"><div class="eyebrow">TODAY'S TRIPLE DIGIT RESULT</div><div class="balls" id="heroBalls"><div class="ball">—</div><div class="ball">—</div><div class="ball">—</div></div><div class="result-classification" id="heroClassification" aria-label="रंग, ऑड ईवन और नंबर कैटेगरी"></div><div class="resultMeta" id="heroTime">आज का प्रकाशित रिजल्ट</div><div class="next" id="nextText">रिजल्ट लोड हो रहे हैं…</div></section>
 <details class="compact-results" id="todayDrawer"><summary>📋 आज के सभी रिजल्ट <span>देखें ▼</span></summary><div class="sectionTitle"><h2>आज के रिजल्ट</h2><small>10:00 AM – 9:00 PM</small></div><div class="grid" id="slots"></div>
 </details>
 <details class="compact-history" id="historyDrawer"><summary>📅 पिछले 30 दिन के रिजल्ट <span>देखें ▼</span></summary><div class="sectionTitle" id="history-section"><h2>पिछले 30 दिन</h2><small>पुराने प्रकाशित रिजल्ट</small></div><div class="history-tools"><label for="historyDateFilter">📅 तारीख चुनें</label><select id="historyDateFilter" aria-label="पुराने रिजल्ट की तारीख"><option value="all">सभी उपलब्ध तारीखें</option></select><button type="button" id="historyReset">सभी</button></div><div id="history"></div>
 </details>
 <p class="note">Only for Fun</p></main>
 <div id="drawOverlay" role="status" aria-live="off" aria-label="अगला रिजल्ट आने वाला है"><div class="drawBrand">★ LUCKY LOTTERY ★</div><div class="drawLabel">⏳ अगला रिजल्ट आने में</div><div class="drawDigit" id="drawDigit">10</div><div class="drawNote">सेकंड • मनोरंजन के लिए</div></div>
+<script>
+function luckyNumberRange(number){const n=String(number??'');if(!/^\d{3}$/.test(n))return '';const v=Number(n)||1000;return v<=250?'SMALL':v<=500?'MEDIUM':v<=750?'BIG':'BIGGER'}
+function luckyRangeBadge(number){const range=luckyNumberRange(number);return range?'<span class="range-badge range-'+range.toLowerCase()+'">'+range+'</span>':''}
+function luckyHighlightRange(number){const range=luckyNumberRange(number);document.querySelectorAll('#numberRanges [data-range]').forEach(card=>{const active=card.dataset.range===range;card.classList.toggle('range-active',active);if(active)card.setAttribute('aria-current','true');else card.removeAttribute('aria-current')})}
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import { getFirestore, collection, getDocs, query, where, Timestamp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
@@ -481,7 +508,7 @@ function serialize(d){const {publishAt,...rest}=d;return {...rest,publishMs:stam
 function merge(docs){const map=new Map(results.map(x=>[x.id,x]));for(const x of docs)map.set(x.id,x);results=[...map.values()];render()}
 function today(){let d=new Date();document.getElementById('today').textContent=d.toLocaleDateString('hi-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 function updateCountdown(){const now=new Date();const minutes=now.getHours()*60+now.getMinutes();const nextMinute=times.map(t=>{const [h,m]=t.split(':').map(Number);return h*60+m}).find(m=>m*60000>minutes*60000+now.getSeconds()*1000+now.getMilliseconds());const clock=document.getElementById('countdownClock'),slot=document.getElementById('countdownSlot');if(nextMinute===undefined){clock.textContent='--:--';slot.textContent='आज के रिजल्ट का समय पूरा हुआ • कल सुबह 10:00 AM से';return}const target=new Date(now);target.setHours(Math.floor(nextMinute/60),nextMinute%60,0,0);const remaining=Math.max(0,Math.ceil((target-now)/1000));clock.textContent=`${pad(Math.floor(remaining/60))}:${pad(remaining%60)}`;slot.textContent=`अगला निर्धारित स्लॉट: ${fmt(times.find(t=>{const [h,m]=t.split(':').map(Number);return h*60+m===nextMinute}))}`}
-function classificationHTML(number){const n=String(number);if(!/^\d{3}$/.test(n))return '';const odd=Number(n.slice(-1))%2===1;return `<span class="class-badge ${odd?'green':'red'}">${odd?'🟢 GREEN':'🔴 RED'}</span><span class="class-badge odd-even">${odd?'ODD':'EVEN'}</span>`}
+function classificationHTML(number){const n=String(number);if(!/^\d{3}$/.test(n))return '';const odd=Number(n.slice(-1))%2===1;return `<span class="class-badge ${odd?'green':'red'}">${odd?'🟢 GREEN':'🔴 RED'}</span><span class="class-badge odd-even">${odd?'ODD':'EVEN'}</span>${luckyRangeBadge(n)}`}
 function renderResultFormats(number) {
   const digits = String(number ?? '');
   const valid = /^\d{3}$/.test(digits);
@@ -489,7 +516,7 @@ function renderResultFormats(number) {
   document.getElementById('doubleResult').textContent = valid ? digits.slice(-2) : '—';
   document.getElementById('tripleResult').textContent = valid ? digits : '—';
 }
-function render(){today();let now=new Date(),tk=dateKey(now),todayItems=results.filter(x=>x.date===tk&&stamp(x)<=now.getTime()).sort((a,b)=>a.time.localeCompare(b.time));let latest=todayItems[todayItems.length-1];renderResultFormats(latest?.number);const heroClass=document.getElementById("heroClassification");heroClass.innerHTML=latest?classificationHTML(latest.number):"";let balls=document.getElementById('heroBalls');balls.innerHTML='';(latest?latest.number:'---').split('').forEach(n=>{let b=document.createElement('div');b.className='ball';b.textContent=n;balls.appendChild(b)});document.getElementById('heroTime').textContent=latest?'प्रकाशित समय: '+fmt(latest.time):'अभी कोई रिजल्ट प्रकाशित नहीं हुआ';let next=times.find(t=>!todayItems.some(x=>x.time===t));document.getElementById('nextText').textContent=next?'अगला निर्धारित स्लॉट: '+fmt(next):'आज के सभी स्लॉट पूरे हो गए';let html='';times.forEach(t=>{let x=todayItems.find(x=>x.time===t);html+=`<div class="slot ${x?'published':''}"><div class="slotHead"><span>${fmt(t)}</span><span class="status">${x?'PUBLISHED':'UPCOMING'}</span></div>${x?`<div class="slot-result-line"><div class="num">${x.number}</div><div class="slot-classification">${classificationHTML(x.number)}</div></div>`:'<div class="pending">रिजल्ट बाकी</div>'}</div>`});document.getElementById('slots').innerHTML=html;let days=[];for(let i=0;i<30;i++){let d=new Date();d.setDate(d.getDate()-i);let k=dateKey(d),arr=results.filter(x=>x.date===k&&stamp(x)<=now.getTime()).sort((a,b)=>a.time.localeCompare(b.time));if(arr.length)days.push({date:k,items:arr})}document.getElementById('history').innerHTML=days.length?days.map(day=>`<div class="slot" data-history-date="${day.date}" style="margin-bottom:9px"><b>${new Date(day.date+'T12:00:00').toLocaleDateString('hi-IN',{day:'numeric',month:'long',year:'numeric'})}</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${day.items.map(x=>`<span class="pill">${fmt(x.time)} · <b style="color:#ffd66b">${x.number}</b></span>`).join('')}</div></div>`).join(''):'<div class="slot" style="color:#e9d8c5">अभी पिछले दिनों का कोई प्रकाशित रिकॉर्ड नहीं है।</div>'}
+function render(){today();let now=new Date(),tk=dateKey(now),todayItems=results.filter(x=>x.date===tk&&stamp(x)<=now.getTime()).sort((a,b)=>a.time.localeCompare(b.time));let latest=todayItems[todayItems.length-1];renderResultFormats(latest?.number);luckyHighlightRange(latest?.number);const heroClass=document.getElementById("heroClassification");heroClass.innerHTML=latest?classificationHTML(latest.number):"";let balls=document.getElementById('heroBalls');balls.innerHTML='';(latest?latest.number:'---').split('').forEach(n=>{let b=document.createElement('div');b.className='ball';b.textContent=n;balls.appendChild(b)});document.getElementById('heroTime').textContent=latest?'प्रकाशित समय: '+fmt(latest.time):'अभी कोई रिजल्ट प्रकाशित नहीं हुआ';let next=times.find(t=>!todayItems.some(x=>x.time===t));document.getElementById('nextText').textContent=next?'अगला निर्धारित स्लॉट: '+fmt(next):'आज के सभी स्लॉट पूरे हो गए';let html='';times.forEach(t=>{let x=todayItems.find(x=>x.time===t);html+=`<div class="slot ${x?'published':''}"><div class="slotHead"><span>${fmt(t)}</span><span class="status">${x?'PUBLISHED':'UPCOMING'}</span></div>${x?`<div class="slot-result-line"><div class="num">${x.number}</div><div class="slot-classification">${classificationHTML(x.number)}</div></div>`:'<div class="pending">रिजल्ट बाकी</div>'}</div>`});document.getElementById('slots').innerHTML=html;let days=[];for(let i=0;i<30;i++){let d=new Date();d.setDate(d.getDate()-i);let k=dateKey(d),arr=results.filter(x=>x.date===k&&stamp(x)<=now.getTime()).sort((a,b)=>a.time.localeCompare(b.time));if(arr.length)days.push({date:k,items:arr})}document.getElementById('history').innerHTML=days.length?days.map(day=>`<div class="slot" data-history-date="${day.date}" style="margin-bottom:9px"><b>${new Date(day.date+'T12:00:00').toLocaleDateString('hi-IN',{day:'numeric',month:'long',year:'numeric'})}</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${day.items.map(x=>`<span class="pill">${fmt(x.time)} · <b style="color:#ffd66b">${x.number}</b> ${luckyRangeBadge(x.number)}</span>`).join('')}</div></div>`).join(''):'<div class="slot" style="color:#e9d8c5">अभी पिछले दिनों का कोई प्रकाशित रिकॉर्ड नहीं है।</div>'}
 // Historical data is downloaded at most once per browser/day and reused locally.
 function saveCache(){try{localStorage.setItem(CACHE_KEY,JSON.stringify({day:dateKey(new Date()),items:results.filter(x=>x.date!==dateKey(new Date())).map(serialize)}))}catch(e){console.warn('Cache unavailable',e)}}
 try{const cache=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(cache?.day===dateKey(new Date())&&Array.isArray(cache.items)){results=cache.items.map(normalize)}}catch(e){console.warn('History cache unavailable',e)}
@@ -638,7 +665,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now(
    miniTime.textContent=latest?latest.time:'अभी उपलब्ध नहीं';
    recent.replaceChildren();
    if(!last.length){const el=document.createElement('div');el.className='recent-empty';el.textContent='अभी कोई प्रकाशित रिजल्ट नहीं';recent.appendChild(el);return}
-   for(const x of last){const el=document.createElement('div');el.className='recent-item';const t=document.createElement('small');t.textContent=x.time;const n=document.createElement('b');n.textContent=x.number;el.append(t,n);recent.appendChild(el)}
+   for(const x of last){const el=document.createElement('div');el.className='recent-item';const t=document.createElement('small');t.textContent=x.time;const n=document.createElement('b');n.textContent=x.number;el.append(t,n);el.insertAdjacentHTML("beforeend",luckyRangeBadge(x.number));recent.appendChild(el)}
  }
  new MutationObserver(refresh).observe(slots,{childList:true});
  refresh();

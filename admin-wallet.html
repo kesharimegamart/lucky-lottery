@@ -40,15 +40,94 @@
 #walletDetails::backdrop{background:#000a}
 #walletDetails .card{margin:12px 0 0}
 #walletDialogTitle{margin:0;color:var(--gold)}
-</style></head><body><main class="wrap"><header class="brand"><div><h1>★ LUCKY LOTTERY ★</h1><p>Admin Wallet • Fun Coins Management</p></div><span class="pill">🔒 Admin Only</span></header>
-<section class="card" id="login"><div class="step">सुरक्षित लॉगिन</div><h2>🔐 Admin Login</h2><label for="email">Admin Email</label><input autocomplete="username" id="email" placeholder="Email डालें" type="email"/><label for="password">Password</label><input autocomplete="current-password" id="password" placeholder="Password डालें" type="password"/><div style="margin-top:17px"><button id="loginBtn" style="width:100%">Login करें</button></div></section>
-<section class="hidden" id="panel"><div class="card"><div class="row"><div><h2 style="margin-bottom:4px">👋 Admin Dashboard</h2><p class="muted" style="margin:0">मूल और Commission Coins का अलग-अलग हिसाब</p></div><button class="secondary" id="logoutBtn">Logout</button></div></div>
+</style><style>
+/* Consistent administration design system; presentation only. */
+:root{color-scheme:light;--bg:#f3f5f8;--panel:#fff;--panel2:#f8fafc;--gold:#173b64;--muted:#5e6c7d;--line:#dce3eb}
+body{margin:0;background:#f3f5f8;color:#17283c;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+body:before{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 14px 38px}
+header.admin-brand,.brand.admin-brand{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;background:#172c43;color:#fff;border:0;border-radius:12px;margin:0 0 16px;text-align:left;box-shadow:none}
+.admin-brand h1{font-size:20px;font-weight:750;letter-spacing:-.3px;margin:0;color:#fff}
+.admin-brand p{font-size:11px;letter-spacing:.3px;color:#b9c7d7;margin:3px 0 0}
+.admin-brand .admin-tag{font-size:10px;letter-spacing:.4px;color:#e7eff7;border:1px solid #8196ad66;border-radius:5px;padding:5px 8px;white-space:nowrap}
+.card,.panel{background:#fff;color:#17283c;border:1px solid #dce3eb;border-radius:12px;padding:16px;box-shadow:0 2px 5px #17283c08;margin-bottom:12px}
+.card h2,.panel h2,.panel h3,.adminList h3{font-size:17px;line-height:1.35;font-weight:750;color:#17283c!important;margin-top:0}
+.muted,.hint,.foot,.msg{font-size:12px;color:#5e6c7d;line-height:1.5}
+label{font-size:12px;font-weight:650;color:#394b61;margin:10px 0 5px}
+input,select{background:#fff;color:#17283c;border:1px solid #cbd5e1;border-radius:7px;padding:9px 11px;min-height:40px;font:inherit;max-width:100%}
+input::placeholder{color:#7a8797}
+input:focus,select:focus{outline:2px solid #80a9d7;outline-offset:1px}
+button,.primary{background:#24558a;color:#fff;border:1px solid #24558a;border-radius:7px;font-size:13px;font-weight:650;padding:9px 13px;min-height:38px;box-shadow:none}
+button.secondary,.secondary{background:#fff;color:#334960;border:1px solid #cbd5e1}
+button.danger,.danger{background:#fff2f2;border:1px solid #e8b7b7;color:#a92525}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2px}
+.admin-nav,.admin-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:4px;background:#e5eaf0;border:1px solid #d6dee8;border-radius:9px;margin:0 0 14px}
+.admin-nav-current,.admin-nav-link,.admin-switch a,.admin-switch span{display:flex;justify-content:center;align-items:center;text-align:center;border:0;border-radius:6px;padding:10px 6px;font-size:12px;font-weight:700;text-decoration:none;color:#465b71;background:transparent}
+.admin-nav-current,.admin-switch span{color:#fff;background:#24558a}
+.admin-nav-link:hover,.admin-switch a:hover{background:#fff}
+.admin-page-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}
+.admin-page-heading h2{font-size:20px!important;margin:0!important}
+.admin-page-heading .secondary{white-space:nowrap}
+#login,#loginPanel{max-width:440px;margin:25px auto}
+#login h2,#loginPanel h2{font-size:21px}
+.admin-public-link{color:#24558a!important;text-decoration:none;font-size:12px;font-weight:650}
+.foot{text-align:center;margin:16px 0 0}
+@media(max-width:480px){.wrap{padding:10px 9px 28px}.card,.panel{padding:12px}.admin-brand h1{font-size:18px}.admin-brand p{font-size:10px}header.admin-brand,.brand.admin-brand{padding:12px;margin-bottom:12px}.admin-brand .admin-tag{font-size:9px;padding:4px 6px}}
+
+#panel>.admin-page-heading{margin-bottom:10px}
+.card h2{margin-bottom:8px}.step{font-size:10px;color:#5e6c7d;letter-spacing:.7px}
+.client-directory{padding:0;overflow:hidden}
+.directory-heading{padding:12px 14px;gap:8px;border-bottom:1px solid #e4e9ef;align-items:center;flex-direction:row;flex-wrap:wrap}
+.directory-heading h2{margin:0}.directory-actions{gap:5px}.directory-actions button{font-size:12px;padding:7px 10px;min-height:34px}
+.directory-filters{padding:0 14px 9px;gap:8px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+#directoryCount{padding:0 14px;margin:3px 0 10px;font-size:11px}
+.directory-table th{background:#edf2f7;color:#445970;font-size:11px}
+.directory-table td,.directory-table th{padding:9px 8px;border-color:#e2e8f0}
+.directory-table td{font-size:12px}.directory-table tr[aria-current="true"] td{background:#eaf3ff}
+.directory-table .row-actions button{padding:5px 7px;min-height:30px;font-size:11px;margin:2px}
+.directory-table .row-actions .withdrawal{background:#fff;color:#9a3232;border:1px solid #e6bcbc}
+.client-active{color:#17643c}.client-inactive{color:#a92525}
+.client-form summary,#commissionSettings summary{cursor:pointer;font-weight:700;color:#173b64;font-size:14px}
+#commissionSettings>button{margin-top:12px}
+.stat{background:#f6f8fb;color:#536478;border:1px solid #dce3eb;border-radius:8px;padding:10px}
+.stat strong{color:#173b64;font-size:clamp(18px,4vw,28px)}
+#walletDetails{background:#f3f5f8;color:#17283c;border:1px solid #cbd5e1;border-radius:12px;padding:12px}
+#walletDialogTitle{color:#17283c}
+#walletDetails .card{margin-top:8px}
+.item{border-color:#e2e8f0;color:#334960}
+.ok{background:#e8f5ed;color:#17643c}.error{background:#fceaea;color:#a92525}
+#status:empty,#walletDialogStatus:empty{display:none}
+@media(max-width:700px){
+.directory-table{overflow:visible;padding:0 10px 10px}
+.directory-table table,.directory-table tbody{display:block;width:100%}
+.directory-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.directory-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border:1px solid #dce3eb;border-radius:9px;padding:10px;margin-top:8px;background:#fff}
+.directory-table td{display:block;min-width:0;border:0;padding:3px 4px;font-size:12px}
+.directory-table td:first-child{white-space:normal;overflow-wrap:anywhere;font-weight:750;font-size:14px}
+.directory-table td:nth-child(2){text-align:right;font-size:11px;font-weight:700}
+.directory-table .coin-value{text-align:left;background:#f2f5f9;border-radius:6px;padding:8px;font-weight:750;font-size:16px}
+.directory-table .coin-value:before,.directory-table td:nth-child(5):before,.directory-table td:nth-child(6):before{display:block;font-size:10px;font-weight:600;color:#5e6c7d;margin-bottom:3px}
+.directory-table td:nth-child(3):before{content:'Principal Coins'}
+.directory-table td:nth-child(4):before{content:'Commission Coins'}
+.directory-table td:nth-child(5):before{content:'Principal'}
+.directory-table td:nth-child(6):before{content:'Commission'}
+.directory-table td:nth-child(5),.directory-table td:nth-child(6){white-space:normal;display:flex;flex-wrap:wrap;gap:3px}
+.directory-table td:nth-child(5):before,.directory-table td:nth-child(6):before{flex-basis:100%}
+.directory-table .row-actions button{margin:0;flex:1 1 auto;padding:5px 6px;font-size:10px;min-height:32px}
+.directory-table td:nth-child(7){grid-column:1/-1}
+.directory-table td:nth-child(7) button{width:100%;font-size:12px}
+.directory-table td[colspan]{grid-column:1/-1}
+}
+</style></head><body><main class="wrap"><header class="brand admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header>
+<section class="card" id="login"><h2>Admin Login</h2><label for="email">Admin Email</label><input autocomplete="username" id="email" placeholder="Email डालें" type="email"/><label for="password">Password</label><input autocomplete="current-password" id="password" placeholder="Password डालें" type="password"/><div style="margin-top:17px"><button id="loginBtn" style="width:100%">Login करें</button></div></section>
+<section class="hidden" id="panel"><div class="admin-page-heading"><h2>Wallet &amp; Commission</h2><button class="secondary" id="logoutBtn">Logout</button></div>
 <nav class="admin-nav" aria-label="Admin काम">
 <span class="admin-nav-current" aria-current="page">Wallet &amp; Commission</span>
-<a class="admin-nav-link" href="./admin.html">Number / Result Admin →</a>
+<a class="admin-nav-link" href="./admin.html">Results →</a>
 </nav>
 <div id="walletView">
-<details class="card" id="commissionSettings"><summary>कमीशन दर सेट करें</summary>
+<details class="card" id="commissionSettings"><summary>Commission Settings</summary>
 <p class="muted" id="commissionCurrent"></p>
 <label for="commissionRate">मासिक दर (%)</label><input id="commissionRate" type="number" min="0" max="100" step="0.01" inputmode="decimal"/>
 <label for="commissionDate">किस तारीख से लागू करें (IST)</label><input id="commissionDate" type="date"/>
@@ -56,12 +135,12 @@
 <p class="muted" id="commissionMessage" role="status"></p>
 </details>
 <section class="card client-directory" aria-labelledby="directoryTitle">
-<div class="directory-heading"><h2 id="directoryTitle">Client List</h2><div class="directory-actions"><button id="openClientForm" type="button">+ नया Client</button><button class="secondary" id="refreshBtn" type="button">Refresh</button></div></div>
+<div class="directory-heading"><h2 id="directoryTitle">Client List</h2><div class="directory-actions"><button id="openClientForm" type="button">+ New Client</button><button class="secondary" id="refreshBtn" type="button">Refresh</button></div></div>
 <div class="directory-filters"><div><label for="clientSearch">Client खोजें</label><input id="clientSearch" type="search" placeholder="Client ID या Firebase UID"/></div><div><label for="clientStatusFilter">स्थिति</label><select id="clientStatusFilter"><option value="all">सभी</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div>
 <p id="directoryCount" class="muted" role="status"></p>
 <div class="directory-table" tabindex="0" role="region" aria-label="Client Wallet सूची"><table><thead><tr><th scope="col">Client ID</th><th scope="col">स्थिति</th><th scope="col" class="coin-value">मूल Coins</th><th scope="col" class="coin-value">कमीशन Coins</th><th scope="col">मूल Coins कार्रवाई</th><th scope="col">कमीशन कार्रवाई</th><th scope="col">History</th></tr></thead><tbody id="clientRows"></tbody></table></div>
 </section>
-<details class="card client-form" id="clientForm"><summary>नया Client Wallet</summary><label for="createClientId">Client ID</label><input id="createClientId" autocomplete="off" maxlength="32" placeholder="जैसे CL001"/>
+<details class="card client-form" id="clientForm"><summary>Create Client Wallet</summary><label for="createClientId">Client ID</label><input id="createClientId" autocomplete="off" maxlength="32" placeholder="जैसे CL001"/>
 <label for="createClientPassword">Client Password</label><input id="createClientPassword" type="password" autocomplete="new-password" minlength="8"/>
 <button id="provisionBtn" style="width:100%;margin-top:13px">Client Login और Wallet बनाएँ</button>
 <p class="muted">पहले से बने Firebase खाते के लिए नीचे उसका UID डालें।</p><label for="newUid">Client Firebase UID</label><input autocomplete="off" id="newUid" placeholder="Firebase Authentication UID"/><button id="createBtn" style="width:100%;margin-top:13px">+ Zero Balance Wallet बनाएँ</button></details>

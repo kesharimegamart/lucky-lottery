@@ -28,7 +28,7 @@
   .directory-table th,.directory-table td{padding:8px;font-size:12px}
 }
 .admin-nav{display:flex;gap:8px;margin-bottom:16px}
-.admin-nav button[aria-pressed="false"]{background:#69443b;color:#fff}
+.admin-nav-current,.admin-nav-link{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:11px 8px;border:1px solid #a67a49;border-radius:10px;font-size:13px;font-weight:800;line-height:1.3}.admin-nav-current{background:#ffda55;color:#27120b}.admin-nav-link{background:#4d2520;color:#ffe4a0;text-decoration:none}.admin-nav-link:focus-visible{outline:2px solid #ffe4a0;outline-offset:2px}
 .result-frame{display:block;width:100%;min-height:70vh;border:0;border-radius:12px;background:#231210}
 
 .directory-table th,.directory-table td{padding:8px 10px}
@@ -44,8 +44,8 @@
 <section class="card" id="login"><div class="step">सुरक्षित लॉगिन</div><h2>🔐 Admin Login</h2><label for="email">Admin Email</label><input autocomplete="username" id="email" placeholder="Email डालें" type="email"/><label for="password">Password</label><input autocomplete="current-password" id="password" placeholder="Password डालें" type="password"/><div style="margin-top:17px"><button id="loginBtn" style="width:100%">Login करें</button></div></section>
 <section class="hidden" id="panel"><div class="card"><div class="row"><div><h2 style="margin-bottom:4px">👋 Admin Dashboard</h2><p class="muted" style="margin:0">मूल और Commission Coins का अलग-अलग हिसाब</p></div><button class="secondary" id="logoutBtn">Logout</button></div></div>
 <nav class="admin-nav" aria-label="Admin काम">
-<button type="button" id="showClients" aria-pressed="true" aria-controls="walletView">क्लाइंट वॉलेट</button>
-<button type="button" id="showResults" aria-pressed="false" aria-controls="resultView">रिज़ल्ट डालें</button>
+<span class="admin-nav-current" aria-current="page">Wallet &amp; Commission</span>
+<a class="admin-nav-link" href="./admin.html">Number / Result Admin →</a>
 </nav>
 <div id="walletView">
 <details class="card" id="commissionSettings"><summary>कमीशन दर सेट करें</summary>
@@ -71,9 +71,7 @@
 <section class="card full"><div class="step">WALLET OVERVIEW</div><h2>🪙 Client Balance</h2><div id="balances"><div class="stat">मूल Coins<strong>—</strong></div><div class="stat">Commission Coins<strong>—</strong></div><div class="stat">Total Coins<strong>—</strong></div><div class="stat">Daily Growth<strong>—</strong><small>केवल अनुमान</small></div></div></section>
 <section class="card" id="walletActionPanel"><select id="action" hidden><option value="principal_add">मूल Coins जोड़ें (+)</option><option value="principal_deduct">मूल Coins निकालें (−)</option><option value="commission_add">Commission Coins जोड़ें (+)</option><option value="commission_deduct">Commission Coins निकालें (−)</option></select><label for="amount">कितने Coins?</label><input id="amount" inputmode="numeric" min="1" placeholder="जैसे 1000" step="1" type="number"/><button id="saveBtn" style="width:100%;margin-top:15px">✓ Coins और History सेव करें</button><p class="hint">सेव करने से पहले Confirmation मिलेगा। Wallet और History साथ में अपडेट होंगे।</p></section>
 <section class="card" id="walletHistoryPanel"><h2>Transaction History</h2><p class="muted">चुने गए Client की सभी एंट्री</p><div class="muted" id="history">Client List से Wallet खोलें</div><button type="button" id="loadOlderWallet" class="secondary hidden">पुरानी एंट्री देखें</button></section></dialog></div>
-<section class="hidden" id="resultView" aria-label="Result Admin">
-<iframe id="resultFrame" class="result-frame" title="Lucky Lottery Result Admin"></iframe>
-</section>
+
 </section>
 <p aria-live="polite" class="muted" id="status" role="status"></p><p class="foot">केवल Virtual Fun Coins • कोई वास्तविक पैसा, जमा या नकद निकासी नहीं</p></main><script type="module">
 import {initializeApp,deleteApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
@@ -95,21 +93,8 @@ function admin(){return auth.currentUser?.uid===ADMIN_UID}
 function requireAdmin(){if(!admin())throw Error('Admin access required')}
 function setBusy(v){busy=v;for(const id of ['saveBtn','createBtn','refreshBtn','provisionBtn'])$(id).disabled=v}
 function number(n){return Number(n||0).toLocaleString('en-IN')}
-onAuthStateChanged(auth,u=>{if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close();changeAdminView(false);$('resultFrame').removeAttribute('src')}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);if(u&&u.uid===ADMIN_UID){status('Admin login सफल');refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
+onAuthStateChanged(auth,u=>{if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);if(u&&u.uid===ADMIN_UID){status('Admin login सफल');refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
 $('loginBtn').onclick=async()=>{try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){status(e.message,true)}};
-function changeAdminView(showResults) {
-  $('walletView').classList.toggle('hidden', showResults);
-  $('resultView').classList.toggle('hidden', !showResults);
-  $('showClients').setAttribute('aria-pressed', String(!showResults));
-  $('showResults').setAttribute('aria-pressed', String(showResults));
-  if (showResults && !$('resultFrame').hasAttribute('src')) {
-    $('resultFrame').src = './admin.html';
-  }
-}
-$('showClients').onclick = () => changeAdminView(false);
-$('showResults').onclick = () => {
-  if (admin()) changeAdminView(true);
-};
 $('logoutBtn').onclick=()=>signOut(auth);
 let directoryClients = [];
 const commissionDoc = doc(db, 'settings', 'walletCommissionRates');

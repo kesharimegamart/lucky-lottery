@@ -88,6 +88,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 .directory-table .row-actions button{padding:5px 7px;min-height:30px;font-size:11px;margin:2px}
 .directory-table .row-actions .withdrawal{background:#fff;color:#9a3232;border:1px solid #e6bcbc}
 .client-active{color:#17643c}.client-inactive{color:#a92525}
+.wallet-account-controls{display:flex;gap:6px;margin-top:5px}.wallet-account-controls button{flex:1}
 .client-form summary,#commissionSettings summary{cursor:pointer;font-weight:700;color:#173b64;font-size:14px}
 #commissionSettings>button{margin-top:12px}
 .stat{background:#f6f8fb;color:#536478;border:1px solid #dce3eb;border-radius:8px;padding:10px}
@@ -136,7 +137,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 </details>
 <section class="card client-directory" aria-labelledby="directoryTitle">
 <div class="directory-heading"><h2 id="directoryTitle">Client List</h2><div class="directory-actions"><button id="openClientForm" type="button">+ New Client</button><button class="secondary" id="refreshBtn" type="button">Refresh</button></div></div>
-<div class="directory-filters"><div><label for="clientSearch">Client खोजें</label><input id="clientSearch" type="search" placeholder="Client ID या Firebase UID"/></div><div><label for="clientStatusFilter">स्थिति</label><select id="clientStatusFilter"><option value="all">सभी</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div>
+<div class="directory-filters"><div><label for="clientSearch">Client खोजें</label><input id="clientSearch" type="search" placeholder="Client ID या Firebase UID"/></div><div><label for="clientStatusFilter">स्थिति</label><select id="clientStatusFilter"><option value="all">सभी</option><option value="active">Active</option><option value="inactive">Locked</option></select></div></div>
 <p id="directoryCount" class="muted" role="status"></p>
 <div class="directory-table" tabindex="0" role="region" aria-label="Client Wallet सूची"><table><thead><tr><th scope="col">Client ID</th><th scope="col">स्थिति</th><th scope="col" class="coin-value">मूल Coins</th><th scope="col" class="coin-value">कमीशन Coins</th><th scope="col">मूल Coins कार्रवाई</th><th scope="col">कमीशन कार्रवाई</th><th scope="col">History</th></tr></thead><tbody id="clientRows"></tbody></table></div>
 </section>
@@ -281,7 +282,7 @@ function renderClientList() {
     if (client.uid === selected) row.setAttribute('aria-current', 'true');
     row.insertCell().textContent = client.label;
     const state = row.insertCell();
-    state.textContent = client.active ? 'Active' : 'Inactive';
+    state.textContent = client.active ? 'Active' : 'Locked';
     state.className = client.active ? 'client-active' : 'client-inactive';
     for (const balance of [client.principalCoins, client.commissionCoins]) {
       const cell = row.insertCell();
@@ -307,7 +308,38 @@ function renderClientList() {
         cell.append(button);
       }
     }
+    const historyCell = row.cells[6];
+    const controls = document.createElement('div');
+    controls.className = 'wallet-account-controls';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = client.active ? 'withdrawal' : 'secondary';
+    toggle.textContent = client.active ? 'Lock' : 'Unlock';
+    toggle.setAttribute('aria-label', client.label + ' ' + toggle.textContent);
+    toggle.onclick = () => toggleWallet(client);
+    controls.append(toggle);
+    historyCell.append(controls);
   }
+}
+async function toggleWallet(client) {
+  if (busy || !admin()) return;
+  const next = !client.active;
+  if (!confirm(client.label + ' — ' + (next ? 'Unlock' : 'Lock') + '? पुराने Coins और History सुरक्षित रहेंगे।')) return;
+  setBusy(true);
+  try {
+    requireAdmin();
+    const ref = doc(db, 'walletClients', client.uid);
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw Error('Wallet नहीं मिला');
+      if (snap.data().active !== client.active) throw Error('स्थिति बदल चुकी है। Refresh करें।');
+      tx.update(ref, {active: next});
+    });
+    client.active = next;
+    renderClientList();
+    status(client.label + (next ? ' Unlock हो गया।' : ' Lock हो गया।'));
+  } catch (error) { status(error.message, true); }
+  finally { setBusy(false); }
 }
 
 $('openClientForm').onclick = () => {

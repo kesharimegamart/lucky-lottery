@@ -72,6 +72,19 @@
 #clientRoundEntry [data-cart]{padding-left:0;list-style:none}
 #clientRoundEntry [data-cart] li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #a17b4360}
 #clientRoundEntry [data-cart] button{margin:0;background:#583626;color:#fff0c5}
+#clientRoundEntry .entry-group{margin-top:16px}
+#clientRoundEntry .entry-group>h3{margin:0 0 8px}
+#clientRoundEntry .entry-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#clientRoundEntry .entry-options.exact{grid-template-columns:1fr}
+#clientRoundEntry .entry-option{min-width:0;background:#251813;border:1px solid #8f704b;border-radius:10px;overflow:hidden}
+#clientRoundEntry .option-heading{margin:0;padding:8px 10px;background:var(--card-color);color:#fff5d5}
+#clientRoundEntry .option-fields{padding:8px}
+#clientRoundEntry .option-fields input,#clientRoundEntry .option-fields select{min-width:0;box-sizing:border-box;width:100%}
+#clientRoundEntry .option-fields p{min-height:36px;margin:4px 0;color:#edd7b3;font-size:.82rem}
+#clientRoundEntry .option-fields button{width:100%;margin:0}
+#clientRoundEntry .option-fields label{margin-top:4px}
+#clientRoundEntry .cart-credit{display:block;color:#d9c299;font-size:.82rem}
+body.round-page .history-card,body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{display:none}
 </style></head><body><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">CLIENT FUN COIN WALLET • केवल मनोरंजन के Virtual Coins</p><section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
 <form id="passwordChangeForm">
 <label for="oldClientPassword">मौजूदा पासवर्ड</label>
@@ -85,20 +98,13 @@
 </form></details><form class="card" id="clientRoundEntry" novalidate>
 <h2>Fun Coin Entry</h2>
 <p class="muted">रिज़ल्ट नंबर Admin सेट करता है। एंट्री 5 मिनट पहले बंद होती है।</p>
-<label>तारीख <input type="date" name="day" required></label>
-<label>राउंड <select name="slot"></select></label>
+<label>तारीख <input type="date" name="day" required readonly></label>
+<label>आज का राउंड चुनें <select name="slot"></select></label>
 <button type="button" name="openSlot">स्लॉट खोलें</button>
 <section data-slot-panel hidden>
 <h3 data-slot-heading></h3>
-<div class="round-cards" data-picks></div>
-<section class="round-pick" data-pick-editor hidden>
-<h3 data-pick-heading></h3>
-<label>जगह <select name="position"></select></label>
-<label>नंबर <input name="pick" inputmode="numeric" autocomplete="off"></label>
-<label>कितनी एंट्री <input type="number" name="quantity" min="1" step="1" value="1" inputmode="numeric"></label>
-<p data-pick-total></p>
-<button type="button" name="addPick">एंट्री जोड़ें</button>
-</section>
+<div data-picks></div>
+<h3>चुनी हुई एंट्री</h3>
 <ul data-cart aria-label="चुनी हुई एंट्री"></ul>
 <button type="submit" name="confirm" disabled>कन्फर्म करें</button>
 </section>

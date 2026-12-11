@@ -80,17 +80,19 @@ export async function placeRoundCart(db, { uid, roundId, requestId, picks }, clo
   const wallet = db.collection('walletClients').doc(uid);
   const round = db.collection('coinRounds').doc(roundId);
   const order = round.collection('orders').doc(uid + '_' + requestId);
+  const result = db.collection('results').doc(roundId);
   const history = wallet.collection('transactions').doc('cart_' + roundId + '_' + requestId);
   const signature = JSON.stringify(rows);
   return db.runTransaction(async tx => {
-    const [current, slot, existing] = await tx.getAll(wallet, round, order);
+    const [current, slot, existing, published] = await tx.getAll(wallet, round, order, result);
     if (existing.exists) {
       if (existing.get('signature') !== signature) throw new Error('Request ID was already used for another pick');
       return { orderId: order.id, cost: existing.get('cost') };
     }
     const now = clock();
     const startMs = Date.parse(roundId.split('_')[0] + 'T00:00:00+05:30');
-    if (now < startMs || roundPhase(now, publishMs) !== 'entries-open' || slot.get('status') !== 'open') {
+    if (now < startMs || roundPhase(now, publishMs) !== 'entries-open' || published.exists ||
+        (slot.exists && slot.get('status') !== 'open')) {
       throw new Error('Round entries are closed');
     }
     const balance = current.get('principalCoins');
@@ -98,6 +100,7 @@ export async function placeRoundCart(db, { uid, roundId, requestId, picks }, clo
       throw new Error('Wallet is inactive or has insufficient Mool Coins');
     }
     const createdAt = new Date(now);
+    if (!slot.exists) tx.create(round, { status: 'open', publishAt: new Date(publishMs) });
     tx.update(wallet, { principalCoins: balance - total, lastTransactionId: history.id });
     tx.create(order, { signature, cost: total, createdAt });
     tx.create(history, { type: 'principal_deduct', amount: total, createdAt, reason: 'round_entry', roundId });

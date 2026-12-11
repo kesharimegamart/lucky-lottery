@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs } from './round-rules.mjs';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries } from './round-rules.mjs';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -24,13 +24,10 @@ function roundId(form) {
 export function mountClientRounds(app) {
   const form = document.getElementById('clientRoundEntry');
   prepare(form);
-  const { day, slot, pick, position, quantity, message, openSlot, addPick, confirm } = form.elements;
+  const { day, slot, message, openSlot, confirm } = form.elements;
   const panel = form.querySelector('[data-slot-panel]');
-  const editor = form.querySelector('[data-pick-editor]');
   const cards = form.querySelector('[data-picks]');
   const list = form.querySelector('[data-cart]');
-  const heading = form.querySelector('[data-pick-heading]');
-  const estimate = form.querySelector('[data-pick-total]');
   const functions = getFunctions(app, 'asia-south1');
   const enter = httpsCallable(functions, 'enterFunRoundCart');
   const positions = {1:'पहला', 2:'बीच', 3:'आखिरी', 12:'पहले दो', 23:'आखिरी दो', 13:'पहला और आखिरी', 123:'पूरा नंबर'};
@@ -38,7 +35,7 @@ export function mountClientRounds(app) {
   const names = Object.fromEntries(Object.keys(categories).map(key => [key, key[0].toUpperCase() + key.slice(1)]));
   const format = value => value.toLocaleString('en-IN');
   let activeSlot;
-  let category;
+  const addButtons = [];
   let requestId;
   let lastOrder;
   let busy = false;
@@ -55,9 +52,11 @@ export function mountClientRounds(app) {
       const cutoff = Date.parse(day.value + 'T' + option.value.replace('-', ':') + ':00+05:30') - entryCutoffMs;
       option.disabled = today !== day.value || Date.now() >= cutoff;
     }
-    openSlot.disabled = busy || !isOpen();
-    addPick.disabled = busy || !isOpen();
-    confirm.disabled = busy || !isOpen() || !cart.length;
+    const open = isOpen();
+    openSlot.disabled = busy || !slot.value || day.value !== today;
+    openSlot.textContent = open ? 'स्लॉट खोलें' : 'स्लॉट देखें';
+    for (const button of addButtons) button.disabled = busy || !open;
+    confirm.disabled = busy || !open || !cart.length;
     if (!isOpen() && !busy) {
       message.textContent = today !== day.value ? 'एंट्री सिर्फ़ आज के राउंड के लिए खुलती है।' :
         [...slot.options].some(option => !option.disabled) ? 'इस राउंड की एंट्री बंद है। अगला राउंड चुनें।' : 'आज की एंट्री बंद हो गई है।';
@@ -65,43 +64,81 @@ export function mountClientRounds(app) {
     return isOpen();
   }
 
-  function updateEstimate() {
-    const count = Number(quantity.value);
-    const rule = categories[category];
-    const valid = Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(count * rule.credit);
-    estimate.textContent = valid
-      ? format(count * rule.cost) + ' Mool Coins कटेंगे · मैच पर ' + format(count * rule.credit) + ' जुड़ेंगे'
-      : 'एंट्री की संख्या सही डालें।';
+  const groups = [
+    ['Colour Categories', ['red', 'green']],
+    ['Number Categories', ['small', 'medium', 'big', 'bigger']],
+    ['Single, Double & Triple', ['single', 'double', 'triple']],
+  ];
+  const labels = {
+    red: '001–500', green: '501–999 + 000', small: '001–250', medium: '251–500',
+    big: '501–750', bigger: '751–999 + 000', single: '1 अंक', double: '2 अंक', triple: '3 अंक',
+  };
+  function field(parent, caption, input) {
+    const label = document.createElement('label');
+    label.append(caption, input);
+    parent.append(label);
+    return input;
   }
 
-  function selectCategory(key) {
-    category = key;
-    const rule = categories[key];
-    heading.textContent = names[key];
-    pick.closest('label').hidden = position.closest('label').hidden = !rule.positions;
-    pick.value = '';
-    pick.maxLength = rule.positions?.[0].length || 3;
-    pick.placeholder = rule.positions ? '0'.repeat(pick.maxLength) : '';
-    position.replaceChildren(...(rule.positions || []).map(value => new Option(positions[value], value)));
-    quantity.value = '1';
-    editor.hidden = false;
-    for (const button of cards.children) button.setAttribute('aria-pressed', String(button.dataset.key === key));
-    updateEstimate();
-  }
-
-  for (const [index, [key, rule]] of Object.entries(categories).entries()) {
-    const button = document.createElement('button');
-    const label = document.createElement('strong');
-    const rate = document.createElement('small');
-    button.type = 'button';
-    button.dataset.key = key;
-    button.style.setProperty('--card-color', colors[index]);
-    button.setAttribute('aria-pressed', 'false');
-    label.textContent = names[key];
-    rate.textContent = format(rule.cost) + ' → ' + format(rule.credit);
-    button.append(label, rate);
-    button.onclick = () => { if (!busy && isOpen()) selectCategory(key); };
-    cards.append(button);
+  let colorIndex = 0;
+  for (const [title, keys] of groups) {
+    const group = document.createElement('section');
+    const heading = document.createElement('h3');
+    const options = document.createElement('div');
+    group.className = 'entry-group';
+    heading.textContent = title;
+    options.className = 'entry-options' + (keys.length === 3 ? ' exact' : '');
+    group.append(heading, options);
+    cards.append(group);
+    for (const category of keys) {
+      const rule = categories[category];
+      const card = document.createElement('section');
+      const title = document.createElement('h4');
+      const fields = document.createElement('div');
+      const estimate = document.createElement('p');
+      const add = document.createElement('button');
+      card.className = 'entry-option';
+      card.id = 'round-pick-' + category;
+      card.style.setProperty('--card-color', colors[colorIndex++]);
+      title.className = 'option-heading';
+      title.textContent = names[category] + ' · ' + labels[category];
+      fields.className = 'option-fields';
+      let position;
+      let number;
+      if (rule.positions?.length > 1) {
+        position = field(fields, 'जगह', document.createElement('select'));
+        position.replaceChildren(...rule.positions.map(key => new Option(positions[key], key)));
+      }
+      if (rule.positions) {
+        number = field(fields, 'नंबर', document.createElement('input'));
+        number.inputMode = 'numeric';
+        number.autocomplete = 'off';
+        number.maxLength = rule.positions[0].length;
+        number.placeholder = '0'.repeat(number.maxLength);
+        number.oninput = () => { number.value = number.value.replace(/[^0-9]/g, '').slice(0, number.maxLength); };
+      }
+      const quantity = field(fields, 'कितनी एंट्री', document.createElement('input'));
+      quantity.type = 'number';
+      quantity.inputMode = 'numeric';
+      quantity.min = quantity.step = quantity.value = '1';
+      quantity.oninput = () => {
+        const count = Number(quantity.value);
+        estimate.textContent = Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(count * rule.credit)
+          ? format(count * rule.cost) + ' कटेंगे · मैच पर ' + format(count * rule.credit) + ' जुड़ेंगे'
+          : 'एंट्री की संख्या सही डालें।';
+      };
+      quantity.oninput();
+      add.type = 'button';
+      add.textContent = 'एंट्री जोड़ें';
+      add.onclick = () => addSelection({
+        category, pick: number?.value || '',
+        position: position?.value || rule.positions?.[0] || '', quantity: Number(quantity.value),
+      });
+      fields.append(estimate, add);
+      card.append(title, fields);
+      options.append(card);
+      addButtons.push(add);
+    }
   }
 
   function renderCart() {
@@ -109,8 +146,12 @@ export function mountClientRounds(app) {
       const item = document.createElement('li');
       const text = document.createElement('span');
       const remove = document.createElement('button');
+      const credit = document.createElement('small');
+      credit.className = 'cart-credit';
+      credit.textContent = 'मैच पर ' + format(row.quantity * categories[row.category].credit) + ' Coins';
       text.textContent = names[row.category] + (row.pick ? ' · ' + row.pick + ' (' + positions[row.position] + ')' : '') +
         ' × ' + format(row.quantity) + ' · ' + format(row.quantity * categories[row.category].cost) + ' Coins';
+      text.append(credit);
       remove.type = 'button';
       remove.textContent = 'हटाएँ';
       remove.onclick = () => { if (!busy) { cart.splice(index, 1); renderCart(); } };
@@ -131,29 +172,26 @@ export function mountClientRounds(app) {
     }
     activeSlot = undefined;
     cart.length = 0;
-    panel.hidden = editor.hidden = true;
+    panel.hidden = true;
     message.textContent = '';
     renderCart();
   }
   day.onchange = slot.onchange = changeSlot;
   openSlot.onclick = () => {
-    if (!availability()) return;
+    availability();
+    if (openSlot.disabled) return;
     activeSlot = roundId(form);
     panel.hidden = false;
     form.querySelector('[data-slot-heading]').textContent = slot.selectedOptions[0].text + ' का राउंड';
     const selected = new URLSearchParams(location.search).get('pick');
-    if (!category && Object.hasOwn(categories, selected)) selectCategory(selected);
-    message.textContent = '';
+    if (Object.hasOwn(categories, selected)) {
+      document.getElementById('round-pick-' + selected).scrollIntoView({block:'nearest'});
+    }
+    if (isOpen()) message.textContent = '';
   };
-  quantity.oninput = updateEstimate;
-  pick.oninput = () => { pick.value = pick.value.replace(/[^0-9]/g, '').slice(0, pick.maxLength); };
-  addPick.onclick = () => {
-    if (busy || !availability() || !category) return;
-    const rule = categories[category];
-    const row = {
-      category, pick: rule.positions ? pick.value : '', position: rule.positions ? position.value : '',
-      quantity: Number(quantity.value),
-    };
+  function addSelection(row) {
+    if (busy || !availability()) return;
+    const rule = categories[row.category];
     try {
       entryRule(row.category, row.pick, row.position);
       if (!Number.isSafeInteger(row.quantity) || row.quantity < 1 ||
@@ -171,7 +209,7 @@ export function mountClientRounds(app) {
     } catch (error) {
       message.textContent = error instanceof RangeError ? 'चुनी हुई कैटेगरी के लिए पूरा नंबर डालें।' : error.message;
     }
-  };
+  }
 
   form.onsubmit = async event => {
     event.preventDefault();
@@ -196,6 +234,8 @@ export function mountClientRounds(app) {
       renderCart();
     }
   };
+  const view = new URLSearchParams(location.search);
+  if (view.get('view') === 'round') document.body.classList.add('round-page');
   availability();
   window.setInterval(availability, 1000);
   return () => httpsCallable(functions, 'recordWalletLogin')().catch(error => {
@@ -211,35 +251,36 @@ export function mountAdminRounds(app) {
   const activity = httpsCallable(functions, 'getFunRoundActivity');
   const saveSchedule = httpsCallable(functions, 'saveFunRoundSchedule');
   const { message, number, filter } = form.elements;
-  const list = form.querySelector('tbody');
+  const categoryTable = form.querySelector('[data-category-totals]');
+  const exactTable = form.querySelector('[data-number-totals]');
   const total = form.querySelector('[data-round-totals]');
+  const labels = {1:'पहला', 2:'बीच', 3:'आखिरी', 12:'पहले दो', 23:'आखिरी दो', 13:'पहला और आखिरी', 123:'पूरा नंबर'};
+  const format = value => value.toLocaleString('en-IN');
+  const title = value => value[0].toUpperCase() + value.slice(1);
   let entries = [];
 
-  function render() {
-    const query = filter.value.toLowerCase().trim();
-    const visible = entries.filter(entry =>
-      [entry.customerId, entry.uid, entry.category, entry.pick, entry.position]
-        .some(value => String(value ?? '').toLowerCase().includes(query)));
-    list.replaceChildren(...visible.map(entry => {
+  function writeRows(table, values) {
+    table.replaceChildren(...values.map(columns => {
       const row = document.createElement('tr');
-      for (const value of [entry.customerId || entry.uid, entry.category, entry.pick || '—',
-        entry.position || '—', entry.quantity ?? 1, entry.cost, entry.status, entry.creditedCoins ?? '—']) {
-        const cell = row.insertCell();
-        cell.textContent = value;
-      }
+      for (const value of columns) row.insertCell().textContent = value;
       return row;
     }));
-    const summary = new Map();
-    for (const { category, cost, quantity: entryQuantity = 1 } of entries) {
-      const group = summary.get(category) || { entries: 0, coins: 0 };
-      group.entries += entryQuantity;
-      group.coins += cost;
-      summary.set(category, group);
-    }
-    form.querySelector('[data-category-totals]').textContent =
-      [...summary].map(([category, group]) => category + ': ' + group.entries + ' / ' + group.coins + ' Coins').join(' · ');
-    total.textContent = new Set(entries.map(entry => entry.uid)).size + ' ग्राहक · ' +
-      entries.reduce((sum, entry) => sum + (entry.quantity ?? 1), 0) + ' एंट्री · ' + entries.reduce((sum, entry) => sum + entry.cost, 0) + ' Mool Coins';
+  }
+  function render() {
+    const summary = summarizeRoundEntries(entries);
+    const query = filter.value.toLowerCase().trim();
+    total.textContent = format(summary.customers) + ' ग्राहक · ' +
+      format(summary.quantity) + ' एंट्री · ' + format(summary.coins) + ' Mool Coins';
+    writeRows(categoryTable, summary.categories.map(row => [
+      title(row.category), format(row.quantity), format(row.coins), format(row.credited),
+    ]));
+    const matches = summary.exact.filter(row => [row.category, row.pick, labels[row.position]]
+      .some(value => String(value ?? '').toLowerCase().includes(query)));
+    writeRows(exactTable, matches.map(row => [
+      title(row.category), labels[row.position] || '—', row.pick,
+      format(row.quantity), format(row.coins), format(row.credited),
+    ]));
+    form.querySelector('[data-no-number-totals]').hidden = matches.length > 0;
   }
   filter.oninput = render;
   form.onsubmit = async event => {

@@ -2,7 +2,7 @@ import { roundCredit } from './round-rules.mjs';
 import { roundTimeMs } from './round-wallet.mjs';
 
 // Run with the server Firestore client after a round has ended.
-export async function settleRoundEntry(db, roundId, entryId) {
+export async function settleRoundEntry(db, roundId, entryId, clock = Date.now) {
   if (!/^[A-Za-z0-9_-]{1,165}$/.test(entryId)) throw new RangeError('Invalid entry ID');
   const publishMs = roundTimeMs(roundId);
   const round = db.collection('coinRounds').doc(roundId);
@@ -12,7 +12,7 @@ export async function settleRoundEntry(db, roundId, entryId) {
     const [roundSnapshot, entrySnapshot] = await tx.getAll(round, entry);
     if (!roundSnapshot.exists || !entrySnapshot.exists) throw new Error('Round or entry missing');
 
-    const now = Date.now();
+    const now = clock();
     if (now < publishMs) throw new Error('Round result is not due');
     const record = entrySnapshot.data();
     if (record.status !== 'pending') return record.status;

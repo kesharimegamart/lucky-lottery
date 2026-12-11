@@ -2,7 +2,7 @@ import { roundPhase } from './round-rules.mjs';
 import { roundTimeMs } from './round-wallet.mjs';
 import { settleRoundEntry } from './round-settlement.mjs';
 
-export async function configureRound(db, { roundId, action, number }) {
+export async function configureRound(db, { roundId, action, number }, clock = Date.now) {
   const publishMs = roundTimeMs(roundId);
   const round = db.collection('coinRounds').doc(roundId);
   if (!['open', 'lock'].includes(action)) throw new RangeError('Invalid admin action');
@@ -12,7 +12,7 @@ export async function configureRound(db, { roundId, action, number }) {
 
   return db.runTransaction(async tx => {
     const snapshot = await tx.get(round);
-    const now = Date.now();
+    const now = clock();
     const phase = roundPhase(now, publishMs);
     if (phase === 'due') throw new Error('The round has ended');
     if (snapshot.get('lockedResult') !== undefined) throw new Error('The result is already locked');

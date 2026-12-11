@@ -15,7 +15,7 @@ export function roundTimeMs(roundId) {
 }
 
 // Call from a trusted server with the UID from a verified Firebase ID token.
-export async function placeRoundEntry(db, { uid, roundId, requestId, category, pick = '', position = '' }) {
+export async function placeRoundEntry(db, { uid, roundId, requestId, category, pick = '', position = '' }, clock = Date.now) {
   if (typeof uid !== 'string' || !/^[A-Za-z0-9]{20,128}$/.test(uid) ||
       typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/.test(requestId)) {
     throw new RangeError('Invalid identity or request ID');
@@ -38,7 +38,7 @@ export async function placeRoundEntry(db, { uid, roundId, requestId, category, p
       return { entryId: entry.id, cost: previous.cost };
     }
 
-    const now = Date.now();
+    const now = clock();
     const startMs = Date.parse(roundId.split('_')[0] + 'T00:00:00+05:30');
     if (now < startMs || roundPhase(now, publishMs) !== 'entries-open' ||
         !roundSnapshot.exists || roundSnapshot.get('status') !== 'open') {

@@ -1,0 +1,135 @@
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
+import { countsAsWalletActivity, touchWalletActivity, closeInactiveWallet } from './wallet-activity.mjs';
+import { getFirestore } from 'firebase-admin/firestore';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { configureRound, lockRoundSchedule, publishRound } from './round-admin.mjs';
+import { placeRoundEntry, roundTimeMs } from './round-wallet.mjs';
+
+initializeApp();
+const db = getFirestore();
+const adminUid = 'G88cofmUeuMxAU8zXVOeoKyjx8n1';
+const options = { region: 'asia-south1', maxInstances: 5 };
+
+function requireUser(request, admin = false) {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first');
+  if (admin && uid !== adminUid) throw new HttpsError('permission-denied', 'Admin access required');
+  return uid;
+}
+
+async function execute(work) {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof RangeError || error instanceof TypeError) {
+      throw new HttpsError('invalid-argument', error.message);
+    }
+    if (['Round entries are closed', 'Wallet is inactive or has insufficient Mool Coins',
+      'Request ID was already used for another pick', 'The round has ended',
+      'The result is already locked', 'Entry time has ended'].includes(error.message)) {
+      throw new HttpsError('failed-precondition', error.message);
+    }
+    console.error(error);
+    throw new HttpsError('internal', 'The server could not complete the request');
+  }
+}
+
+export const enterFunRound = onCall(options, request => {
+  const uid = requireUser(request);
+  return execute(() => placeRoundEntry(db, { ...request.data, uid }));
+});
+
+export const configureFunRound = onCall(options, request => {
+  requireUser(request, true);
+  return execute(() => configureRound(db, request.data));
+});
+
+export const saveFunRoundSchedule = onCall(options, request => {
+  requireUser(request, true);
+  return execute(() => lockRoundSchedule(db, request.data?.day, request.data?.slots));
+});
+
+export const getFunRoundActivity = onCall(options, request => {
+  requireUser(request, true);
+  return execute(async () => {
+    const { roundId } = request.data;
+    roundTimeMs(roundId);
+    const round = db.collection('coinRounds').doc(roundId);
+    const [snapshot, entries, logins] = await Promise.all([
+      round.get(), round.collection('customerEntries').orderBy('createdAt', 'desc').get(),
+      db.collection('walletLoginIds').select('uid').get(),
+    ]);
+    const customerIds = new Map(logins.docs.map(doc => [doc.get('uid'), doc.id]));
+    return {
+      status: snapshot.get('status') || 'unconfigured',
+      locked: Boolean(snapshot.get('lockedResult')),
+      entries: entries.docs.map(doc => {
+        const { createdAt, ...data } = doc.data();
+        return { id: doc.id, ...data, customerId: customerIds.get(data.uid) || data.uid, createdAt: createdAt.toMillis() };
+      }),
+    };
+  });
+});
+
+export const settleFunRounds = onSchedule({
+  region: options.region, schedule: '*/5 * * * *', timeZone: 'Asia/Kolkata',
+  maxInstances: 1, timeoutSeconds: 240,
+}, async () => {
+  const due = await db.collection('coinRounds').where('publishAt', '<=', new Date()).get();
+  const outcomes = await Promise.allSettled(
+    due.docs.filter(doc => doc.get('status') !== 'complete').map(doc => publishRound(db, doc.id)),
+  );
+  for (const outcome of outcomes) {
+    if (outcome.status === 'rejected') console.error(outcome.reason);
+  }
+});
+
+
+export const recordWalletLogin = onCall(options, async request => {
+  const uid = requireUser(request);
+  if ((await db.collection('walletClients').doc(uid).get()).get('active') !== true) {
+    throw new HttpsError('failed-precondition', 'Wallet is inactive');
+  }
+  const authTime = Number(request.auth.token.auth_time) * 1000;
+  await touchWalletActivity(db, uid, authTime);
+  return { recorded: true };
+});
+
+export const trackWalletTransaction = onDocumentCreated({
+  region: 'asia-south1', document: 'walletClients/{uid}/transactions/{transactionId}', retry: true,
+}, async event => {
+  const record = event.data?.data();
+  if (record && countsAsWalletActivity(record)) {
+    await touchWalletActivity(db, event.params.uid, record.createdAt?.toMillis());
+  }
+});
+
+export const trackWalletReactivation = onDocumentUpdated({
+  region: 'asia-south1', document: 'walletClients/{uid}', retry: true,
+}, async event => {
+  if (event.data?.before.get('active') === false && event.data.after.get('active') === true) {
+    await touchWalletActivity(db, event.params.uid, event.data.after.updateTime.toMillis());
+  }
+});
+
+export const closeInactiveWallets = onSchedule({
+  region: options.region, schedule: '17 3 * * *', timeZone: 'Asia/Kolkata',
+  maxInstances: 1, timeoutSeconds: 240,
+}, async () => {
+  const wallets = await db.collection('walletClients').where('active', '==', true).get();
+  const now = Date.now();
+  for (let i = 0; i < wallets.docs.length; i += 20) {
+    await Promise.all(wallets.docs.slice(i, i + 20).map(async wallet => {
+      const user = await getAuth().getUser(wallet.id).catch(error => {
+        if (error.code === 'auth/user-not-found') return null;
+        throw error;
+      });
+      const activity = await db.collection('walletActivity').doc(wallet.id).get();
+      if (activity.exists) await touchWalletActivity(db, wallet.id, Date.parse(user?.metadata.lastSignInTime));
+      await closeInactiveWallet(db, wallet.id, now);
+    }));
+  }
+});

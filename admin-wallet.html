@@ -318,13 +318,22 @@ function renderClientList() {
     toggle.setAttribute('aria-label', client.label + ' ' + toggle.textContent);
     toggle.onclick = () => toggleWallet(client);
     controls.append(toggle);
+    if (client.active) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'withdrawal';
+      remove.textContent = 'Delete ID';
+      remove.onclick = () => toggleWallet(client, true);
+      controls.append(remove);
+    }
     historyCell.append(controls);
   }
 }
-async function toggleWallet(client) {
+async function toggleWallet(client, remove = false) {
   if (busy || !admin()) return;
   const next = !client.active;
-  if (!confirm(client.label + ' — ' + (next ? 'Unlock' : 'Lock') + '? पुराने Coins और History सुरक्षित रहेंगे।')) return;
+  const operation = remove ? 'Delete ID' : next ? 'Unlock' : 'Lock';
+  if (!confirm(client.label + ' — ' + operation + '? पुराने Coins और History सुरक्षित रहेंगे।')) return;
   setBusy(true);
   try {
     requireAdmin();
@@ -337,7 +346,7 @@ async function toggleWallet(client) {
     });
     client.active = next;
     renderClientList();
-    status(client.label + (next ? ' Unlock हो गया।' : ' Lock हो गया।'));
+    status(client.label + ' — ' + operation + ' हो गया।');
   } catch (error) { status(error.message, true); }
   finally { setBusy(false); }
 }

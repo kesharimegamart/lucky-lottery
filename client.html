@@ -80,7 +80,7 @@ setTimeout(() => {
 </script><script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,EmailAuthProvider,reauthenticateWithCredential,updatePassword} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
-import {getFirestore,doc,getDoc,getDocFromServer,collection,getDocs,query,orderBy,limit,startAfter} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
+import {getFirestore,doc,getDoc,getDocFromServer,collection,getDocs,query,orderBy,limit,startAfter,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 const firebaseConfig = {
   apiKey: "AIzaSyBrhG_hJeFqtXOro0HI7C9OLdjd2T4ahsY",
   authDomain: "lucky-lottery-1d174.firebaseapp.com",
@@ -239,6 +239,7 @@ async function loadDailyEstimate(wallet, generation) {
 
 onAuthStateChanged(auth, async user => {
   const generation = ++sessionGeneration;
+  if (unsubscribe) { unsubscribe(); unsubscribe = null; }
   historyCursor = null;
   $('daily').textContent = '—';
   $('history').textContent = 'लोड हो रही है…';
@@ -251,17 +252,31 @@ onAuthStateChanged(auth, async user => {
     return;
   }
   try {
-    const snap = await getDoc(doc(db, 'walletClients', user.uid));
+    const walletRef = doc(db, 'walletClients', user.uid);
+    const snap = await getDocFromServer(walletRef);
     if (generation !== sessionGeneration) return;
     if (!snap.exists()) throw Error('आपका Wallet अभी नहीं बनाया गया');
     const wallet = snap.data();
-    if (!wallet.active) throw Error('Wallet inactive है');
+    if (!wallet.active) throw Error('आपका Wallet लॉक है। Admin से संपर्क करें।');
     $('who').textContent = (typeof wallet.name === 'string' && wallet.name.trim()) || user.displayName || 'Client Wallet';
     $('principal').textContent = fmt(wallet.principalCoins);
     $('commission').textContent = fmt(wallet.commissionCoins);
     $('total').textContent = fmt(wallet.principalCoins + wallet.commissionCoins);
     $('panel').classList.remove('hidden');
     say('Wallet लोड हो गया');
+    unsubscribe = onSnapshot(walletRef, async snapshot => {
+      if (generation !== sessionGeneration || snapshot.metadata.fromCache) return;
+      if (!snapshot.exists() || !snapshot.data().active) {
+        $('panel').classList.add('hidden');
+        await signOut(auth);
+        say('आपका Wallet लॉक है। Admin से संपर्क करें।', true);
+      }
+    }, async error => {
+      if (generation !== sessionGeneration || error.code !== 'permission-denied') return;
+      $('panel').classList.add('hidden');
+      await signOut(auth);
+      say('Wallet की अनुमति नहीं है। Admin से संपर्क करें।', true);
+    });
     loadDailyEstimate(wallet, generation).catch(() => {});
     loadClientHistory(user, generation, true).catch(error => {
       if (generation === sessionGeneration) $('history').textContent = error.message;

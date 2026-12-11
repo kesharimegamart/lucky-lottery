@@ -62,6 +62,27 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 #adminRoundActivity table td:nth-last-child(-n+3),#adminRoundActivity table th:nth-last-child(-n+3){text-align:right}
 #adminRoundActivity [data-no-number-totals]{margin:8px 0 0;color:#52677b}
 #adminRoundActivity output{display:block;margin-top:8px;color:#304d6b}
+#adminRoundActivity .round-leaders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 12px}
+#adminRoundActivity .round-leaders section{border:1px solid #cadbed;border-radius:8px;padding:8px;background:#f2f7fc;color:#173958;min-width:0}
+#adminRoundActivity .round-leaders h4{margin:0 0 4px;font-size:12px}
+#adminRoundActivity .round-leaders p{margin:0;font-size:13px;font-weight:750;overflow-wrap:anywhere}
+#adminRoundActivity .round-filters{display:grid;grid-template-columns:minmax(94px,1fr) minmax(0,1.4fr);gap:7px}
+#adminRoundActivity .round-filters label{margin:4px 0 0}
+#adminRoundActivity .round-calculator{margin:12px 0;padding:10px;border:1px solid #c9d9eb;border-radius:9px;background:#f7fafd;color:#1a3755}
+#adminRoundActivity .round-calculator h4{margin-top:0}
+#adminRoundActivity .round-targets{display:grid;gap:8px}
+#adminRoundActivity .round-targets h5{font-size:12px;margin:0 0 4px}
+#adminRoundActivity .round-targets section>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#adminRoundActivity .round-targets button{min-height:38px;margin:0;padding:4px 1px}
+#adminRoundActivity .round-targets button[aria-pressed="true"]{background:#24445f;outline:2px solid #9fc3e4;outline-offset:1px}
+#adminRoundActivity .round-manual{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:7px;margin-top:8px}
+#adminRoundActivity .round-manual label{margin:0}
+#adminRoundActivity .round-manual button{margin-bottom:0}
+#adminRoundActivity .round-estimate{white-space:pre-line;font-size:13px;line-height:1.6;margin:8px 0}
+#adminRoundActivity .round-estimate:empty{display:none}
+#adminRoundActivity .daily-auto{margin:8px 0 14px;padding:8px;border:1px solid #c9d9eb;border-radius:8px;background:#edf4fc}
+#adminRoundActivity .daily-auto h5{margin:0;font-size:14px}
+#adminRoundActivity .daily-auto p{margin:6px 0;font-size:12px}
 </style></head><body>
 <header class="admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header><main class="wrap">
 <div id="loginPanel" class="panel"><h2 style="color:#ffe34d;margin-top:0">Admin Login</h2><label>Admin Email</label><input id="email" type="email" autocomplete="username" placeholder="अपना Firebase login email डालें"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="पासवर्ड"><div class="actions"><button class="primary" id="loginBtn">Login</button><a href="./" class="admin-public-link">Public Website</a></div><div class="msg" id="loginMsg"></div></div>
@@ -70,20 +91,45 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 <form class="result-entry-card" id="adminRoundActivity">
 <h3>Round Activity</h3>
 <div class="row"><label>तारीख <input type="date" name="day" required></label>
-<label>राउंड <select name="slot"></select></label>
-<label>रिज़ल्ट नंबर <input name="number" inputmode="numeric" maxlength="3"></label></div>
+<label>राउंड <select name="slot"></select></label></div>
 <div class="actions"><button type="submit" value="open">Open Entries</button>
-<button type="submit" value="lock">Lock Result</button>
 <button type="submit" value="view">View Activity</button></div>
+<section class="round-calculator" aria-labelledby="roundCalculatorTitle">
+<h4 id="roundCalculatorTitle">रिज़ल्ट का हिसाब</h4>
+<section class="daily-auto">
+<h5>पूरे दिन का Auto लक्ष्य</h5>
+<div class="round-manual"><label>इस तारीख के लिए लक्ष्य
+<select name="dailyTarget">
+<optgroup label="Company Win"><option value="90">Company 90%</option><option value="60">Company 60%</option><option value="40">Company 40%</option><option value="20">Company 20%</option><option value="0">Company 0% · बराबर</option></optgroup>
+<optgroup label="Client Win"><option value="-90">Client +90%</option><option value="-60">Client +60%</option><option value="-40">Client +40%</option><option value="-20">Client +20%</option><option value="-10">Client +10%</option></optgroup>
+</select></label><button type="submit" value="auto-day">लक्ष्य लागू करें</button></div>
+<p data-auto-status role="status">Auto स्थिति लोड हो रही है…</p>
+<button type="submit" value="auto-off" class="secondary">Auto बंद करें</button>
+</section>
+<div class="round-targets">
+<section><h5>Company Win</h5><div><button type="button" data-target="90">90%</button><button type="button" data-target="60">60%</button><button type="button" data-target="40">40%</button><button type="button" data-target="20">20%</button><button type="button" data-target="0">0%</button></div></section>
+<section><h5>Client Win</h5><div><button type="button" data-target="-90">+90%</button><button type="button" data-target="-60">+60%</button><button type="button" data-target="-40">+40%</button><button type="button" data-target="-20">+20%</button><button type="button" data-target="-10">+10%</button></div></section>
+</div>
+<div class="round-manual"><label>Manual नंबर <input name="number" inputmode="numeric" maxlength="3" placeholder="000–999"></label><button type="button" data-manual-preview>हिसाब देखें</button></div>
+<p class="round-estimate" data-estimate role="status"></p>
+<button type="submit" value="lock">नंबर लॉक करें</button>
+</section>
 <details><summary>पूरे दिन का शेड्यूल</summary>
 <label>हर लाइन में समय और नंबर, जैसे 20:00 008<textarea name="schedule" rows="5"></textarea></label>
 <button type="submit" value="schedule">Save &amp; Lock Schedule</button></details>
 <output name="message" aria-live="polite"></output>
 <p data-round-totals>स्लॉट का हिसाब लोड हो रहा है…</p>
-<h4>कैटेगरी का कुल हिसाब</h4>
+<div class="round-leaders" aria-label="सबसे ज़्यादा लगे Coins">
+<section><h4>सबसे ज़्यादा लगी कैटेगरी</h4><p data-top-category>—</p></section>
+<section><h4>सबसे ज़्यादा लगा नंबर</h4><p data-top-number>—</p></section>
+</div>
+<h4>कैटेगरी का हिसाब · सबसे ज़्यादा Coins पहले</h4>
 <div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>कुल एंट्री</th><th>लगे Coins</th><th>जुड़े Coins</th></tr></thead><tbody data-category-totals></tbody></table></div>
 <h4>Single, Double और Triple के नंबरों का कुल हिसाब</h4>
-<label>कैटेगरी या नंबर खोजें <input type="search" name="filter"></label>
+<div class="round-filters">
+<label>कैटेगरी <select name="numberCategory"><option value="">सभी</option><option value="single">Single</option><option value="double">Double</option><option value="triple">Triple</option></select></label>
+<label>नंबर खोजें <input type="search" name="filter" placeholder="जैसे 07"></label>
+</div>
 <div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>जगह</th><th>नंबर</th><th>कुल एंट्री</th><th>लगे Coins</th><th>जुड़े Coins</th></tr></thead><tbody data-number-totals></tbody></table></div>
 <p data-no-number-totals hidden>इस चुनाव के लिए कोई नंबर एंट्री नहीं मिली।</p>
 </form><div class="result-mode-card">
@@ -107,7 +153,7 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountAdminRounds} from './round-ui.mjs';
+import {mountAdminRounds} from './round-ui.mjs?v=daily-auto-1';
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const loadRoundActivity = mountAdminRounds(app);
 const pad=n=>String(n).padStart(2,'0'),dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;

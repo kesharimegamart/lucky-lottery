@@ -74,15 +74,6 @@
 #clientRoundEntry [data-cart] button{margin:0;background:#583626;color:#fff0c5}
 #clientRoundEntry .entry-group{margin-top:16px}
 #clientRoundEntry .entry-group>h3{margin:0 0 8px}
-#clientRoundEntry .entry-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#clientRoundEntry .entry-options.exact{grid-template-columns:1fr}
-#clientRoundEntry .entry-option{min-width:0;background:#251813;border:1px solid #8f704b;border-radius:10px;overflow:hidden}
-#clientRoundEntry .option-heading{margin:0;padding:8px 10px;background:var(--card-color);color:#fff5d5}
-#clientRoundEntry .option-fields{padding:8px}
-#clientRoundEntry .option-fields input,#clientRoundEntry .option-fields select{min-width:0;box-sizing:border-box;width:100%}
-#clientRoundEntry .option-fields p{min-height:36px;margin:4px 0;color:#edd7b3;font-size:.82rem}
-#clientRoundEntry .option-fields button{width:100%;margin:0}
-#clientRoundEntry .option-fields label{margin-top:4px}
 #clientRoundEntry .cart-credit{display:block;color:#d9c299;font-size:.82rem}
 body.round-page .history-card,body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{display:none}
 .entry-history-list{list-style:none;padding:0;margin:0}
@@ -97,31 +88,61 @@ body.round-page .history-card,body.round-page #passwordChangeForm,body.round-pag
 #clientRoundEntry .round-date,#clientRoundEntry [data-slot-heading]{color:#e9cfad}
 #clientRoundEntry .round-date{display:block;font-size:14px;margin:8px 0}
 #clientRoundEntry [data-slot-heading]{font-size:14px;margin:12px 0 0}
-#clientRoundEntry .option-fields{padding:9px}
-#clientRoundEntry .option-fields label,#clientRoundEntry .quantity-label{font-size:13px;color:#f3dcc0}
-#clientRoundEntry .option-fields input,#clientRoundEntry .option-fields select{font-size:16px;min-height:44px}
-#clientRoundEntry .option-heading{font-size:15px;line-height:1.25}
-#clientRoundEntry .option-heading small{display:block;font-size:11px;font-weight:600;margin-top:3px}
 #clientRoundEntry .quantity-control{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:3px;margin-top:4px}
 #clientRoundEntry .quantity-control button{min-height:44px;padding:0;background:#55382e;color:#ffebbd;border:1px solid #795245;border-radius:8px;font-size:20px}
 #clientRoundEntry .quantity-control input{margin:0;text-align:center;padding:4px;appearance:textfield;-moz-appearance:textfield}
 #clientRoundEntry .quantity-control input::-webkit-inner-spin-button,#clientRoundEntry .quantity-control input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-#clientRoundEntry .option-fields>button{min-height:44px;font-size:14px}
-#clientRoundEntry .exact .option-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;align-items:end}
-#clientRoundEntry .exact .option-fields .quantity-label,#clientRoundEntry .exact .option-fields p{grid-column:1/-1}
-#clientRoundEntry .exact .option-fields>button{grid-column:1/-1}
 #clientRoundEntry .checkout-bar{position:sticky;bottom:0;z-index:3;background:#352018;padding:8px 0 max(8px,env(safe-area-inset-bottom));border-top:1px solid #93684b}
 #clientRoundEntry .checkout-bar button{min-height:48px;width:100%;margin:0;font-size:15px}
 #clientRoundEntry .checkout-bar output{margin:0 0 6px}
 #clientRoundEntry [data-picks],#myRoundEntries{scroll-margin-top:12px}
 @media(max-width:600px){.wrap{width:100%;padding:10px 10px 22px}.wrap .card{padding:12px;margin:10px 0;border-radius:13px}.wrap h2{margin-top:0}body.round-page .muted.wallet-growth-note{display:none}#clientRoundEntry .entry-group{margin-top:12px}#clientRoundEntry .entry-group h3{font-size:15px}#clientRoundEntry .option-fields p{min-height:32px;font-size:12px}}
-#clientRoundEntry .exact .option-fields{grid-template-columns:minmax(0,.8fr) minmax(0,1.45fr) auto;gap:6px;align-items:end}
-#clientRoundEntry .exact .option-fields .quantity-label,#clientRoundEntry .exact .option-fields>button{grid-column:auto}
-#clientRoundEntry .exact .option-fields p{grid-column:1/-1;grid-row:2;min-height:0;margin:1px 0}
-#clientRoundEntry .exact .option-fields>button{grid-column:3;grid-row:1;padding:0 8px;min-width:48px;font-size:12px}
-#clientRoundEntry .exact .quantity-control{grid-template-columns:30px minmax(0,1fr) 30px}
-#clientRoundEntry .exact .option-fields input{margin-bottom:0}
-</style></head><body><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">CLIENT FUN COIN WALLET • केवल मनोरंजन के Virtual Coins</p><section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
+#clientRoundEntry .entry-options{display:grid;grid-template-columns:1fr;gap:6px}
+#clientRoundEntry .entry-option{display:grid;grid-template-columns:minmax(53px,1fr) minmax(0,2.7fr);align-items:stretch;min-width:0;border:1px solid #795d49;border-radius:9px;overflow:hidden;background:#291b17}
+#clientRoundEntry .option-heading{margin:0;padding:5px 7px;color:#fff5d5;background:var(--card-color);font-size:14px;line-height:1.2;align-content:center;overflow-wrap:anywhere}
+#clientRoundEntry .option-heading small{display:block;font-size:10px;font-weight:600;margin-top:3px}
+#clientRoundEntry .option-heading .exact-rate{display:block;margin-top:3px;font-size:10px;color:#fff1b9}
+#clientRoundEntry .option-fields{min-width:0;display:grid;grid-template-columns:minmax(49px,1fr) minmax(76px,1.16fr) minmax(39px,auto);align-items:center;gap:6px;padding:4px 5px}
+#clientRoundEntry .option-fields>label,#clientRoundEntry .option-fields .quantity-label{margin:0;min-width:0}
+#clientRoundEntry .option-fields input{box-sizing:border-box;width:100%;min-height:42px;font-size:16px;margin:0;padding:3px;text-align:center}
+#clientRoundEntry .option-fields .quantity-control{grid-template-columns:24px minmax(0,1fr) 24px;align-items:center;margin:0;gap:0;border:1px solid #815e4e;border-radius:8px;overflow:hidden;background:#211411}
+#clientRoundEntry .option-fields .quantity-control button,#clientRoundEntry .option-fields .quantity-control input{height:42px;min-height:42px;max-height:42px;margin:0;padding:0;border:0;border-radius:0;line-height:1;align-self:center;box-shadow:none}
+#clientRoundEntry .option-fields .quantity-control button{font-size:17px;background:#4d352c}
+#clientRoundEntry .option-fields .quantity-control input{background:transparent;border-inline:1px solid #745648;font-size:16px}
+#clientRoundEntry .option-fields>.quantity-label{align-self:center}
+#clientRoundEntry .option-fields .row-return{grid-column:1;grid-row:1;margin:0;font-size:12px;line-height:1.2;font-weight:750;color:#ffe2a1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#clientRoundEntry .option-fields .row-return small{display:block;font-size:9px;font-weight:600;color:#e8cfaa}
+#clientRoundEntry .exact .option-fields>.row-return{display:none}
+#clientRoundEntry .option-fields>button{grid-column:3;grid-row:1;height:44px;min-height:44px;margin:0;padding:2px 5px;border-radius:8px;font-size:12px;white-space:nowrap}
+#clientRoundEntry .option-fields .quantity-label{grid-column:2;grid-row:1}
+@media(max-width:360px){#clientRoundEntry .option-heading{font-size:12px}#clientRoundEntry .option-heading small{font-size:9px}#clientRoundEntry .option-fields{gap:4px;padding-inline:4px}#clientRoundEntry .option-fields .row-return{font-size:11px}}
+#clientRoundEntry .cart-group{margin:10px 0;padding:0;overflow:hidden;border:1px solid #a47d55;border-radius:9px;background:#fff7e9;color:#452218}
+#clientRoundEntry .cart-group h4{margin:0;padding:7px 9px;background:#73291f;color:#fff4d8;font-size:14px}
+#clientRoundEntry .cart-group table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.35}
+#clientRoundEntry .cart-group th,#clientRoundEntry .cart-group td{padding:5px 7px;border-bottom:1px solid #d8c0a5;text-align:right;font-variant-numeric:tabular-nums}
+#clientRoundEntry .cart-group th{background:#f3e4cc;color:#5c3226;font-size:11px}
+#clientRoundEntry .cart-group th:first-child,#clientRoundEntry .cart-group td:first-child{text-align:left}
+#clientRoundEntry .cart-group tbody tr:last-child td{border-bottom:0}
+#clientRoundEntry .cart-group td:last-child{width:42px}
+#clientRoundEntry .cart-group td button{min-width:34px;min-height:36px;padding:0;border:1px solid #ad8069;background:#f6e6da;color:#7b2d24;border-radius:7px;font-size:20px}
+#clientRoundEntry .cart-group th[colspan]{text-align:right}
+#clientRoundEntry .cart-credit{color:#674337;font-size:11px}
+#clientRoundEntry [data-checkout-total]{margin:0 0 6px;text-align:center;color:#ffe29b;font-weight:750;font-size:14px}
+.wallet-pin{position:sticky;z-index:12;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;padding:5px max(12px,env(safe-area-inset-right)) 5px max(12px,env(safe-area-inset-left));background:#4b1017;border-bottom:1px solid #b78b53;color:#fff2cf}
+.wallet-pin[hidden]{display:none}
+.wallet-pin>a{color:inherit;font-size:15px;font-weight:800;text-decoration:none;white-space:nowrap}
+.wallet-pin-meta{text-align:right;font-size:12px;line-height:1.35;min-width:0}
+.wallet-pin-meta span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wallet-pin-meta b{font-variant-numeric:tabular-nums}
+#clientRoundEntry,#myRoundEntries{scroll-margin-top:54px}
+#clientRoundEntry .cart-group th:last-child,#clientRoundEntry .cart-group td:last-child{width:auto}
+</style></head><body><header class="wallet-pin" id="walletPin" hidden>
+<a href="./index.html">Lucky Lottery</a>
+<div class="wallet-pin-meta">
+<span>Mool Coins: <b id="pinMool">—</b></span>
+<span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Exp: <b id="pinExposure">—</b> · <span id="pinClient" style="display:inline">Client</span></span>
+</div>
+</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">CLIENT FUN COIN WALLET • केवल मनोरंजन के Virtual Coins</p><section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
 <form id="passwordChangeForm">
 <label for="oldClientPassword">मौजूदा पासवर्ड</label>
 <input id="oldClientPassword" type="password" autocomplete="current-password" required>
@@ -134,7 +155,7 @@ body.round-page .history-card,body.round-page #passwordChangeForm,body.round-pag
 </form></details><form class="card" id="clientRoundEntry" novalidate>
 <h2>Fun Coin Entry</h2>
 <nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="./client.html">Wallet</a></nav>
-<p class="muted">रिज़ल्ट नंबर Admin सेट करता है। एंट्री 5 मिनट पहले बंद होती है।</p>
+<p class="muted">रिज़ल्ट Admin सीधे सेट कर सकता है या स्लॉट की एंट्री के कुल और तय Auto लक्ष्य से निकल सकता है। एंट्री 5 मिनट पहले बंद होती है।</p>
 <input type="hidden" name="day"><time class="round-date" data-round-date></time>
 <div class="slot-controls">
 <label>आज का राउंड <select name="slot"></select></label>
@@ -146,10 +167,10 @@ body.round-page .history-card,body.round-page #passwordChangeForm,body.round-pag
 <div data-picks></div>
 <section data-checkout hidden>
 <h3>चुनी हुई एंट्री</h3>
-<ul data-cart aria-label="चुनी हुई एंट्री"></ul>
+<div data-cart aria-label="चुनी हुई एंट्री"></div>
 </section>
 </section>
-<div class="checkout-bar" data-checkout-bar hidden><button type="submit" name="confirm" disabled>कन्फर्म करें</button></div>
+<div class="checkout-bar" data-checkout-bar hidden><p data-checkout-total aria-live="polite"></p><button type="submit" name="confirm" disabled>सभी एंट्री कन्फर्म करें</button></div>
 <output name="message" aria-live="polite"></output>
 </form><section class="card" id="myRoundEntries">
 <h2>मेरी एंट्री</h2>
@@ -177,7 +198,7 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountClientRounds} from './round-ui.mjs';
+import {mountClientRounds} from './round-ui.mjs?v=daily-auto-1';
 const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
@@ -202,6 +223,7 @@ loginButton.onclick = async () => {
   loginButton.disabled = true;
   loginProgress('Client ID जाँची जा रही है…');
   let lookupTimer;
+  let signedInClient;
   try {
     const lookup = getDocFromServer(doc(db, 'walletLoginIds', id));
     const timeout = new Promise((_, reject) => {
@@ -210,7 +232,9 @@ loginButton.onclick = async () => {
     const login = await Promise.race([lookup, timeout]);
     clearTimeout(lookupTimer);
     loginProgress('Password जाँचा जा रहा है…');
-    await signInWithEmailAndPassword(auth, login.exists() ? login.data().email : emailForClient(id), password);
+    signedInClient = await signInWithEmailAndPassword(auth, login.exists() ? login.data().email : emailForClient(id), password);
+    try { sessionStorage.setItem('luckyClientId:' + signedInClient.user.uid, id); } catch {}
+    if (auth.currentUser?.uid === signedInClient.user.uid) $('pinClient').textContent = id;
     $('password').value = '';
     loginProgress('');
   } catch (error) {
@@ -337,6 +361,7 @@ onAuthStateChanged(auth, async user => {
   $('loadOlderClient').classList.add('hidden');
   $('login').classList.toggle('hidden', !!user);
   $('panel').classList.add('hidden');
+  $('walletPin').hidden = true;
   if (!user) {
     passwordForm.reset();
     $('passwordChangeStatus').textContent = '';
@@ -351,6 +376,12 @@ onAuthStateChanged(auth, async user => {
     if (!wallet.active) throw Error('आपका Wallet लॉक है। Admin से संपर्क करें।');
     $('who').textContent = (typeof wallet.name === 'string' && wallet.name.trim()) || user.displayName || 'Client Wallet';
     $('principal').textContent = fmt(wallet.principalCoins);
+    let clientLabel = wallet.name || user.displayName || 'Client';
+    try { clientLabel = sessionStorage.getItem('luckyClientId:' + user.uid) || clientLabel; } catch {}
+    $('pinClient').textContent = clientLabel;
+    $('pinMool').textContent = fmt(wallet.principalCoins);
+    $('pinExposure').textContent = '—';
+    $('walletPin').hidden = false;
     $('commission').textContent = fmt(wallet.commissionCoins);
     $('total').textContent = fmt(wallet.principalCoins + wallet.commissionCoins);
     $('panel').classList.remove('hidden');
@@ -366,6 +397,7 @@ onAuthStateChanged(auth, async user => {
       }
       const current = snapshot.data();
       $('principal').textContent = fmt(current.principalCoins);
+      $('pinMool').textContent = fmt(current.principalCoins);
       $('commission').textContent = fmt(current.commissionCoins);
       $('total').textContent = fmt(current.principalCoins + current.commissionCoins);
       await loadClientHistory(user, generation, true);

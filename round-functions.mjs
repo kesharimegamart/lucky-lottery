@@ -6,6 +6,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { configureRound, lockRoundSchedule, publishRound } from './round-admin.mjs';
+import { autoLockUpcomingRound, manageDailyAutoTarget } from './round-auto.mjs';
 import { placeRoundCart, placeRoundEntry, roundTimeMs } from './round-wallet.mjs';
 
 initializeApp();
@@ -69,6 +70,11 @@ export const getMyFunRoundEntries = onCall(options, request => {
   });
 });
 
+export const dailyFunRoundTarget = onCall(options, request => {
+  requireUser(request, true);
+  return execute(() => manageDailyAutoTarget(db, request.data || {}));
+});
+
 export const configureFunRound = onCall(options, request => {
   requireUser(request, true);
   return execute(() => configureRound(db, request.data));
@@ -105,6 +111,7 @@ export const settleFunRounds = onSchedule({
   region: options.region, schedule: '*/5 * * * *', timeZone: 'Asia/Kolkata',
   maxInstances: 1, timeoutSeconds: 240,
 }, async () => {
+  try { await autoLockUpcomingRound(db); } catch (error) { console.error('Auto lock failed', error); }
   const due = await db.collection('coinRounds').where('publishAt', '<=', new Date()).get();
   const outcomes = await Promise.allSettled(
     due.docs.filter(doc => doc.get('status') !== 'complete').map(doc => publishRound(db, doc.id)),

@@ -99,26 +99,30 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 .item{border-color:#e2e8f0;color:#334960}
 .ok{background:#e8f5ed;color:#17643c}.error{background:#fceaea;color:#a92525}
 #status:empty,#walletDialogStatus:empty{display:none}
-@media(max-width:700px){
-.directory-table{overflow:visible;padding:0 10px 10px}
-.directory-table table,.directory-table tbody{display:block;width:100%}
-.directory-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.directory-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border:1px solid #dce3eb;border-radius:9px;padding:10px;margin-top:8px;background:#fff}
-.directory-table td{display:block;min-width:0;border:0;padding:3px 4px;font-size:12px}
-.directory-table td:first-child{white-space:normal;overflow-wrap:anywhere;font-weight:750;font-size:14px}
-.directory-table td:nth-child(2){text-align:right;font-size:11px;font-weight:700}
-.directory-table .coin-value{text-align:left;background:#f2f5f9;border-radius:6px;padding:8px;font-weight:750;font-size:16px}
-.directory-table .coin-value:before,.directory-table td:nth-child(5):before,.directory-table td:nth-child(6):before{display:block;font-size:10px;font-weight:600;color:#5e6c7d;margin-bottom:3px}
-.directory-table td:nth-child(3):before{content:'Principal Coins'}
-.directory-table td:nth-child(4):before{content:'Commission Coins'}
-.directory-table td:nth-child(5):before{content:'Principal'}
-.directory-table td:nth-child(6):before{content:'Commission'}
-.directory-table td:nth-child(5),.directory-table td:nth-child(6){white-space:normal;display:flex;flex-wrap:wrap;gap:3px}
-.directory-table td:nth-child(5):before,.directory-table td:nth-child(6):before{flex-basis:100%}
-.directory-table .row-actions button{margin:0;flex:1 1 auto;padding:5px 6px;font-size:10px;min-height:32px}
-.directory-table td:nth-child(7){grid-column:1/-1}
-.directory-table td:nth-child(7) button{width:100%;font-size:12px}
-.directory-table td[colspan]{grid-column:1/-1}
+#clientRows tr[hidden]{display:none}
+.directory-table{overflow:visible}
+.directory-table table{table-layout:fixed}
+.directory-table .client-column{width:36%}
+.directory-table .state-column{width:18%}
+.directory-table th,.directory-table td{padding:9px 7px}
+.directory-table th:nth-child(4),.directory-table td:nth-child(4){text-align:center}
+.directory-table .client-id-button{display:block;max-width:100%;width:100%;text-align:left;border:0;padding:3px 0;background:none;color:#1b4b79;box-shadow:none;font-weight:750;overflow-wrap:anywhere;white-space:normal}
+.directory-table .client-id-button small{display:block;color:#53667b;font-size:11px}
+.directory-table .client-id-button::before{content:'▸ ';color:#526e89}
+.directory-table .client-id-button[aria-expanded="true"]::before{content:'▾ '}
+.directory-table .client-status{display:inline-block;padding:3px 5px;border-radius:5px;font-size:11px;font-weight:700}
+.directory-table .client-status.client-active{color:#165b38;background:#e2f4e8}
+.directory-table .client-status.client-inactive{color:#8b3131;background:#f9e4e4}
+.directory-table .client-details-cell{background:#f4f7fb;padding:10px}
+.directory-table .client-detail-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.directory-table .client-detail-actions button{min-height:38px;font-size:12px;padding:5px 8px}
+.directory-table .client-detail-summary{font-size:12px;color:#284663}
+.directory-table .client-detail-summary strong{color:#172f49}
+@media(max-width:500px){
+.directory-table th,.directory-table td{padding:7px 4px;font-size:11px;overflow-wrap:anywhere}
+.directory-table .client-id-button{font-size:12px}
+.directory-table .client-status{padding:3px;font-size:10px}
+.directory-table .client-detail-actions button{min-height:44px}
 }
 </style></head><body><main class="wrap"><header class="brand admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header>
 <section class="card" id="login"><h2>Admin Login</h2><label for="email">Admin Email</label><input autocomplete="username" id="email" placeholder="Email डालें" type="email"/><label for="password">Password</label><input autocomplete="current-password" id="password" placeholder="Password डालें" type="password"/><div style="margin-top:17px"><button id="loginBtn" style="width:100%">Login करें</button></div></section>
@@ -137,9 +141,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 </details>
 <section class="card client-directory" aria-labelledby="directoryTitle">
 <div class="directory-heading"><h2 id="directoryTitle">Client List</h2><div class="directory-actions"><button id="openClientForm" type="button">+ New Client</button><button class="secondary" id="refreshBtn" type="button">Refresh</button></div></div>
-<div class="directory-filters"><div><label for="clientSearch">Client खोजें</label><input id="clientSearch" type="search" placeholder="Client ID या Firebase UID"/></div><div><label for="clientStatusFilter">स्थिति</label><select id="clientStatusFilter"><option value="all">सभी</option><option value="active">Active</option><option value="inactive">Locked</option></select></div></div>
+<div class="directory-filters"><div><label for="clientSearch">Client खोजें</label><input id="clientSearch" type="search" placeholder="Client ID या नाम"/></div><div><label for="clientStatusFilter">स्थिति</label><select id="clientStatusFilter"><option value="all">सभी</option><option value="active">Active</option><option value="inactive">Locked</option></select></div></div>
 <p id="directoryCount" class="muted" role="status"></p>
-<div class="directory-table" tabindex="0" role="region" aria-label="Client Wallet सूची"><table><thead><tr><th scope="col">Client ID</th><th scope="col">स्थिति</th><th scope="col" class="coin-value">मूल Coins</th><th scope="col" class="coin-value">कमीशन Coins</th><th scope="col">मूल Coins कार्रवाई</th><th scope="col">कमीशन कार्रवाई</th><th scope="col">History</th></tr></thead><tbody id="clientRows"></tbody></table></div>
+<div class="directory-table" role="region" aria-label="Client Wallet सूची"><table><thead><tr>
+<th scope="col" class="client-column">Client</th><th scope="col" class="coin-value">Mool</th>
+<th scope="col" class="coin-value">Commission</th><th scope="col" class="state-column">Status</th>
+</tr></thead><tbody id="clientRows"></tbody></table></div>
 </section>
 <details class="card client-form" id="clientForm"><summary>Create Client Wallet</summary><label for="createClientId">Client ID</label><input id="createClientId" autocomplete="off" maxlength="32" placeholder="जैसे CL001"/>
 <label for="createClientPassword">Client Password</label><input id="createClientPassword" type="password" autocomplete="new-password" minlength="8"/>
@@ -260,62 +267,91 @@ async function openWalletAction(client, action, label) {
 }
 $('closeWalletDialog').onclick = () => walletDialog.close();
 
+let expandedClientUid = '';
 function renderClientList() {
   const search = $('clientSearch').value.trim().toUpperCase();
   const filter = $('clientStatusFilter').value;
   const clients = directoryClients.filter(client => {
-    const matchesSearch = client.label.toUpperCase().includes(search) || client.uid.toUpperCase().includes(search);
-    return matchesSearch && (filter === 'all' || client.active === (filter === 'active'));
+    const matches = [client.label, client.name, client.uid]
+      .some(value => typeof value === 'string' && value.toUpperCase().includes(search));
+    return matches && (filter === 'all' || client.active === (filter === 'active'));
   });
   $('directoryCount').textContent = clients.length + ' / ' + directoryClients.length + ' Clients';
   const body = $('clientRows');
   body.replaceChildren();
   if (!clients.length) {
-    const row = body.insertRow();
-    const cell = row.insertCell();
-    cell.colSpan = 7;
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = 4;
     cell.textContent = 'कोई Client नहीं मिला।';
     return;
   }
+
   for (const client of clients) {
     const row = body.insertRow();
-    if (client.uid === selected) row.setAttribute('aria-current', 'true');
-    row.insertCell().textContent = client.label;
-    const state = row.insertCell();
-    state.textContent = client.active ? 'Active' : 'Locked';
-    state.className = client.active ? 'client-active' : 'client-inactive';
+    const details = body.insertRow();
+    details.id = 'client-details-' + client.uid;
+    details.hidden = expandedClientUid !== client.uid;
+    const identity = document.createElement('button');
+    identity.type = 'button';
+    identity.className = 'client-id-button';
+    identity.textContent = client.name || client.label;
+    if (client.name && client.name !== client.label) {
+      const id = document.createElement('small');
+      id.textContent = client.label;
+      identity.append(id);
+    }
+    identity.setAttribute('aria-controls', details.id);
+    identity.setAttribute('aria-expanded', String(!details.hidden));
+    identity.onclick = () => {
+      const open = details.hidden;
+      expandedClientUid = open ? client.uid : '';
+      for (const candidate of body.querySelectorAll('.client-id-button')) {
+        const target = document.getElementById(candidate.getAttribute('aria-controls'));
+        target.hidden = !open || candidate !== identity;
+        candidate.setAttribute('aria-expanded', String(!target.hidden));
+      }
+    };
+    row.insertCell().append(identity);
     for (const balance of [client.principalCoins, client.commissionCoins]) {
       const cell = row.insertCell();
       cell.className = 'coin-value';
       cell.textContent = number(balance);
     }
-    const actions = [
-      [['principal_add', 'Deposit', 'मूल Deposit'], ['principal_deduct', 'Withdrawal', 'मूल Withdrawal']],
-      [['commission_add', 'Deposit', 'कमीशन Deposit'], ['commission_deduct', 'Withdrawal', 'कमीशन Withdrawal']],
-      [['history', 'History', 'History']]
-    ];
-    for (const group of actions) {
-      const cell = row.insertCell();
-      cell.className = 'row-actions';
-      for (const [action, caption, label] of group) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = caption;
-        button.setAttribute('aria-label', client.label + ' ' + label);
-        button.className = action === 'history' ? 'secondary' : action.endsWith('deduct') ? 'withdrawal' : '';
-        button.disabled = !client.active && action !== 'history';
-        button.onclick = () => openWalletAction(client, action, label);
-        cell.append(button);
-      }
-    }
-    const historyCell = row.cells[6];
+    const state = document.createElement('span');
+    state.textContent = client.active ? 'Active' : 'Locked';
+    state.className = 'client-status ' + (client.active ? 'client-active' : 'client-inactive');
+    row.insertCell().append(state);
+
+    const detail = details.insertCell();
+    detail.colSpan = 4;
+    detail.className = 'client-details-cell';
+    const summary = document.createElement('div');
+    summary.className = 'client-detail-summary';
+    const total = document.createElement('strong');
+    total.textContent = number(Number(client.principalCoins || 0) + Number(client.commissionCoins || 0));
+    summary.append('Client ID ' + client.label + ' · Total Coins ', total);
+    detail.append(summary);
+
     const controls = document.createElement('div');
-    controls.className = 'wallet-account-controls';
+    controls.className = 'client-detail-actions';
+    for (const [action, label] of [
+      ['principal_add', 'Mool जोड़ें'], ['principal_deduct', 'Mool घटाएँ'],
+      ['commission_add', 'Commission जोड़ें'], ['commission_deduct', 'Commission घटाएँ'],
+      ['history', 'History'],
+    ]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.setAttribute('aria-label', client.label + ' ' + label);
+      button.className = action === 'history' ? 'secondary' : action.endsWith('deduct') ? 'withdrawal' : '';
+      button.disabled = !client.active && action !== 'history';
+      button.onclick = () => openWalletAction(client, action, label);
+      controls.append(button);
+    }
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = client.active ? 'withdrawal' : 'secondary';
-    toggle.textContent = client.active ? 'Lock' : 'Unlock';
-    toggle.setAttribute('aria-label', client.label + ' ' + toggle.textContent);
+    toggle.textContent = client.active ? 'Lock ID' : 'Unlock ID';
     toggle.onclick = () => toggleWallet(client);
     controls.append(toggle);
     if (client.active) {
@@ -326,7 +362,7 @@ function renderClientList() {
       remove.onclick = () => toggleWallet(client, true);
       controls.append(remove);
     }
-    historyCell.append(controls);
+    detail.append(controls);
   }
 }
 async function toggleWallet(client, remove = false) {

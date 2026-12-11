@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions } from './round-rules.mjs';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=daily-auto-1';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -35,6 +35,7 @@ export function mountClientRounds(app) {
   dateLabel.textContent = new Date(day.value + 'T00:00:00+05:30')
     .toLocaleDateString('hi-IN', {day:'numeric', month:'long', timeZone:'Asia/Kolkata'});
   const list = form.querySelector('[data-cart]');
+  const checkoutTotal = form.querySelector('[data-checkout-total]');
   const functions = getFunctions(app, 'asia-south1');
   const enter = httpsCallable(functions, 'enterFunRoundCart');
   const myEntries = httpsCallable(functions, 'getMyFunRoundEntries');
@@ -49,19 +50,24 @@ export function mountClientRounds(app) {
   const format = value => value.toLocaleString('en-IN');
   let activeSlot;
   const addButtons = [];
-  let requestId;
-  let lastOrder;
+  const orderRequests = new Map();
   let busy = false;
-  const cart = [];
+  let cart = [];
+  const slotCarts = new Map();
 
   async function loadMyEntries() {
     if (!historyDay.value) return;
+    const selectedDay = historyDay.value;
     const request = ++historyRequest;
     historyStatus.textContent = 'एंट्री लोड हो रही हैं…';
     historyList.replaceChildren();
     try {
-      const { data } = await myEntries({ day: historyDay.value });
+      const { data } = await myEntries({ day: selectedDay });
       if (request !== historyRequest) return;
+      if (selectedDay === todayIst()) {
+        const pending = data.entries.filter(entry => entry.status === 'pending').reduce((sum, entry) => sum + entry.cost, 0);
+        document.getElementById('pinExposure').textContent = format(pending);
+      }
       historyStatus.textContent = data.entries.length ? 'कन्फर्म एंट्री में बदलाव नहीं हो सकता।' : 'इस तारीख की कोई एंट्री नहीं है।';
       const statusNames = { pending: 'कन्फर्म · रिज़ल्ट बाकी', won: 'जीत', lost: 'मैच नहीं हुआ', refunded: 'Coins वापस' };
       historyList.replaceChildren(...data.entries.map(entry => {
@@ -82,6 +88,7 @@ export function mountClientRounds(app) {
     }
   }
   historyDay.onchange = loadMyEntries;
+  form.querySelector('a[href="#myRoundEntries"]').addEventListener('click', loadMyEntries);
 
   function isOpen() {
     const openTime = Date.parse(day.value + 'T' + slot.value.replace('-', ':') + ':00+05:30') - entryCutoffMs;
@@ -137,7 +144,7 @@ export function mountClientRounds(app) {
       const card = document.createElement('section');
       const title = document.createElement('h4');
       const fields = document.createElement('div');
-      const estimate = document.createElement('p');
+      const estimate = document.createElement(rule.positions ? 'span' : 'p');
       const add = document.createElement('button');
       card.className = 'entry-option';
       card.id = 'round-pick-' + category;
@@ -148,9 +155,14 @@ export function mountClientRounds(app) {
       range.textContent = labels[category];
       title.append(range);
       fields.className = 'option-fields';
+      estimate.className = rule.positions ? 'exact-rate' : 'row-return';
+      estimate.setAttribute('aria-live', 'polite');
+      const estimateLabel = document.createElement('small');
+      estimateLabel.textContent = 'कटेंगे → मैच पर';
       let number;
       if (rule.positions) {
-        number = field(fields, 'नंबर', document.createElement('input'));
+        number = field(fields, '', document.createElement('input'));
+        number.setAttribute('aria-label', names[category] + ' नंबर');
         number.inputMode = 'numeric';
         number.autocomplete = 'off';
         number.maxLength = rule.positions[0].length;
@@ -177,25 +189,32 @@ export function mountClientRounds(app) {
       }
       quantity.setAttribute('aria-label', names[category] + ' की क्वांटिटी');
       quantityControl.append(less, quantity, more);
-      quantityLabel.append('क्वांटिटी', quantityControl);
+      quantityLabel.append(quantityControl);
       fields.append(quantityLabel);
       quantity.type = 'number';
       quantity.inputMode = 'numeric';
       quantity.min = quantity.step = quantity.value = '1';
       quantity.oninput = () => {
         const count = Number(quantity.value);
-        estimate.textContent = Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(count * rule.credit)
-          ? format(count * rule.cost) + ' कटेंगे · मैच पर ' + format(count * rule.credit) + ' जुड़ेंगे'
-          : 'एंट्री की संख्या सही डालें।';
+        const valid = Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(count * rule.credit);
+        const debit = valid ? format(count * rule.cost) : '—';
+        const credit = valid ? format(count * rule.credit) : '—';
+        estimate.textContent = debit + ' → ' + credit;
+        estimate.title = valid ? debit + ' Coins कटेंगे, मैच पर ' + credit + ' जुड़ेंगे' : 'एंट्री की संख्या सही डालें।';
+        estimate.setAttribute('aria-label', estimate.title);
+        if (!rule.positions) estimate.append(estimateLabel);
       };
       quantity.oninput();
       add.type = 'button';
-      add.textContent = rule.positions ? 'जोड़ें' : 'एंट्री जोड़ें';
+      add.textContent = 'जोड़ें';
+      add.setAttribute('aria-label', names[category] + ' एंट्री जोड़ें');
       add.onclick = () => addSelection({
         category, pick: number?.value || '',
         position: exactEntryPositions[category] || '', quantity: Number(quantity.value),
       });
-      fields.append(estimate, add);
+      if (rule.positions) title.append(estimate);
+      else fields.append(estimate);
+      fields.append(add);
       card.append(title, fields);
       options.append(card);
       addButtons.push(add);
@@ -203,38 +222,51 @@ export function mountClientRounds(app) {
   }
 
   function renderCart() {
-    list.replaceChildren(...cart.map((row, index) => {
-      const item = document.createElement('li');
-      const text = document.createElement('span');
-      const remove = document.createElement('button');
-      const credit = document.createElement('small');
-      credit.className = 'cart-credit';
-      credit.textContent = 'मैच पर ' + format(row.quantity * categories[row.category].credit) + ' Coins';
-      text.textContent = names[row.category] + (row.pick ? ' · ' + row.pick + ' (' + positions[row.position] + ')' : '') +
-        ' × ' + format(row.quantity) + ' · ' + format(row.quantity * categories[row.category].cost) + ' Coins';
-      text.append(credit);
-      remove.type = 'button';
-      remove.textContent = 'हटाएँ';
-      remove.onclick = () => { if (!busy) { cart.splice(index, 1); renderCart(); } };
-      item.append(text, remove);
-      return item;
-    }));
+    list.replaceChildren();
+    for (const [title, keys] of groups) {
+      const entries = cart.filter(row => keys.includes(row.category));
+      if (!entries.length) continue;
+      const section = document.createElement('section');
+      section.className = 'cart-group';
+      const heading = document.createElement('h4');
+      heading.textContent = title;
+      const table = document.createElement('table');
+      table.setAttribute('aria-label', title);
+      const header = table.createTHead().insertRow();
+      for (const caption of ['एंट्री', 'Qty', 'Mool Coins']) {
+        const cell = document.createElement('th');
+        cell.scope = 'col';
+        cell.textContent = caption;
+        header.append(cell);
+      }
+      const body = table.createTBody();
+      for (const entry of entries) {
+        const rule = categories[entry.category];
+        const row = body.insertRow();
+        const name = names[entry.category] + (entry.pick ? ' · ' + entry.pick : '');
+        const label = row.insertCell();
+        const credit = document.createElement('small');
+        credit.className = 'cart-credit';
+        credit.textContent = 'मैच पर ' + format(entry.quantity * rule.credit);
+        label.append(name, credit);
+        row.insertCell().textContent = format(entry.quantity);
+        row.insertCell().textContent = format(entry.quantity * rule.cost);
+
+      }
+      section.append(heading, table);
+      list.append(section);
+    }
     const total = cart.reduce((sum, row) => sum + row.quantity * categories[row.category].cost, 0);
+    const units = cart.reduce((sum, row) => sum + row.quantity, 0);
     checkout.hidden = !cart.length;
     checkoutBar.hidden = !activeSlot;
-    confirm.textContent = cart.length ? 'कन्फर्म · ' + format(total) + ' Mool Coins' : 'कन्फर्म करें · 0 Coins';
+    checkoutTotal.textContent = format(units) + ' एंट्री · ' + format(total) + ' Mool Coins';
     availability();
   }
 
   function changeSlot() {
-    if (cart.length && !window.confirm('स्लॉट बदलने पर चुनी हुई एंट्री हट जाएँगी। बदलें?')) {
-      const [date, time] = activeSlot.split('_');
-      day.value = date;
-      slot.value = time;
-      return;
-    }
     activeSlot = undefined;
-    cart.length = 0;
+    cart = [];
     panel.hidden = true;
     message.textContent = '';
     renderCart();
@@ -244,6 +276,8 @@ export function mountClientRounds(app) {
     availability();
     if (openSlot.disabled) return;
     activeSlot = roundId(form);
+    if (!slotCarts.has(activeSlot)) slotCarts.set(activeSlot, []);
+    cart = slotCarts.get(activeSlot);
     panel.hidden = false;
     form.querySelector('[data-slot-heading]').textContent = slot.selectedOptions[0].text + ' का राउंड';
     const selected = new URLSearchParams(location.search).get('pick');
@@ -280,15 +314,13 @@ export function mountClientRounds(app) {
     if (busy || !cart.length || !availability()) return;
     const order = { roundId: activeSlot, picks: cart.map(row => ({ ...row })) };
     const key = JSON.stringify(order);
-    if (key !== lastOrder) {
-      requestId = crypto.randomUUID();
-      lastOrder = key;
-    }
+    if (!orderRequests.has(key)) orderRequests.set(key, crypto.randomUUID());
+    const requestId = orderRequests.get(key);
     busy = day.disabled = slot.disabled = true;
     availability();
     try {
       await enter({ ...order, requestId });
-      lastOrder = undefined;
+      orderRequests.delete(key);
       cart.length = 0;
       message.textContent = 'सभी एंट्री कन्फर्म हो गईं।';
       historyDay.value = activeSlot.split('_')[0];
@@ -305,6 +337,13 @@ export function mountClientRounds(app) {
   availability();
   window.setInterval(availability, 1000);
   return () => {
+    slotCarts.clear();
+    orderRequests.clear();
+    cart = [];
+    activeSlot = undefined;
+    panel.hidden = true;
+    historyDay.value = historyDay.max = todayIst();
+    renderCart();
     void loadMyEntries();
     return httpsCallable(functions, 'recordWalletLogin')().catch(error => {
       console.warn('Could not record wallet login activity', error);
@@ -319,15 +358,84 @@ export function mountAdminRounds(app) {
   const configure = httpsCallable(functions, 'configureFunRound');
   const activity = httpsCallable(functions, 'getFunRoundActivity');
   const saveSchedule = httpsCallable(functions, 'saveFunRoundSchedule');
-  const { message, number, filter } = form.elements;
+  const dailyAuto = httpsCallable(functions, 'dailyFunRoundTarget');
+  const autoStatus = form.querySelector('[data-auto-status]');
+  const { message, number, filter, numberCategory } = form.elements;
   const categoryTable = form.querySelector('[data-category-totals]');
   const exactTable = form.querySelector('[data-number-totals]');
   const total = form.querySelector('[data-round-totals]');
+  const topCategory = form.querySelector('[data-top-category]');
+  const topNumber = form.querySelector('[data-top-number]');
   const labels = {1:'पहला', 2:'बीच', 3:'आखिरी', 12:'पहले दो', 23:'आखिरी दो', 13:'पहला और आखिरी', 123:'पूरा नंबर'};
   const format = value => value.toLocaleString('en-IN');
   const title = value => value[0].toUpperCase() + value.slice(1);
   let entries = [];
   let activityRequest = 0;
+  let autoDay = '';
+  let autoRequest = 0;
+  let loadedRound = '';
+  let loadedLocked = false;
+  let loadedAt = 0;
+  let preview;
+  const estimate = form.querySelector('[data-estimate]');
+  const targets = Array.from(form.querySelectorAll('[data-target]'));
+  const lock = form.querySelector('[value=lock]');
+
+  function clearPreview() {
+    preview = undefined;
+    estimate.textContent = '';
+    for (const button of targets) button.setAttribute('aria-pressed', 'false');
+    lock.disabled = true;
+  }
+  clearPreview();
+
+  function displayOutcome(outcome, target) {
+    const percent = outcome.companyPercent;
+    const side = percent === null ? 'कोई Coins नहीं लगे' : percent === 0 ? 'हिसाब बराबर' :
+      (percent > 0 ? 'Company +' : 'Client +') +
+      Math.abs(percent).toLocaleString('en-IN', {maximumFractionDigits:2}) + '%';
+    const heading = target === undefined ? 'Manual' : target < 0 ? 'Client +' + -target + '% लक्ष्य' : 'Company ' + target + '% लक्ष्य';
+    const equalCount = outcome.equivalent > 1 ? ' · इसी दूरी पर ' + outcome.equivalent + ' नंबर' : '';
+    const net = outcome.difference ? ' · अंतर ' + format(Math.abs(outcome.difference)) + ' Coins' : '';
+    estimate.textContent = heading + ' · नंबर ' + outcome.number + equalCount + '\n' +
+      'लगे ' + format(outcome.coins) + ' · मैच पर जुड़ेंगे ' + format(outcome.credited) + ' · ' + side + net;
+    preview = { roundId: loadedRound, number: outcome.number };
+    lock.disabled = loadedLocked || Date.now() >= Date.parse(loadedRound.replace('_', 'T').replace(/-(\d{2})$/, ':$1') + ':00+05:30');
+  }
+
+  async function calculate(targetButton) {
+    const id = roundId(form);
+    const publishAt = Date.parse(id.replace('_', 'T').replace(/-(\d{2})$/, ':$1') + ':00+05:30');
+    const cutoff = publishAt - entryCutoffMs;
+    const target = targetButton ? Number(targetButton.dataset.target) : undefined;
+    const manualNumber = number.value.trim();
+    clearPreview();
+    if (target !== undefined && Date.now() < cutoff) {
+      estimate.textContent = 'प्रतिशत का अंतिम हिसाब एंट्री बंद होने पर उपलब्ध होगा। Manual नंबर पहले से सेट कर सकते हैं।';
+      return;
+    }
+    if (id !== loadedRound || (Date.now() >= cutoff && loadedAt < cutoff)) await loadActivity();
+    if (id !== loadedRound || id !== roundId(form)) return;
+    try {
+      const summary = summarizeRoundEntries(entries);
+      const outcome = target === undefined ? estimateRoundOutcome(summary, manualNumber) : closestRoundOutcome(summary, target, { sameSide: true });
+      if (!outcome) { estimate.textContent = summary.coins ? 'चुनी हुई तरफ़ कोई संभव रिज़ल्ट नहीं है। Manual से हिसाब देखें।' : 'इस स्लॉट में अभी कोई एंट्री नहीं है।'; return; }
+      if (targetButton) targetButton.setAttribute('aria-pressed', 'true');
+      number.value = outcome.number;
+      displayOutcome(outcome, target);
+    } catch (error) {
+      estimate.textContent = error instanceof RangeError ? 'Manual में 000 से 999 तक तीन अंक डालें।' : error.message;
+    }
+  }
+  for (const button of targets) button.onclick = () => calculate(button);
+  form.querySelector('[data-manual-preview]').onclick = () => calculate();
+  number.oninput = clearPreview;
+  number.onkeydown = event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void calculate();
+    }
+  };
 
   function writeRows(table, values) {
     table.replaceChildren(...values.map(columns => {
@@ -341,22 +449,64 @@ export function mountAdminRounds(app) {
     const query = filter.value.toLowerCase().trim();
     total.textContent = format(summary.customers) + ' ग्राहक · ' +
       format(summary.quantity) + ' एंट्री · ' + format(summary.coins) + ' Mool Coins';
-    writeRows(categoryTable, summary.categories.map(row => [
+    const byCoins = (a, b) => b.coins - a.coins || b.quantity - a.quantity;
+    const rankedCategories = summary.categories.sort(byCoins);
+    const rankedNumbers = summary.exact.sort(byCoins);
+    function leaderText(rows, describe, filterCategory = '') {
+      const candidates = filterCategory ? rows.filter(row => row.category === filterCategory) : rows;
+      if (!candidates.length || !candidates[0].coins) return 'कोई एंट्री नहीं';
+      const best = candidates[0].coins;
+      const equal = candidates.filter(row => row.coins === best);
+      const names = equal.slice(0, 2).map(describe).join(' / ') + (equal.length > 2 ? ' +' + (equal.length - 2) : '');
+      return names + ' · ' + format(best) + ' Coins' + (equal.length > 1 ? ' प्रति विकल्प' : '');
+    }
+    topCategory.textContent = leaderText(rankedCategories, row => title(row.category));
+    topNumber.textContent = leaderText(rankedNumbers,
+      row => title(row.category) + ' ' + row.pick + (row.position && row.position !== '123' ? ' · ' + labels[row.position] : ''),
+      numberCategory.value);
+    writeRows(categoryTable, rankedCategories.map(row => [
       title(row.category), format(row.quantity), format(row.coins), format(row.credited),
     ]));
-    const matches = summary.exact.filter(row => [row.category, row.pick, labels[row.position]]
-      .some(value => String(value ?? '').toLowerCase().includes(query)));
+    const matches = rankedNumbers.filter(row =>
+      (!numberCategory.value || row.category === numberCategory.value) &&
+      [row.category, row.pick, labels[row.position]].some(value => String(value ?? '').toLowerCase().includes(query)));
     writeRows(exactTable, matches.map(row => [
       title(row.category), labels[row.position] || '—', row.pick,
       format(row.quantity), format(row.coins), format(row.credited),
     ]));
     form.querySelector('[data-no-number-totals]').hidden = matches.length > 0;
   }
+  async function loadDailyAuto(action = 'get') {
+    const day = form.elements.day.value;
+    if (!day || (action === 'get' && autoDay === day)) return;
+    const request = ++autoRequest;
+    autoDay = day;
+    autoStatus.textContent = 'Auto स्थिति लोड हो रही है…';
+    try {
+      const { data } = await dailyAuto({ day, action, target: Number(form.elements.dailyTarget.value) });
+      if (request !== autoRequest || day !== form.elements.day.value) return;
+      if (data.target === null) autoStatus.textContent = 'इस तारीख के लिए Auto लक्ष्य बंद है।';
+      else {
+        form.elements.dailyTarget.value = String(data.target);
+        autoStatus.textContent = 'लागू: ' + (data.target < 0 ? 'Client +' + -data.target : 'Company ' + data.target) + '%';
+      }
+    } catch (error) {
+      if (request !== autoRequest) return;
+      autoDay = '';
+      autoStatus.textContent = error.message;
+    }
+  }
+
   async function loadActivity() {
     const id = roundId(form);
+    void loadDailyAuto();
     const request = ++activityRequest;
+    clearPreview();
+    loadedRound = '';
+    const started = Date.now();
     total.textContent = 'स्लॉट का हिसाब लोड हो रहा है…';
     entries = [];
+    topCategory.textContent = topNumber.textContent = '—';
     categoryTable.replaceChildren();
     exactTable.replaceChildren();
     form.querySelector('[data-no-number-totals]').hidden = true;
@@ -364,6 +514,9 @@ export function mountAdminRounds(app) {
       const { data } = await activity({ roundId: id });
       if (request !== activityRequest) return;
       entries = data.entries;
+      loadedRound = id;
+      loadedLocked = data.locked;
+      loadedAt = started;
       const statuses = { unconfigured: 'इस स्लॉट में अभी कोई एंट्री नहीं है।', open: 'एंट्री चालू', closed: 'एंट्री बंद',
         settling: 'हिसाब चल रहा है', complete: 'राउंड पूरा' };
       message.textContent = (statuses[data.status] || data.status) + (data.locked ? ' · रिज़ल्ट लॉक' : '');
@@ -376,12 +529,21 @@ export function mountAdminRounds(app) {
   }
 
   form.elements.day.onchange = form.elements.slot.onchange = loadActivity;
-  filter.oninput = render;
+  filter.oninput = numberCategory.onchange = render;
   form.onsubmit = async event => {
     event.preventDefault();
-    const action = event.submitter.value;
+    const action = event.submitter?.value;
+    if (!action) return;
+    if (action === 'lock' && (preview?.roundId !== roundId(form) || preview.number !== number.value.trim())) {
+      estimate.textContent = 'लॉक करने से पहले नंबर का हिसाब देखें।';
+      return;
+    }
     for (const button of form.querySelectorAll('button')) button.disabled = true;
     try {
+      if (action === 'auto-day' || action === 'auto-off') {
+        await loadDailyAuto(action === 'auto-day' ? 'save' : 'off');
+        return;
+      }
       if (action === 'schedule') {
         const lines = form.elements.schedule.value.trim().split(/\r?\n/);
         const slots = lines.map(line => {
@@ -400,6 +562,7 @@ export function mountAdminRounds(app) {
       message.textContent = error.message;
     } finally {
       for (const button of form.querySelectorAll('button')) button.disabled = false;
+      lock.disabled = !preview || loadedLocked;
     }
   };
   return loadActivity;

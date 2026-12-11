@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions } from './round-rules.mjs?v=compact-rows-1';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions } from './round-rules.mjs?v=grouped-cart-1';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -35,6 +35,7 @@ export function mountClientRounds(app) {
   dateLabel.textContent = new Date(day.value + 'T00:00:00+05:30')
     .toLocaleDateString('hi-IN', {day:'numeric', month:'long', timeZone:'Asia/Kolkata'});
   const list = form.querySelector('[data-cart]');
+  const checkoutTotal = form.querySelector('[data-checkout-total]');
   const functions = getFunctions(app, 'asia-south1');
   const enter = httpsCallable(functions, 'enterFunRoundCart');
   const myEntries = httpsCallable(functions, 'getMyFunRoundEntries');
@@ -215,26 +216,51 @@ export function mountClientRounds(app) {
   }
 
   function renderCart() {
-    list.replaceChildren(...cart.map((row, index) => {
-      const item = document.createElement('li');
-      const text = document.createElement('span');
-      const remove = document.createElement('button');
-      const credit = document.createElement('small');
-      credit.className = 'cart-credit';
-      credit.textContent = 'मैच पर ' + format(row.quantity * categories[row.category].credit) + ' Coins';
-      text.textContent = names[row.category] + (row.pick ? ' · ' + row.pick + ' (' + positions[row.position] + ')' : '') +
-        ' × ' + format(row.quantity) + ' · ' + format(row.quantity * categories[row.category].cost) + ' Coins';
-      text.append(credit);
-      remove.type = 'button';
-      remove.textContent = 'हटाएँ';
-      remove.onclick = () => { if (!busy) { cart.splice(index, 1); renderCart(); } };
-      item.append(text, remove);
-      return item;
-    }));
+    list.replaceChildren();
+    for (const [title, keys] of groups) {
+      const entries = cart.filter(row => keys.includes(row.category));
+      if (!entries.length) continue;
+      const section = document.createElement('section');
+      section.className = 'cart-group';
+      const heading = document.createElement('h4');
+      heading.textContent = title;
+      const table = document.createElement('table');
+      table.setAttribute('aria-label', title);
+      const header = table.createTHead().insertRow();
+      for (const caption of ['एंट्री', 'Qty', 'Mool Coins', '']) {
+        const cell = document.createElement('th');
+        cell.scope = 'col';
+        if (caption) cell.textContent = caption;
+        else cell.setAttribute('aria-label', 'हटाएँ');
+        header.append(cell);
+      }
+      const body = table.createTBody();
+      for (const entry of entries) {
+        const rule = categories[entry.category];
+        const row = body.insertRow();
+        const name = names[entry.category] + (entry.pick ? ' · ' + entry.pick : '');
+        const label = row.insertCell();
+        const credit = document.createElement('small');
+        credit.className = 'cart-credit';
+        credit.textContent = 'मैच पर ' + format(entry.quantity * rule.credit);
+        label.append(name, credit);
+        row.insertCell().textContent = format(entry.quantity);
+        row.insertCell().textContent = format(entry.quantity * rule.cost);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', name + ' हटाएँ');
+        remove.onclick = () => { if (!busy) { cart.splice(cart.indexOf(entry), 1); renderCart(); } };
+        row.insertCell().append(remove);
+      }
+      section.append(heading, table);
+      list.append(section);
+    }
     const total = cart.reduce((sum, row) => sum + row.quantity * categories[row.category].cost, 0);
+    const units = cart.reduce((sum, row) => sum + row.quantity, 0);
     checkout.hidden = !cart.length;
     checkoutBar.hidden = !activeSlot;
-    confirm.textContent = cart.length ? 'कन्फर्म · ' + format(total) + ' Mool Coins' : 'कन्फर्म करें · 0 Coins';
+    checkoutTotal.textContent = format(units) + ' एंट्री · ' + format(total) + ' Mool Coins';
     availability();
   }
 

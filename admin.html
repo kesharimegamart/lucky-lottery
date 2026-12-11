@@ -68,9 +68,13 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 <label>हर लाइन में समय और नंबर, जैसे 20:00 008<textarea name="schedule" rows="5"></textarea></label>
 <button type="submit" value="schedule">Save &amp; Lock Schedule</button></details>
 <output name="message" aria-live="polite"></output>
-<p data-round-totals></p><p data-category-totals></p>
-<label>Customer ID, नंबर या कैटेगरी <input type="search" name="filter"></label>
-<div style="overflow:auto"><table><thead><tr><th>ID</th><th>Category</th><th>Number</th><th>Position</th><th>Qty</th><th>Coins</th><th>Status</th><th>Credit</th></tr></thead><tbody></tbody></table></div>
+<p data-round-totals></p>
+<h4>कैटेगरी का कुल हिसाब</h4>
+<div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>कुल एंट्री</th><th>लगे Coins</th><th>जुड़े Coins</th></tr></thead><tbody data-category-totals></tbody></table></div>
+<h4>Single, Double और Triple के नंबरों का कुल हिसाब</h4>
+<label>कैटेगरी या नंबर खोजें <input type="search" name="filter"></label>
+<div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>जगह</th><th>नंबर</th><th>कुल एंट्री</th><th>लगे Coins</th><th>जुड़े Coins</th></tr></thead><tbody data-number-totals></tbody></table></div>
+<p data-no-number-totals hidden>इस चुनाव के लिए कोई नंबर एंट्री नहीं मिली।</p>
 </form><div class="result-mode-card">
 <h3 style="margin:0 0 8px;color:#ffe34d">Result Mode</h3>
 <div class="row"><div><label>Mode चुनें</label><select id="mode"><option value="manual">MANUAL — मैं खुद नंबर डालूँगा</option><option value="auto">AUTO — सिस्टम रैंडम नंबर निकालेगा</option></select></div><div style="display:flex;align-items:end"><button class="primary" id="modeSaveBtn" style="width:100%">Mode Save करें</button></div></div>

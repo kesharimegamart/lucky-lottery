@@ -47,6 +47,28 @@ export const enterFunRoundCart = onCall(options, request => {
   return execute(() => placeRoundCart(db, { ...request.data, uid }));
 });
 
+export const getMyFunRoundEntries = onCall(options, request => {
+  const uid = requireUser(request);
+  return execute(async () => {
+    const day = request.data?.day;
+    if (typeof day !== 'string') throw new RangeError('Invalid day');
+    roundTimeMs(day + '_10-00');
+    const slots = Array.from({ length: 23 }, (_, index) => {
+      const minutes = 600 + index * 30;
+      const time = String(Math.floor(minutes / 60)) + '-' + String(minutes % 60).padStart(2, '0');
+      return day + '_' + time;
+    });
+    const snapshots = await Promise.all(slots.map(roundId =>
+      db.collection('coinRounds').doc(roundId).collection('customerEntries').where('uid', '==', uid).get(),
+    ));
+    return { entries: snapshots.flatMap(snapshot => snapshot.docs.map(doc => {
+      const { roundId, category, pick, position, quantity = 1, cost, status, creditedCoins, createdAt } = doc.data();
+      return { id: doc.id, roundId, category, pick, position, quantity, cost, status,
+        creditedCoins: creditedCoins ?? null, createdAt: createdAt.toMillis() };
+    })).sort((a, b) => b.createdAt - a.createdAt) };
+  });
+});
+
 export const configureFunRound = onCall(options, request => {
   requireUser(request, true);
   return execute(() => configureRound(db, request.data));

@@ -48,3 +48,40 @@ export function roundCredit({ category, pick = '', position = '' }, result) {
   const matchedDigits = Array.from(position, digit => result[Number(digit) - 1]).join('');
   return matchedDigits === pick ? credit : 0;
 }
+
+export function summarizeRoundEntries(entries) {
+  const totals = new Map(Object.keys(categories).map(category => [
+    category, { category, quantity: 0, coins: 0, credited: 0 },
+  ]));
+  const exact = new Map();
+  const customers = new Set();
+  let quantity = 0;
+  let coins = 0;
+  for (const entry of entries) {
+    const { category, pick, position, uid, cost } = entry;
+    if (!totals.has(category)) continue;
+    const count = entry.quantity ?? 1;
+    const credited = entry.creditedCoins ?? 0;
+    const subtotal = totals.get(category);
+    subtotal.quantity += count;
+    subtotal.coins += cost;
+    subtotal.credited += credited;
+    quantity += count;
+    coins += cost;
+    customers.add(uid);
+    if (categories[category].positions) {
+      const key = JSON.stringify([category, position, pick]);
+      const group = exact.get(key) || { category, position, pick, quantity: 0, coins: 0, credited: 0 };
+      group.quantity += count;
+      group.coins += cost;
+      group.credited += credited;
+      exact.set(key, group);
+    }
+  }
+  return {
+    customers: customers.size, quantity, coins, categories: [...totals.values()],
+    exact: [...exact.values()].sort((a, b) =>
+      Object.keys(categories).indexOf(a.category) - Object.keys(categories).indexOf(b.category) ||
+      a.position.localeCompare(b.position) || a.pick.localeCompare(b.pick)),
+  };
+}

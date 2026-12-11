@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries } from './round-rules.mjs';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions } from './round-rules.mjs';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -113,7 +113,7 @@ export function mountClientRounds(app) {
   ];
   const labels = {
     red: '001–500', green: '501–999 + 000', small: '001–250', medium: '251–500',
-    big: '501–750', bigger: '751–999 + 000', single: '1 अंक', double: '2 अंक', triple: '3 अंक',
+    big: '501–750', bigger: '751–999 + 000', single: 'आखिरी अंक', double: 'आखिरी दो अंक', triple: 'पूरा नंबर',
   };
   function field(parent, caption, input) {
     const label = document.createElement('label');
@@ -148,12 +148,7 @@ export function mountClientRounds(app) {
       range.textContent = labels[category];
       title.append(range);
       fields.className = 'option-fields';
-      let position;
       let number;
-      if (rule.positions?.length > 1) {
-        position = field(fields, 'जगह', document.createElement('select'));
-        position.replaceChildren(...rule.positions.map(key => new Option(positions[key], key)));
-      }
       if (rule.positions) {
         number = field(fields, 'नंबर', document.createElement('input'));
         number.inputMode = 'numeric';
@@ -195,10 +190,10 @@ export function mountClientRounds(app) {
       };
       quantity.oninput();
       add.type = 'button';
-      add.textContent = 'एंट्री जोड़ें';
+      add.textContent = rule.positions ? 'जोड़ें' : 'एंट्री जोड़ें';
       add.onclick = () => addSelection({
         category, pick: number?.value || '',
-        position: position?.value || rule.positions?.[0] || '', quantity: Number(quantity.value),
+        position: exactEntryPositions[category] || '', quantity: Number(quantity.value),
       });
       fields.append(estimate, add);
       card.append(title, fields);
@@ -225,8 +220,9 @@ export function mountClientRounds(app) {
       return item;
     }));
     const total = cart.reduce((sum, row) => sum + row.quantity * categories[row.category].cost, 0);
-    checkout.hidden = checkoutBar.hidden = !cart.length;
-    confirm.textContent = cart.length ? 'कन्फर्म · ' + format(total) + ' Mool Coins' : 'कन्फर्म करें';
+    checkout.hidden = !cart.length;
+    checkoutBar.hidden = !activeSlot;
+    confirm.textContent = cart.length ? 'कन्फर्म · ' + format(total) + ' Mool Coins' : 'कन्फर्म करें · 0 Coins';
     availability();
   }
 
@@ -255,6 +251,7 @@ export function mountClientRounds(app) {
       document.getElementById('round-pick-' + selected).scrollIntoView({block:'nearest'});
     }
     if (isOpen()) { message.textContent = ''; slotStatus.textContent = ''; }
+    renderCart();
   };
   function addSelection(row) {
     if (busy || !availability()) return;

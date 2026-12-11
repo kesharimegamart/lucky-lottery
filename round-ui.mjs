@@ -77,6 +77,7 @@ export function mountAdminRounds(app) {
   const functions = getFunctions(app, 'asia-south1');
   const configure = httpsCallable(functions, 'configureFunRound');
   const activity = httpsCallable(functions, 'getFunRoundActivity');
+  const saveSchedule = httpsCallable(functions, 'saveFunRoundSchedule');
   const { message, number, filter } = form.elements;
   const list = form.querySelector('tbody');
   const total = form.querySelector('[data-round-totals]');
@@ -114,6 +115,18 @@ export function mountAdminRounds(app) {
     const action = event.submitter.value;
     for (const button of form.querySelectorAll('button')) button.disabled = true;
     try {
+      if (action === 'schedule') {
+        const lines = form.elements.schedule.value.trim().split(/\r?\n/);
+        const slots = lines.map(line => {
+          const match = line.trim().match(/^(\d{2}:\d{2})\s+(\d{3})$/);
+          if (!match) throw new Error('हर लाइन में समय और तीन अंक डालें, जैसे 20:00 008');
+          return { time: match[1], number: match[2] };
+        });
+        const { data } = await saveSchedule({ day: form.elements.day.value, slots });
+        form.elements.schedule.value = '';
+        message.textContent = data.count + ' स्लॉट लॉक हो गए।';
+        return;
+      }
       if (action !== 'view') await configure({ roundId: roundId(form), action, number: number.value });
       const { data } = await activity({ roundId: roundId(form) });
       entries = data.entries;

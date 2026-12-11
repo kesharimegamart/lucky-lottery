@@ -2,7 +2,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { configureRound, publishRound } from './round-admin.mjs';
+import { configureRound, lockRoundSchedule, publishRound } from './round-admin.mjs';
 import { placeRoundEntry, roundTimeMs } from './round-wallet.mjs';
 
 initializeApp();
@@ -42,6 +42,11 @@ export const enterFunRound = onCall(options, request => {
 export const configureFunRound = onCall(options, request => {
   requireUser(request, true);
   return execute(() => configureRound(db, request.data));
+});
+
+export const saveFunRoundSchedule = onCall(options, request => {
+  requireUser(request, true);
+  return execute(() => lockRoundSchedule(db, request.data?.day, request.data?.slots));
 });
 
 export const getFunRoundActivity = onCall(options, request => {

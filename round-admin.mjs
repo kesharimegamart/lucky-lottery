@@ -63,3 +63,36 @@ export async function publishRound(db, roundId) {
   }
   await round.update({ status: 'complete' });
 }
+
+export async function lockRoundSchedule(db, day, slots) {
+  if (typeof day !== 'string' || !Array.isArray(slots) || slots.length < 1 || slots.length > 23) {
+    throw new RangeError('Enter between 1 and 23 slots');
+  }
+  const schedule = slots.map(({ time, number }) => {
+    if (typeof time !== 'string' || typeof number !== 'string' || !/^\d{3}$/.test(number)) {
+      throw new RangeError('Each slot needs a time and a three-digit number');
+    }
+    const id = day + '_' + time.replace(':', '-');
+    return { id, number, publishMs: roundTimeMs(id), ref: db.collection('coinRounds').doc(id) };
+  });
+  if (new Set(schedule.map(slot => slot.id)).size !== schedule.length) {
+    throw new RangeError('A slot was entered twice');
+  }
+  return db.runTransaction(async tx => {
+    const existing = await tx.getAll(...schedule.map(slot => slot.ref));
+    const now = Date.now();
+    for (const [index, slot] of schedule.entries()) {
+      if (slot.publishMs <= now) throw new Error('The round has ended');
+      if (existing[index].get('lockedResult') !== undefined) throw new Error('The result is already locked');
+    }
+    for (const slot of schedule) {
+      tx.set(slot.ref, {
+        status: roundPhase(now, slot.publishMs) === 'entries-open' ? 'open' : 'closed',
+        publishAt: new Date(slot.publishMs),
+        lockedResult: slot.number,
+        lockedAt: new Date(now),
+      }, { merge: true });
+    }
+    return { count: schedule.length };
+  });
+}

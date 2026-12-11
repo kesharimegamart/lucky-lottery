@@ -55,9 +55,11 @@ export function mountClientRounds(app) {
       const cutoff = Date.parse(day.value + 'T' + option.value.replace('-', ':') + ':00+05:30') - entryCutoffMs;
       option.disabled = today !== day.value || Date.now() >= cutoff;
     }
-    openSlot.disabled = busy || !isOpen();
-    addPick.disabled = busy || !isOpen();
-    confirm.disabled = busy || !isOpen() || !cart.length;
+    const open = isOpen();
+    openSlot.disabled = busy || !slot.value || day.value !== today;
+    openSlot.textContent = open ? 'स्लॉट खोलें' : 'स्लॉट देखें';
+    addPick.disabled = busy || !open;
+    confirm.disabled = busy || !open || !cart.length;
     if (!isOpen() && !busy) {
       message.textContent = today !== day.value ? 'एंट्री सिर्फ़ आज के राउंड के लिए खुलती है।' :
         [...slot.options].some(option => !option.disabled) ? 'इस राउंड की एंट्री बंद है। अगला राउंड चुनें।' : 'आज की एंट्री बंद हो गई है।';
@@ -100,7 +102,7 @@ export function mountClientRounds(app) {
     label.textContent = names[key];
     rate.textContent = format(rule.cost) + ' → ' + format(rule.credit);
     button.append(label, rate);
-    button.onclick = () => { if (!busy && isOpen()) selectCategory(key); };
+    button.onclick = () => { if (!busy) selectCategory(key); };
     cards.append(button);
   }
 
@@ -137,13 +139,14 @@ export function mountClientRounds(app) {
   }
   day.onchange = slot.onchange = changeSlot;
   openSlot.onclick = () => {
-    if (!availability()) return;
+    availability();
+    if (openSlot.disabled) return;
     activeSlot = roundId(form);
     panel.hidden = false;
     form.querySelector('[data-slot-heading]').textContent = slot.selectedOptions[0].text + ' का राउंड';
     const selected = new URLSearchParams(location.search).get('pick');
     if (!category && Object.hasOwn(categories, selected)) selectCategory(selected);
-    message.textContent = '';
+    if (isOpen()) message.textContent = '';
   };
   quantity.oninput = updateEstimate;
   pick.oninput = () => { pick.value = pick.value.replace(/[^0-9]/g, '').slice(0, pick.maxLength); };

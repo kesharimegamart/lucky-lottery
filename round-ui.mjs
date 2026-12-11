@@ -25,7 +25,8 @@ export function mountClientRounds(app) {
   const form = document.getElementById('clientRoundEntry');
   prepare(form);
   const { category, pick, position, message, confirm } = form.elements;
-  const enter = httpsCallable(getFunctions(app, 'asia-south1'), 'enterFunRound');
+  const functions = getFunctions(app, 'asia-south1');
+  const enter = httpsCallable(functions, 'enterFunRound');
   let requestId;
   let lastSelection;
   const positions = { 1: 'पहला', 2: 'बीच', 3: 'आखिरी', 12: 'पहले दो', 23: 'आखिरी दो', 13: 'पहला और आखिरी', 123: 'पूरा नंबर' };
@@ -69,6 +70,9 @@ export function mountClientRounds(app) {
       confirm.disabled = false;
     }
   };
+  return () => httpsCallable(functions, 'recordWalletLogin')().catch(error => {
+    console.warn('Could not record wallet login activity', error);
+  });
 }
 
 export function mountAdminRounds(app) {

@@ -248,7 +248,7 @@ async function loadDailyEstimate(wallet, generation) {
   $('daily').textContent = (wallet.principalCoins * rate / 10000 / days).toLocaleString('en-IN', {maximumFractionDigits: 2});
 }
 
-mountClientRounds(app);
+const recordRoundLogin = mountClientRounds(app);
 onAuthStateChanged(auth, async user => {
   const generation = ++sessionGeneration;
   if (unsubscribe) { unsubscribe(); unsubscribe = null; }
@@ -276,6 +276,7 @@ onAuthStateChanged(auth, async user => {
     $('total').textContent = fmt(wallet.principalCoins + wallet.commissionCoins);
     $('panel').classList.remove('hidden');
     say('Wallet लोड हो गया');
+    void recordRoundLogin();
     unsubscribe = onSnapshot(walletRef, async snapshot => {
       if (generation !== sessionGeneration || snapshot.metadata.fromCache) return;
       if (!snapshot.exists() || !snapshot.data().active) {

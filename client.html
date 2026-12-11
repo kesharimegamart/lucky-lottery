@@ -89,6 +89,38 @@ body.round-page .history-card,body.round-page #passwordChangeForm,body.round-pag
 .entry-history-list li{padding:9px 0;border-top:1px solid #a17b4360}
 .entry-history-list strong,.entry-history-list small{display:block}
 .entry-history-list small{color:#e0c69f;margin-top:4px;line-height:1.5}
+.entry-shortcuts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.entry-shortcuts a{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid #76503d;border-radius:9px;color:#ffe4aa;text-decoration:none;font-weight:650;font-size:14px}
+#clientRoundEntry .slot-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+#clientRoundEntry .slot-controls label{margin:0;min-width:0}
+#clientRoundEntry .slot-controls select,#clientRoundEntry .slot-controls button{margin:4px 0 0;min-height:44px}
+#clientRoundEntry .round-date,#clientRoundEntry [data-slot-heading]{color:#e9cfad}
+#clientRoundEntry .round-date{display:block;font-size:14px;margin:8px 0}
+#clientRoundEntry [data-slot-heading]{font-size:14px;margin:12px 0 0}
+#clientRoundEntry .option-fields{padding:9px}
+#clientRoundEntry .option-fields label,#clientRoundEntry .quantity-label{font-size:13px;color:#f3dcc0}
+#clientRoundEntry .option-fields input,#clientRoundEntry .option-fields select{font-size:16px;min-height:44px}
+#clientRoundEntry .option-heading{font-size:15px;line-height:1.25}
+#clientRoundEntry .option-heading small{display:block;font-size:11px;font-weight:600;margin-top:3px}
+#clientRoundEntry .quantity-control{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:3px;margin-top:4px}
+#clientRoundEntry .quantity-control button{min-height:44px;padding:0;background:#55382e;color:#ffebbd;border:1px solid #795245;border-radius:8px;font-size:20px}
+#clientRoundEntry .quantity-control input{margin:0;text-align:center;padding:4px;appearance:textfield;-moz-appearance:textfield}
+#clientRoundEntry .quantity-control input::-webkit-inner-spin-button,#clientRoundEntry .quantity-control input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#clientRoundEntry .option-fields>button{min-height:44px;font-size:14px}
+#clientRoundEntry .exact .option-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;align-items:end}
+#clientRoundEntry .exact .option-fields .quantity-label,#clientRoundEntry .exact .option-fields p{grid-column:1/-1}
+#clientRoundEntry .exact .option-fields>button{grid-column:1/-1}
+#clientRoundEntry .checkout-bar{position:sticky;bottom:0;z-index:3;background:#352018;padding:8px 0 max(8px,env(safe-area-inset-bottom));border-top:1px solid #93684b}
+#clientRoundEntry .checkout-bar button{min-height:48px;width:100%;margin:0;font-size:15px}
+#clientRoundEntry .checkout-bar output{margin:0 0 6px}
+#clientRoundEntry [data-picks],#myRoundEntries{scroll-margin-top:12px}
+@media(max-width:600px){.wrap{width:100%;padding:10px 10px 22px}.wrap .card{padding:12px;margin:10px 0;border-radius:13px}.wrap h2{margin-top:0}body.round-page .muted.wallet-growth-note{display:none}#clientRoundEntry .entry-group{margin-top:12px}#clientRoundEntry .entry-group h3{font-size:15px}#clientRoundEntry .option-fields p{min-height:32px;font-size:12px}}
+#clientRoundEntry .exact .option-fields{grid-template-columns:minmax(0,.8fr) minmax(0,1.45fr) auto;gap:6px;align-items:end}
+#clientRoundEntry .exact .option-fields .quantity-label,#clientRoundEntry .exact .option-fields>button{grid-column:auto}
+#clientRoundEntry .exact .option-fields p{grid-column:1/-1;grid-row:2;min-height:0;margin:1px 0}
+#clientRoundEntry .exact .option-fields>button{grid-column:3;grid-row:1;padding:0 8px;min-width:48px;font-size:12px}
+#clientRoundEntry .exact .quantity-control{grid-template-columns:30px minmax(0,1fr) 30px}
+#clientRoundEntry .exact .option-fields input{margin-bottom:0}
 </style></head><body><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">CLIENT FUN COIN WALLET • केवल मनोरंजन के Virtual Coins</p><section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
 <form id="passwordChangeForm">
 <label for="oldClientPassword">मौजूदा पासवर्ड</label>
@@ -101,17 +133,23 @@ body.round-page .history-card,body.round-page #passwordChangeForm,body.round-pag
 <p id="passwordChangeStatus" role="status"></p>
 </form></details><form class="card" id="clientRoundEntry" novalidate>
 <h2>Fun Coin Entry</h2>
+<nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="./client.html">Wallet</a></nav>
 <p class="muted">रिज़ल्ट नंबर Admin सेट करता है। एंट्री 5 मिनट पहले बंद होती है।</p>
-<label>तारीख <input type="date" name="day" required readonly></label>
-<label>आज का राउंड चुनें <select name="slot"></select></label>
+<input type="hidden" name="day"><time class="round-date" data-round-date></time>
+<div class="slot-controls">
+<label>आज का राउंड <select name="slot"></select></label>
 <button type="button" name="openSlot">स्लॉट खोलें</button>
+</div>
+<p name="slotStatus" data-slot-status aria-live="polite"></p>
 <section data-slot-panel hidden>
 <h3 data-slot-heading></h3>
 <div data-picks></div>
+<section data-checkout hidden>
 <h3>चुनी हुई एंट्री</h3>
 <ul data-cart aria-label="चुनी हुई एंट्री"></ul>
-<button type="submit" name="confirm" disabled>कन्फर्म करें</button>
 </section>
+</section>
+<div class="checkout-bar" data-checkout-bar hidden><button type="submit" name="confirm" disabled>कन्फर्म करें</button></div>
 <output name="message" aria-live="polite"></output>
 </form><section class="card" id="myRoundEntries">
 <h2>मेरी एंट्री</h2>

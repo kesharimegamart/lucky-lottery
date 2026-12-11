@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries } from './round-rules.mjs';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions } from './round-rules.mjs';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -27,6 +27,13 @@ export function mountClientRounds(app) {
   const { day, slot, message, openSlot, confirm } = form.elements;
   const panel = form.querySelector('[data-slot-panel]');
   const cards = form.querySelector('[data-picks]');
+  const checkout = form.querySelector('[data-checkout]');
+  const checkoutBar = form.querySelector('[data-checkout-bar]');
+  const slotStatus = form.querySelector('[data-slot-status]');
+  const dateLabel = form.querySelector('[data-round-date]');
+  dateLabel.dateTime = day.value;
+  dateLabel.textContent = new Date(day.value + 'T00:00:00+05:30')
+    .toLocaleDateString('hi-IN', {day:'numeric', month:'long', timeZone:'Asia/Kolkata'});
   const list = form.querySelector('[data-cart]');
   const functions = getFunctions(app, 'asia-south1');
   const enter = httpsCallable(functions, 'enterFunRoundCart');
@@ -93,7 +100,7 @@ export function mountClientRounds(app) {
     for (const button of addButtons) button.disabled = busy || !open;
     confirm.disabled = busy || !open || !cart.length;
     if (!isOpen() && !busy) {
-      message.textContent = today !== day.value ? 'एंट्री सिर्फ़ आज के राउंड के लिए खुलती है।' :
+      slotStatus.textContent = today !== day.value ? 'एंट्री सिर्फ़ आज के राउंड के लिए खुलती है।' :
         [...slot.options].some(option => !option.disabled) ? 'इस राउंड की एंट्री बंद है। अगला राउंड चुनें।' : 'आज की एंट्री बंद हो गई है।';
     }
     return isOpen();
@@ -106,7 +113,7 @@ export function mountClientRounds(app) {
   ];
   const labels = {
     red: '001–500', green: '501–999 + 000', small: '001–250', medium: '251–500',
-    big: '501–750', bigger: '751–999 + 000', single: '1 अंक', double: '2 अंक', triple: '3 अंक',
+    big: '501–750', bigger: '751–999 + 000', single: 'आखिरी अंक', double: 'आखिरी दो अंक', triple: 'पूरा नंबर',
   };
   function field(parent, caption, input) {
     const label = document.createElement('label');
@@ -136,14 +143,12 @@ export function mountClientRounds(app) {
       card.id = 'round-pick-' + category;
       card.style.setProperty('--card-color', colors[colorIndex++]);
       title.className = 'option-heading';
-      title.textContent = names[category] + ' · ' + labels[category];
+      title.textContent = names[category];
+      const range = document.createElement('small');
+      range.textContent = labels[category];
+      title.append(range);
       fields.className = 'option-fields';
-      let position;
       let number;
-      if (rule.positions?.length > 1) {
-        position = field(fields, 'जगह', document.createElement('select'));
-        position.replaceChildren(...rule.positions.map(key => new Option(positions[key], key)));
-      }
       if (rule.positions) {
         number = field(fields, 'नंबर', document.createElement('input'));
         number.inputMode = 'numeric';
@@ -152,7 +157,28 @@ export function mountClientRounds(app) {
         number.placeholder = '0'.repeat(number.maxLength);
         number.oninput = () => { number.value = number.value.replace(/[^0-9]/g, '').slice(0, number.maxLength); };
       }
-      const quantity = field(fields, 'कितनी एंट्री', document.createElement('input'));
+      const quantity = document.createElement('input');
+      const quantityLabel = document.createElement('div');
+      const quantityControl = document.createElement('span');
+      quantityLabel.className = 'quantity-label';
+      quantityControl.className = 'quantity-control';
+      const less = document.createElement('button');
+      const more = document.createElement('button');
+      for (const [button, mark, delta, label] of [[less, '−', -1, 'घटाएँ'], [more, '+', 1, 'बढ़ाएँ']]) {
+        button.type = 'button';
+        button.textContent = mark;
+        button.setAttribute('aria-label', names[category] + ' की क्वांटिटी ' + label);
+        button.onclick = event => {
+          event.preventDefault();
+          const current = Number(quantity.value);
+          quantity.value = String(Math.max(1, (Number.isSafeInteger(current) ? current : 1) + delta));
+          quantity.oninput();
+        };
+      }
+      quantity.setAttribute('aria-label', names[category] + ' की क्वांटिटी');
+      quantityControl.append(less, quantity, more);
+      quantityLabel.append('क्वांटिटी', quantityControl);
+      fields.append(quantityLabel);
       quantity.type = 'number';
       quantity.inputMode = 'numeric';
       quantity.min = quantity.step = quantity.value = '1';
@@ -164,10 +190,10 @@ export function mountClientRounds(app) {
       };
       quantity.oninput();
       add.type = 'button';
-      add.textContent = 'एंट्री जोड़ें';
+      add.textContent = rule.positions ? 'जोड़ें' : 'एंट्री जोड़ें';
       add.onclick = () => addSelection({
         category, pick: number?.value || '',
-        position: position?.value || rule.positions?.[0] || '', quantity: Number(quantity.value),
+        position: exactEntryPositions[category] || '', quantity: Number(quantity.value),
       });
       fields.append(estimate, add);
       card.append(title, fields);
@@ -194,7 +220,9 @@ export function mountClientRounds(app) {
       return item;
     }));
     const total = cart.reduce((sum, row) => sum + row.quantity * categories[row.category].cost, 0);
-    confirm.textContent = cart.length ? 'कन्फर्म · ' + format(total) + ' Mool Coins' : 'कन्फर्म करें';
+    checkout.hidden = !cart.length;
+    checkoutBar.hidden = !activeSlot;
+    confirm.textContent = cart.length ? 'कन्फर्म · ' + format(total) + ' Mool Coins' : 'कन्फर्म करें · 0 Coins';
     availability();
   }
 
@@ -222,7 +250,8 @@ export function mountClientRounds(app) {
     if (Object.hasOwn(categories, selected)) {
       document.getElementById('round-pick-' + selected).scrollIntoView({block:'nearest'});
     }
-    if (isOpen()) message.textContent = '';
+    if (isOpen()) { message.textContent = ''; slotStatus.textContent = ''; }
+    renderCart();
   };
   function addSelection(row) {
     if (busy || !availability()) return;
@@ -298,6 +327,7 @@ export function mountAdminRounds(app) {
   const format = value => value.toLocaleString('en-IN');
   const title = value => value[0].toUpperCase() + value.slice(1);
   let entries = [];
+  let activityRequest = 0;
 
   function writeRows(table, values) {
     table.replaceChildren(...values.map(columns => {
@@ -322,6 +352,30 @@ export function mountAdminRounds(app) {
     ]));
     form.querySelector('[data-no-number-totals]').hidden = matches.length > 0;
   }
+  async function loadActivity() {
+    const id = roundId(form);
+    const request = ++activityRequest;
+    total.textContent = 'स्लॉट का हिसाब लोड हो रहा है…';
+    entries = [];
+    categoryTable.replaceChildren();
+    exactTable.replaceChildren();
+    form.querySelector('[data-no-number-totals]').hidden = true;
+    try {
+      const { data } = await activity({ roundId: id });
+      if (request !== activityRequest) return;
+      entries = data.entries;
+      const statuses = { unconfigured: 'इस स्लॉट में अभी कोई एंट्री नहीं है।', open: 'एंट्री चालू', closed: 'एंट्री बंद',
+        settling: 'हिसाब चल रहा है', complete: 'राउंड पूरा' };
+      message.textContent = (statuses[data.status] || data.status) + (data.locked ? ' · रिज़ल्ट लॉक' : '');
+      render();
+    } catch (error) {
+      if (request !== activityRequest) return;
+      total.textContent = 'स्लॉट का हिसाब लोड नहीं हुआ।';
+      message.textContent = error.message;
+    }
+  }
+
+  form.elements.day.onchange = form.elements.slot.onchange = loadActivity;
   filter.oninput = render;
   form.onsubmit = async event => {
     event.preventDefault();
@@ -341,14 +395,12 @@ export function mountAdminRounds(app) {
         return;
       }
       if (action !== 'view') await configure({ roundId: roundId(form), action, number: number.value });
-      const { data } = await activity({ roundId: roundId(form) });
-      entries = data.entries;
-      message.textContent = data.status + (data.locked ? ' · Result locked' : '');
-      render();
+      await loadActivity();
     } catch (error) {
       message.textContent = error.message;
     } finally {
       for (const button of form.querySelectorAll('button')) button.disabled = false;
     }
   };
+  return loadActivity;
 }

@@ -1,4 +1,4 @@
-import { entryRule, roundPhase } from './round-rules.mjs';
+import { entryRule, roundPhase, validateEntryPosition } from './round-rules.mjs';
 
 export function roundTimeMs(roundId) {
   if (typeof roundId !== 'string' ||
@@ -38,6 +38,7 @@ export async function placeRoundEntry(db, { uid, roundId, requestId, category, p
       return { entryId: entry.id, cost: previous.cost };
     }
 
+    validateEntryPosition(category, position);
     const now = clock();
     const startMs = Date.parse(roundId.split('_')[0] + 'T00:00:00+05:30');
     if (now < startMs || roundPhase(now, publishMs) !== 'entries-open' ||
@@ -89,6 +90,7 @@ export async function placeRoundCart(db, { uid, roundId, requestId, picks }, clo
       if (existing.get('signature') !== signature) throw new Error('Request ID was already used for another pick');
       return { orderId: order.id, cost: existing.get('cost') };
     }
+    for (const row of rows) validateEntryPosition(row.category, row.position);
     const now = clock();
     const startMs = Date.parse(roundId.split('_')[0] + 'T00:00:00+05:30');
     if (now < startMs || roundPhase(now, publishMs) !== 'entries-open' || published.exists ||

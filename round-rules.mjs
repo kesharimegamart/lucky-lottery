@@ -1,4 +1,11 @@
 export const entryCutoffMs = 5 * 60 * 1000;
+export const exactEntryPositions = Object.freeze({ single: '3', double: '23', triple: '123' });
+
+export function validateEntryPosition(category, position) {
+  if (Object.hasOwn(exactEntryPositions, category) && exactEntryPositions[category] !== position) {
+    throw new RangeError('This category matches the final digits only');
+  }
+}
 
 export const categories = Object.freeze({
   red: Object.freeze({ cost: 110, credit: 200, range: [1, 500] }),

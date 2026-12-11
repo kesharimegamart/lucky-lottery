@@ -298,6 +298,7 @@ export function mountAdminRounds(app) {
   const format = value => value.toLocaleString('en-IN');
   const title = value => value[0].toUpperCase() + value.slice(1);
   let entries = [];
+  let activityRequest = 0;
 
   function writeRows(table, values) {
     table.replaceChildren(...values.map(columns => {
@@ -322,6 +323,30 @@ export function mountAdminRounds(app) {
     ]));
     form.querySelector('[data-no-number-totals]').hidden = matches.length > 0;
   }
+  async function loadActivity() {
+    const id = roundId(form);
+    const request = ++activityRequest;
+    total.textContent = 'स्लॉट का हिसाब लोड हो रहा है…';
+    entries = [];
+    categoryTable.replaceChildren();
+    exactTable.replaceChildren();
+    form.querySelector('[data-no-number-totals]').hidden = true;
+    try {
+      const { data } = await activity({ roundId: id });
+      if (request !== activityRequest) return;
+      entries = data.entries;
+      const statuses = { unconfigured: 'इस स्लॉट में अभी कोई एंट्री नहीं है।', open: 'एंट्री चालू', closed: 'एंट्री बंद',
+        settling: 'हिसाब चल रहा है', complete: 'राउंड पूरा' };
+      message.textContent = (statuses[data.status] || data.status) + (data.locked ? ' · रिज़ल्ट लॉक' : '');
+      render();
+    } catch (error) {
+      if (request !== activityRequest) return;
+      total.textContent = 'स्लॉट का हिसाब लोड नहीं हुआ।';
+      message.textContent = error.message;
+    }
+  }
+
+  form.elements.day.onchange = form.elements.slot.onchange = loadActivity;
   filter.oninput = render;
   form.onsubmit = async event => {
     event.preventDefault();
@@ -341,14 +366,12 @@ export function mountAdminRounds(app) {
         return;
       }
       if (action !== 'view') await configure({ roundId: roundId(form), action, number: number.value });
-      const { data } = await activity({ roundId: roundId(form) });
-      entries = data.entries;
-      message.textContent = data.status + (data.locked ? ' · Result locked' : '');
-      render();
+      await loadActivity();
     } catch (error) {
       message.textContent = error.message;
     } finally {
       for (const button of form.querySelectorAll('button')) button.disabled = false;
     }
   };
+  return loadActivity;
 }

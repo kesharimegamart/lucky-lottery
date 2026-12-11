@@ -51,6 +51,17 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 .adminItem .danger{grid-column:auto;padding:6px 10px;min-height:32px;font-size:11px}
 .adminItem:last-child{border-bottom:0}
 @media(max-width:430px){.result-mode-card .row{grid-template-columns:1fr}.result-entry-card .row{grid-template-columns:repeat(2,minmax(0,1fr))}.adminItem{grid-template-columns:minmax(0,1fr) 45px auto}.adminItem .danger{grid-column:auto}}
+#adminRoundActivity [hidden]{display:none!important}
+#adminRoundActivity [data-round-totals]{padding:10px 12px;margin:12px 0;background:#e9f1fb;border:1px solid #c4d6ec;border-radius:8px;font-weight:700;color:#163958}
+#adminRoundActivity h4{margin:14px 0 7px}
+#adminRoundActivity table{border-collapse:collapse;width:100%;font-size:clamp(12px,2.6vw,14px);line-height:1.35}
+#adminRoundActivity th,#adminRoundActivity td{padding:7px 6px;text-align:left;border-bottom:1px solid #dce5ef}
+#adminRoundActivity th{background:#eaf1f8;color:#193450;font-weight:700}
+#adminRoundActivity td:not(:first-child){font-variant-numeric:tabular-nums}
+#adminRoundActivity tr:nth-child(even) td{background:#f7faff}
+#adminRoundActivity table td:nth-last-child(-n+3),#adminRoundActivity table th:nth-last-child(-n+3){text-align:right}
+#adminRoundActivity [data-no-number-totals]{margin:8px 0 0;color:#52677b}
+#adminRoundActivity output{display:block;margin-top:8px;color:#304d6b}
 </style></head><body>
 <header class="admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header><main class="wrap">
 <div id="loginPanel" class="panel"><h2 style="color:#ffe34d;margin-top:0">Admin Login</h2><label>Admin Email</label><input id="email" type="email" autocomplete="username" placeholder="अपना Firebase login email डालें"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="पासवर्ड"><div class="actions"><button class="primary" id="loginBtn">Login</button><a href="./" class="admin-public-link">Public Website</a></div><div class="msg" id="loginMsg"></div></div>
@@ -68,7 +79,7 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 <label>हर लाइन में समय और नंबर, जैसे 20:00 008<textarea name="schedule" rows="5"></textarea></label>
 <button type="submit" value="schedule">Save &amp; Lock Schedule</button></details>
 <output name="message" aria-live="polite"></output>
-<p data-round-totals></p>
+<p data-round-totals>स्लॉट का हिसाब लोड हो रहा है…</p>
 <h4>कैटेगरी का कुल हिसाब</h4>
 <div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>कुल एंट्री</th><th>लगे Coins</th><th>जुड़े Coins</th></tr></thead><tbody data-category-totals></tbody></table></div>
 <h4>Single, Double और Triple के नंबरों का कुल हिसाब</h4>
@@ -98,14 +109,14 @@ const firebaseConfig = {
 };
 import {mountAdminRounds} from './round-ui.mjs';
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-mountAdminRounds(app);
+const loadRoundActivity = mountAdminRounds(app);
 const pad=n=>String(n).padStart(2,'0'),dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const times=[];for(let m=600;m<=1260;m+=30)times.push(`${pad(Math.floor(m/60))}:${pad(m%60)}`);
 const fmt=t=>{let [h,m]=t.split(':').map(Number);return `${h%12||12}:${pad(m)} ${h<12?'AM':'PM'}`};
 const $=id=>document.getElementById(id);$('time').innerHTML=times.map(t=>`<option value="${t}">${fmt(t)}</option>`).join('');$('date').value=dateKey(new Date());
 $('loginBtn').addEventListener('click',async()=>{$('loginMsg').textContent='लॉगिन हो रहा है…';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('loginMsg').textContent=''}catch(e){$('loginMsg').textContent='लॉगिन असफल: ईमेल और पासवर्ड जाँचें।';console.error(e)}});
 $('logoutBtn').addEventListener('click',()=>signOut(auth));
-onAuthStateChanged(auth,async user=>{$('loginPanel').classList.toggle('hidden',!!user);$('managePanel').classList.toggle('hidden',!user);if(user){$('who').textContent='लॉगिन: '+user.email;await loadMode();await renderAdmin()}});
+onAuthStateChanged(auth,async user=>{$('loginPanel').classList.toggle('hidden',!!user);$('managePanel').classList.toggle('hidden',!user);if(user){$('who').textContent='लॉगिन: '+user.email;void loadRoundActivity();await loadMode();await renderAdmin()}});
 $('date').addEventListener('change',renderAdmin);$('saveBtn').addEventListener('click',saveResult);$('modeSaveBtn').addEventListener('click',saveMode);$('generateDayBtn').addEventListener('click',generateDay);
 
 const slotDate=(date,time)=>new Date(date+'T'+time+':00+05:30');

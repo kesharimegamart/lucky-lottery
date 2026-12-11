@@ -30,6 +30,12 @@ export function mountClientRounds(app) {
   const list = form.querySelector('[data-cart]');
   const functions = getFunctions(app, 'asia-south1');
   const enter = httpsCallable(functions, 'enterFunRoundCart');
+  const myEntries = httpsCallable(functions, 'getMyFunRoundEntries');
+  const historyDay = document.getElementById('entryHistoryDay');
+  const historyStatus = document.getElementById('entryHistoryStatus');
+  const historyList = document.getElementById('entryHistoryList');
+  historyDay.value = historyDay.max = todayIst();
+  let historyRequest = 0;
   const positions = {1:'पहला', 2:'बीच', 3:'आखिरी', 12:'पहले दो', 23:'आखिरी दो', 13:'पहला और आखिरी', 123:'पूरा नंबर'};
   const colors = ['#8a171c','#096233','#05664d','#104078','#854100','#5c2581','#086658','#174b8f','#682b86'];
   const names = Object.fromEntries(Object.keys(categories).map(key => [key, key[0].toUpperCase() + key.slice(1)]));
@@ -40,6 +46,35 @@ export function mountClientRounds(app) {
   let lastOrder;
   let busy = false;
   const cart = [];
+
+  async function loadMyEntries() {
+    if (!historyDay.value) return;
+    const request = ++historyRequest;
+    historyStatus.textContent = 'एंट्री लोड हो रही हैं…';
+    historyList.replaceChildren();
+    try {
+      const { data } = await myEntries({ day: historyDay.value });
+      if (request !== historyRequest) return;
+      historyStatus.textContent = data.entries.length ? 'कन्फर्म एंट्री में बदलाव नहीं हो सकता।' : 'इस तारीख की कोई एंट्री नहीं है।';
+      const statusNames = { pending: 'कन्फर्म · रिज़ल्ट बाकी', won: 'जीत', lost: 'मैच नहीं हुआ', refunded: 'Coins वापस' };
+      historyList.replaceChildren(...data.entries.map(entry => {
+        const row = document.createElement('li');
+        const heading = document.createElement('strong');
+        const detail = document.createElement('small');
+        const slotTime = entry.roundId.split('_')[1].replace('-', ':');
+        heading.textContent = slotTime + ' · ' + names[entry.category] +
+          (entry.pick ? ' · ' + (positions[entry.position] || '') + ' ' + entry.pick : '');
+        detail.textContent = format(entry.quantity) + ' एंट्री · ' + format(entry.cost) + ' Mool Coins · ' +
+          (statusNames[entry.status] || entry.status) +
+          (entry.creditedCoins > 0 ? ' · +' + format(entry.creditedCoins) + ' Coins' : '');
+        row.append(heading, detail);
+        return row;
+      }));
+    } catch (error) {
+      if (request === historyRequest) historyStatus.textContent = error.message;
+    }
+  }
+  historyDay.onchange = loadMyEntries;
 
   function isOpen() {
     const openTime = Date.parse(day.value + 'T' + slot.value.replace('-', ':') + ':00+05:30') - entryCutoffMs;
@@ -227,6 +262,8 @@ export function mountClientRounds(app) {
       lastOrder = undefined;
       cart.length = 0;
       message.textContent = 'सभी एंट्री कन्फर्म हो गईं।';
+      historyDay.value = activeSlot.split('_')[0];
+      void loadMyEntries();
     } catch (error) {
       message.textContent = error.message;
     } finally {
@@ -238,9 +275,12 @@ export function mountClientRounds(app) {
   if (view.get('view') === 'round') document.body.classList.add('round-page');
   availability();
   window.setInterval(availability, 1000);
-  return () => httpsCallable(functions, 'recordWalletLogin')().catch(error => {
-    console.warn('Could not record wallet login activity', error);
-  });
+  return () => {
+    void loadMyEntries();
+    return httpsCallable(functions, 'recordWalletLogin')().catch(error => {
+      console.warn('Could not record wallet login activity', error);
+    });
+  };
 }
 
 export function mountAdminRounds(app) {

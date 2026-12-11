@@ -85,6 +85,10 @@
 #clientRoundEntry .option-fields label{margin-top:4px}
 #clientRoundEntry .cart-credit{display:block;color:#d9c299;font-size:.82rem}
 body.round-page .history-card,body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{display:none}
+.entry-history-list{list-style:none;padding:0;margin:0}
+.entry-history-list li{padding:9px 0;border-top:1px solid #a17b4360}
+.entry-history-list strong,.entry-history-list small{display:block}
+.entry-history-list small{color:#e0c69f;margin-top:4px;line-height:1.5}
 </style></head><body><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">CLIENT FUN COIN WALLET • केवल मनोरंजन के Virtual Coins</p><section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
 <form id="passwordChangeForm">
 <label for="oldClientPassword">मौजूदा पासवर्ड</label>
@@ -109,7 +113,13 @@ body.round-page .history-card,body.round-page #passwordChangeForm,body.round-pag
 <button type="submit" name="confirm" disabled>कन्फर्म करें</button>
 </section>
 <output name="message" aria-live="polite"></output>
-</form><div class="card history-card"><div class="history-heading"><h2>Transaction History</h2><span class="history-unit">VIRTUAL COINS</span></div><div id="history" class="muted">लोड हो रही है…</div><button type="button" id="loadOlderClient" class="hidden">पुरानी एंट्री देखें</button></div></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary><div class="fun-terms-body"><p>Wallet केवल मनोरंजन के Virtual Coins के लिए है।</p><p>मूल Coins और Commission Coins का कोई नकद मूल्य नहीं है। असली पैसे का भुगतान, नकद निकासी या वास्तविक पुरस्कार उपलब्ध नहीं हैं।</p><p>रोज़ का अनुमान मूल Coins और लागू दर पर आधारित है। वास्तविक Virtual Coins क्रेडिट दिन पूरा होने पर गिना जाता है।</p><p>अपना Client ID और Password सुरक्षित रखें।</p></div></details></footer></main><script>
+</form><section class="card" id="myRoundEntries">
+<h2>मेरी एंट्री</h2>
+<label for="entryHistoryDay">तारीख</label>
+<input type="date" id="entryHistoryDay">
+<p id="entryHistoryStatus" role="status"></p>
+<ul class="entry-history-list" id="entryHistoryList"></ul>
+</section><div class="card history-card"><div class="history-heading"><h2>Transaction History</h2><span class="history-unit">VIRTUAL COINS</span></div><div id="history" class="muted">लोड हो रही है…</div><button type="button" id="loadOlderClient" class="hidden">पुरानी एंट्री देखें</button></div></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary><div class="fun-terms-body"><p>Wallet केवल मनोरंजन के Virtual Coins के लिए है।</p><p>मूल Coins और Commission Coins का कोई नकद मूल्य नहीं है। असली पैसे का भुगतान, नकद निकासी या वास्तविक पुरस्कार उपलब्ध नहीं हैं।</p><p>रोज़ का अनुमान मूल Coins और लागू दर पर आधारित है। वास्तविक Virtual Coins क्रेडिट दिन पूरा होने पर गिना जाता है।</p><p>अपना Client ID और Password सुरक्षित रखें।</p></div></details></footer></main><script>
 setTimeout(() => {
   const button = document.getElementById('loginBtn');
   if (button.dataset.ready) return;

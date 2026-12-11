@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "source": ".",
+    "ignore": [".git", ".github", "node_modules", "*.html", "*.py", "*.yml", "CNAME"]
+  }
+}

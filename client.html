@@ -70,7 +70,17 @@
 <input id="confirmClientPassword" type="password" autocomplete="new-password" minlength="8" required>
 <button id="changeClientPasswordBtn" type="submit">पासवर्ड सेव करें</button>
 <p id="passwordChangeStatus" role="status"></p>
-</form></details><div class="card history-card"><div class="history-heading"><h2>Transaction History</h2><span class="history-unit">VIRTUAL COINS</span></div><div id="history" class="muted">लोड हो रही है…</div><button type="button" id="loadOlderClient" class="hidden">पुरानी एंट्री देखें</button></div></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary><div class="fun-terms-body"><p>Wallet केवल मनोरंजन के Virtual Coins के लिए है।</p><p>मूल Coins और Commission Coins का कोई नकद मूल्य नहीं है। असली पैसे का भुगतान, नकद निकासी या वास्तविक पुरस्कार उपलब्ध नहीं हैं।</p><p>रोज़ का अनुमान मूल Coins और लागू दर पर आधारित है। वास्तविक Virtual Coins क्रेडिट दिन पूरा होने पर गिना जाता है।</p><p>अपना Client ID और Password सुरक्षित रखें।</p></div></details></footer></main><script>
+</form></details><form class="card" id="clientRoundEntry">
+<h2>Fun Coin Entry</h2>
+<p>रिज़ल्ट नंबर Admin सेट करता है। एंट्री राउंड से 5 मिनट पहले बंद होती है।</p>
+<label>तारीख <input type="date" name="day" required></label>
+<label>राउंड <select name="slot"></select></label>
+<label>कैटेगरी <select name="category"></select></label>
+<label>जगह <select name="position"></select></label>
+<label>नंबर <input name="pick" inputmode="numeric" pattern="[0-9]+"></label>
+<button type="submit" name="confirm">Confirm</button>
+<output name="message" aria-live="polite"></output>
+</form><div class="card history-card"><div class="history-heading"><h2>Transaction History</h2><span class="history-unit">VIRTUAL COINS</span></div><div id="history" class="muted">लोड हो रही है…</div><button type="button" id="loadOlderClient" class="hidden">पुरानी एंट्री देखें</button></div></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary><div class="fun-terms-body"><p>Wallet केवल मनोरंजन के Virtual Coins के लिए है।</p><p>मूल Coins और Commission Coins का कोई नकद मूल्य नहीं है। असली पैसे का भुगतान, नकद निकासी या वास्तविक पुरस्कार उपलब्ध नहीं हैं।</p><p>रोज़ का अनुमान मूल Coins और लागू दर पर आधारित है। वास्तविक Virtual Coins क्रेडिट दिन पूरा होने पर गिना जाता है।</p><p>अपना Client ID और Password सुरक्षित रखें।</p></div></details></footer></main><script>
 setTimeout(() => {
   const button = document.getElementById('loginBtn');
   if (button.dataset.ready) return;
@@ -90,6 +100,7 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
+import {mountClientRounds} from './round-ui.mjs';
 const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
@@ -237,6 +248,7 @@ async function loadDailyEstimate(wallet, generation) {
   $('daily').textContent = (wallet.principalCoins * rate / 10000 / days).toLocaleString('en-IN', {maximumFractionDigits: 2});
 }
 
+mountClientRounds(app);
 onAuthStateChanged(auth, async user => {
   const generation = ++sessionGeneration;
   if (unsubscribe) { unsubscribe(); unsubscribe = null; }
@@ -270,7 +282,13 @@ onAuthStateChanged(auth, async user => {
         $('panel').classList.add('hidden');
         await signOut(auth);
         say('आपका Wallet लॉक है। Admin से संपर्क करें।', true);
+        return;
       }
+      const current = snapshot.data();
+      $('principal').textContent = fmt(current.principalCoins);
+      $('commission').textContent = fmt(current.commissionCoins);
+      $('total').textContent = fmt(current.principalCoins + current.commissionCoins);
+      await loadClientHistory(user, generation, true);
     }, async error => {
       if (generation !== sessionGeneration || error.code !== 'permission-denied') return;
       $('panel').classList.add('hidden');

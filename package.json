@@ -1,0 +1,11 @@
+{
+  "name": "lucky-lottery-rounds",
+  "private": true,
+  "type": "module",
+  "main": "round-functions.mjs",
+  "engines": {"node": "22"},
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0"
+  }
+}

@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule } from './round-rules.mjs';
+import { categories, entryRule, entryCutoffMs } from './round-rules.mjs';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -24,52 +24,180 @@ function roundId(form) {
 export function mountClientRounds(app) {
   const form = document.getElementById('clientRoundEntry');
   prepare(form);
-  const { category, pick, position, message, confirm } = form.elements;
+  const { day, slot, pick, position, quantity, message, openSlot, addPick, confirm } = form.elements;
+  const panel = form.querySelector('[data-slot-panel]');
+  const editor = form.querySelector('[data-pick-editor]');
+  const cards = form.querySelector('[data-picks]');
+  const list = form.querySelector('[data-cart]');
+  const heading = form.querySelector('[data-pick-heading]');
+  const estimate = form.querySelector('[data-pick-total]');
   const functions = getFunctions(app, 'asia-south1');
-  const enter = httpsCallable(functions, 'enterFunRound');
+  const enter = httpsCallable(functions, 'enterFunRoundCart');
+  const positions = {1:'पहला', 2:'बीच', 3:'आखिरी', 12:'पहले दो', 23:'आखिरी दो', 13:'पहला और आखिरी', 123:'पूरा नंबर'};
+  const colors = ['#8a171c','#096233','#05664d','#104078','#854100','#5c2581','#086658','#174b8f','#682b86'];
+  const names = Object.fromEntries(Object.keys(categories).map(key => [key, key[0].toUpperCase() + key.slice(1)]));
+  const format = value => value.toLocaleString('en-IN');
+  let activeSlot;
+  let category;
   let requestId;
-  let lastSelection;
-  const positions = { 1: 'पहला', 2: 'बीच', 3: 'आखिरी', 12: 'पहले दो', 23: 'आखिरी दो', 13: 'पहला और आखिरी', 123: 'पूरा नंबर' };
+  let lastOrder;
+  let busy = false;
+  const cart = [];
 
-  for (const option of Object.keys(categories)) {
-    category.add(new Option(option[0].toUpperCase() + option.slice(1), option));
+  function isOpen() {
+    const openTime = Date.parse(day.value + 'T' + slot.value.replace('-', ':') + ':00+05:30') - entryCutoffMs;
+    return day.value === todayIst() && Date.now() < openTime;
   }
-  function update() {
-    const rule = categories[category.value];
-    position.replaceChildren(...(rule.positions || []).map(key => new Option(positions[key], key)));
-    position.disabled = pick.disabled = !rule.positions;
-    pick.required = Boolean(rule.positions);
+
+  function availability() {
+    const today = todayIst();
+    for (const option of slot.options) {
+      const cutoff = Date.parse(day.value + 'T' + option.value.replace('-', ':') + ':00+05:30') - entryCutoffMs;
+      option.disabled = today !== day.value || Date.now() >= cutoff;
+    }
+    openSlot.disabled = busy || !isOpen();
+    addPick.disabled = busy || !isOpen();
+    confirm.disabled = busy || !isOpen() || !cart.length;
+    if (!isOpen() && !busy) {
+      message.textContent = today !== day.value ? 'एंट्री सिर्फ़ आज के राउंड के लिए खुलती है।' :
+        [...slot.options].some(option => !option.disabled) ? 'इस राउंड की एंट्री बंद है। अगला राउंड चुनें।' : 'आज की एंट्री बंद हो गई है।';
+    }
+    return isOpen();
+  }
+
+  function updateEstimate() {
+    const count = Number(quantity.value);
+    const rule = categories[category];
+    const valid = Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(count * rule.credit);
+    estimate.textContent = valid
+      ? format(count * rule.cost) + ' Mool Coins कटेंगे · मैच पर ' + format(count * rule.credit) + ' जुड़ेंगे'
+      : 'एंट्री की संख्या सही डालें।';
+  }
+
+  function selectCategory(key) {
+    category = key;
+    const rule = categories[key];
+    heading.textContent = names[key];
+    pick.closest('label').hidden = position.closest('label').hidden = !rule.positions;
     pick.value = '';
     pick.maxLength = rule.positions?.[0].length || 3;
-    pick.closest('label').hidden = position.closest('label').hidden = !rule.positions;
-    confirm.textContent = 'Confirm · ' + rule.cost + ' Mool Coins';
-    message.textContent = 'मैच पर ' + rule.credit.toLocaleString('en-IN') + ' Mool Coins';
+    pick.placeholder = rule.positions ? '0'.repeat(pick.maxLength) : '';
+    position.replaceChildren(...(rule.positions || []).map(value => new Option(positions[value], value)));
+    quantity.value = '1';
+    editor.hidden = false;
+    for (const button of cards.children) button.setAttribute('aria-pressed', String(button.dataset.key === key));
+    updateEstimate();
   }
-  category.onchange = update;
-  update();
+
+  for (const [index, [key, rule]] of Object.entries(categories).entries()) {
+    const button = document.createElement('button');
+    const label = document.createElement('strong');
+    const rate = document.createElement('small');
+    button.type = 'button';
+    button.dataset.key = key;
+    button.style.setProperty('--card-color', colors[index]);
+    button.setAttribute('aria-pressed', 'false');
+    label.textContent = names[key];
+    rate.textContent = format(rule.cost) + ' → ' + format(rule.credit);
+    button.append(label, rate);
+    button.onclick = () => { if (!busy && isOpen()) selectCategory(key); };
+    cards.append(button);
+  }
+
+  function renderCart() {
+    list.replaceChildren(...cart.map((row, index) => {
+      const item = document.createElement('li');
+      const text = document.createElement('span');
+      const remove = document.createElement('button');
+      text.textContent = names[row.category] + (row.pick ? ' · ' + row.pick + ' (' + positions[row.position] + ')' : '') +
+        ' × ' + format(row.quantity) + ' · ' + format(row.quantity * categories[row.category].cost) + ' Coins';
+      remove.type = 'button';
+      remove.textContent = 'हटाएँ';
+      remove.onclick = () => { if (!busy) { cart.splice(index, 1); renderCart(); } };
+      item.append(text, remove);
+      return item;
+    }));
+    const total = cart.reduce((sum, row) => sum + row.quantity * categories[row.category].cost, 0);
+    confirm.textContent = cart.length ? 'कन्फर्म · ' + format(total) + ' Mool Coins' : 'कन्फर्म करें';
+    availability();
+  }
+
+  function changeSlot() {
+    if (cart.length && !window.confirm('स्लॉट बदलने पर चुनी हुई एंट्री हट जाएँगी। बदलें?')) {
+      const [date, time] = activeSlot.split('_');
+      day.value = date;
+      slot.value = time;
+      return;
+    }
+    activeSlot = undefined;
+    cart.length = 0;
+    panel.hidden = editor.hidden = true;
+    message.textContent = '';
+    renderCart();
+  }
+  day.onchange = slot.onchange = changeSlot;
+  openSlot.onclick = () => {
+    if (!availability()) return;
+    activeSlot = roundId(form);
+    panel.hidden = false;
+    form.querySelector('[data-slot-heading]').textContent = slot.selectedOptions[0].text + ' का राउंड';
+    const selected = new URLSearchParams(location.search).get('pick');
+    if (!category && Object.hasOwn(categories, selected)) selectCategory(selected);
+    message.textContent = '';
+  };
+  quantity.oninput = updateEstimate;
+  pick.oninput = () => { pick.value = pick.value.replace(/[^0-9]/g, '').slice(0, pick.maxLength); };
+  addPick.onclick = () => {
+    if (busy || !availability() || !category) return;
+    const rule = categories[category];
+    const row = {
+      category, pick: rule.positions ? pick.value : '', position: rule.positions ? position.value : '',
+      quantity: Number(quantity.value),
+    };
+    try {
+      entryRule(row.category, row.pick, row.position);
+      if (!Number.isSafeInteger(row.quantity) || row.quantity < 1 ||
+          !Number.isSafeInteger(row.quantity * rule.credit)) throw new Error('एंट्री की संख्या सही डालें।');
+      const match = cart.find(item => item.category === row.category && item.pick === row.pick && item.position === row.position);
+      if (match) {
+        if (!Number.isSafeInteger((match.quantity + row.quantity) * rule.credit)) throw new Error('एंट्री की संख्या सही डालें।');
+        match.quantity += row.quantity;
+      } else {
+        if (cart.length >= 50) throw new Error('एक बार में अधिकतम 50 अलग विकल्प जोड़ सकते हैं।');
+        cart.push(row);
+      }
+      message.textContent = 'एंट्री सूची में जुड़ गई।';
+      renderCart();
+    } catch (error) {
+      message.textContent = error instanceof RangeError ? 'चुनी हुई कैटेगरी के लिए पूरा नंबर डालें।' : error.message;
+    }
+  };
+
   form.onsubmit = async event => {
     event.preventDefault();
-    const selection = {
-      roundId: roundId(form), category: category.value,
-      pick: pick.disabled ? '' : pick.value, position: position.disabled ? '' : position.value,
-    };
-    const key = JSON.stringify(selection);
-    confirm.disabled = true;
+    if (busy || !cart.length || !availability()) return;
+    const order = { roundId: activeSlot, picks: cart.map(row => ({ ...row })) };
+    const key = JSON.stringify(order);
+    if (key !== lastOrder) {
+      requestId = crypto.randomUUID();
+      lastOrder = key;
+    }
+    busy = day.disabled = slot.disabled = true;
+    availability();
     try {
-      entryRule(selection.category, selection.pick, selection.position);
-      if (key !== lastSelection) {
-        requestId = crypto.randomUUID();
-        lastSelection = key;
-      }
-      await enter({ ...selection, requestId });
-      lastSelection = undefined;
-      message.textContent = 'एंट्री कन्फर्म हो गई।';
+      await enter({ ...order, requestId });
+      lastOrder = undefined;
+      cart.length = 0;
+      message.textContent = 'सभी एंट्री कन्फर्म हो गईं।';
     } catch (error) {
       message.textContent = error.message;
     } finally {
-      confirm.disabled = false;
+      busy = day.disabled = slot.disabled = false;
+      renderCart();
     }
   };
+  availability();
+  window.setInterval(availability, 1000);
   return () => httpsCallable(functions, 'recordWalletLogin')().catch(error => {
     console.warn('Could not record wallet login activity', error);
   });
@@ -95,23 +223,23 @@ export function mountAdminRounds(app) {
     list.replaceChildren(...visible.map(entry => {
       const row = document.createElement('tr');
       for (const value of [entry.customerId || entry.uid, entry.category, entry.pick || '—',
-        entry.position || '—', entry.cost, entry.status, entry.creditedCoins ?? '—']) {
+        entry.position || '—', entry.quantity ?? 1, entry.cost, entry.status, entry.creditedCoins ?? '—']) {
         const cell = row.insertCell();
         cell.textContent = value;
       }
       return row;
     }));
     const summary = new Map();
-    for (const { category, cost } of entries) {
+    for (const { category, cost, quantity: entryQuantity = 1 } of entries) {
       const group = summary.get(category) || { entries: 0, coins: 0 };
-      group.entries++;
+      group.entries += entryQuantity;
       group.coins += cost;
       summary.set(category, group);
     }
     form.querySelector('[data-category-totals]').textContent =
       [...summary].map(([category, group]) => category + ': ' + group.entries + ' / ' + group.coins + ' Coins').join(' · ');
     total.textContent = new Set(entries.map(entry => entry.uid)).size + ' ग्राहक · ' +
-      entries.length + ' एंट्री · ' + entries.reduce((sum, entry) => sum + entry.cost, 0) + ' Mool Coins';
+      entries.reduce((sum, entry) => sum + (entry.quantity ?? 1), 0) + ' एंट्री · ' + entries.reduce((sum, entry) => sum + entry.cost, 0) + ' Mool Coins';
   }
   filter.oninput = render;
   form.onsubmit = async event => {

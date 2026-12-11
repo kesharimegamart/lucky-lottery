@@ -6,7 +6,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { configureRound, lockRoundSchedule, publishRound } from './round-admin.mjs';
-import { placeRoundEntry, roundTimeMs } from './round-wallet.mjs';
+import { placeRoundCart, placeRoundEntry, roundTimeMs } from './round-wallet.mjs';
 
 initializeApp();
 const db = getFirestore();
@@ -40,6 +40,11 @@ async function execute(work) {
 export const enterFunRound = onCall(options, request => {
   const uid = requireUser(request);
   return execute(() => placeRoundEntry(db, { ...request.data, uid }));
+});
+
+export const enterFunRoundCart = onCall(options, request => {
+  const uid = requireUser(request);
+  return execute(() => placeRoundCart(db, { ...request.data, uid }));
 });
 
 export const configureFunRound = onCall(options, request => {

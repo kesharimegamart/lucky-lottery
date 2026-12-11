@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions } from './round-rules.mjs?v=grouped-cart-1';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions } from './round-rules.mjs?v=sticky-wallet-1';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -50,19 +50,24 @@ export function mountClientRounds(app) {
   const format = value => value.toLocaleString('en-IN');
   let activeSlot;
   const addButtons = [];
-  let requestId;
-  let lastOrder;
+  const orderRequests = new Map();
   let busy = false;
-  const cart = [];
+  let cart = [];
+  const slotCarts = new Map();
 
   async function loadMyEntries() {
     if (!historyDay.value) return;
+    const selectedDay = historyDay.value;
     const request = ++historyRequest;
     historyStatus.textContent = 'एंट्री लोड हो रही हैं…';
     historyList.replaceChildren();
     try {
-      const { data } = await myEntries({ day: historyDay.value });
+      const { data } = await myEntries({ day: selectedDay });
       if (request !== historyRequest) return;
+      if (selectedDay === todayIst()) {
+        const pending = data.entries.filter(entry => entry.status === 'pending').reduce((sum, entry) => sum + entry.cost, 0);
+        document.getElementById('pinExposure').textContent = format(pending);
+      }
       historyStatus.textContent = data.entries.length ? 'कन्फर्म एंट्री में बदलाव नहीं हो सकता।' : 'इस तारीख की कोई एंट्री नहीं है।';
       const statusNames = { pending: 'कन्फर्म · रिज़ल्ट बाकी', won: 'जीत', lost: 'मैच नहीं हुआ', refunded: 'Coins वापस' };
       historyList.replaceChildren(...data.entries.map(entry => {
@@ -83,6 +88,7 @@ export function mountClientRounds(app) {
     }
   }
   historyDay.onchange = loadMyEntries;
+  form.querySelector('a[href="#myRoundEntries"]').addEventListener('click', loadMyEntries);
 
   function isOpen() {
     const openTime = Date.parse(day.value + 'T' + slot.value.replace('-', ':') + ':00+05:30') - entryCutoffMs;
@@ -227,11 +233,10 @@ export function mountClientRounds(app) {
       const table = document.createElement('table');
       table.setAttribute('aria-label', title);
       const header = table.createTHead().insertRow();
-      for (const caption of ['एंट्री', 'Qty', 'Mool Coins', '']) {
+      for (const caption of ['एंट्री', 'Qty', 'Mool Coins']) {
         const cell = document.createElement('th');
         cell.scope = 'col';
-        if (caption) cell.textContent = caption;
-        else cell.setAttribute('aria-label', 'हटाएँ');
+        cell.textContent = caption;
         header.append(cell);
       }
       const body = table.createTBody();
@@ -246,12 +251,7 @@ export function mountClientRounds(app) {
         label.append(name, credit);
         row.insertCell().textContent = format(entry.quantity);
         row.insertCell().textContent = format(entry.quantity * rule.cost);
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.textContent = '×';
-        remove.setAttribute('aria-label', name + ' हटाएँ');
-        remove.onclick = () => { if (!busy) { cart.splice(cart.indexOf(entry), 1); renderCart(); } };
-        row.insertCell().append(remove);
+
       }
       section.append(heading, table);
       list.append(section);
@@ -265,14 +265,8 @@ export function mountClientRounds(app) {
   }
 
   function changeSlot() {
-    if (cart.length && !window.confirm('स्लॉट बदलने पर चुनी हुई एंट्री हट जाएँगी। बदलें?')) {
-      const [date, time] = activeSlot.split('_');
-      day.value = date;
-      slot.value = time;
-      return;
-    }
     activeSlot = undefined;
-    cart.length = 0;
+    cart = [];
     panel.hidden = true;
     message.textContent = '';
     renderCart();
@@ -282,6 +276,8 @@ export function mountClientRounds(app) {
     availability();
     if (openSlot.disabled) return;
     activeSlot = roundId(form);
+    if (!slotCarts.has(activeSlot)) slotCarts.set(activeSlot, []);
+    cart = slotCarts.get(activeSlot);
     panel.hidden = false;
     form.querySelector('[data-slot-heading]').textContent = slot.selectedOptions[0].text + ' का राउंड';
     const selected = new URLSearchParams(location.search).get('pick');
@@ -318,15 +314,13 @@ export function mountClientRounds(app) {
     if (busy || !cart.length || !availability()) return;
     const order = { roundId: activeSlot, picks: cart.map(row => ({ ...row })) };
     const key = JSON.stringify(order);
-    if (key !== lastOrder) {
-      requestId = crypto.randomUUID();
-      lastOrder = key;
-    }
+    if (!orderRequests.has(key)) orderRequests.set(key, crypto.randomUUID());
+    const requestId = orderRequests.get(key);
     busy = day.disabled = slot.disabled = true;
     availability();
     try {
       await enter({ ...order, requestId });
-      lastOrder = undefined;
+      orderRequests.delete(key);
       cart.length = 0;
       message.textContent = 'सभी एंट्री कन्फर्म हो गईं।';
       historyDay.value = activeSlot.split('_')[0];
@@ -343,6 +337,13 @@ export function mountClientRounds(app) {
   availability();
   window.setInterval(availability, 1000);
   return () => {
+    slotCarts.clear();
+    orderRequests.clear();
+    cart = [];
+    activeSlot = undefined;
+    panel.hidden = true;
+    historyDay.value = historyDay.max = todayIst();
+    renderCart();
     void loadMyEntries();
     return httpsCallable(functions, 'recordWalletLogin')().catch(error => {
       console.warn('Could not record wallet login activity', error);

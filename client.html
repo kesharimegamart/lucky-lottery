@@ -128,7 +128,21 @@ body.round-page .history-card,body.round-page #passwordChangeForm,body.round-pag
 #clientRoundEntry .cart-group th[colspan]{text-align:right}
 #clientRoundEntry .cart-credit{color:#674337;font-size:11px}
 #clientRoundEntry [data-checkout-total]{margin:0 0 6px;text-align:center;color:#ffe29b;font-weight:750;font-size:14px}
-</style></head><body><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">CLIENT FUN COIN WALLET • केवल मनोरंजन के Virtual Coins</p><section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
+.wallet-pin{position:sticky;z-index:12;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;padding:5px max(12px,env(safe-area-inset-right)) 5px max(12px,env(safe-area-inset-left));background:#4b1017;border-bottom:1px solid #b78b53;color:#fff2cf}
+.wallet-pin[hidden]{display:none}
+.wallet-pin>a{color:inherit;font-size:15px;font-weight:800;text-decoration:none;white-space:nowrap}
+.wallet-pin-meta{text-align:right;font-size:12px;line-height:1.35;min-width:0}
+.wallet-pin-meta span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wallet-pin-meta b{font-variant-numeric:tabular-nums}
+#clientRoundEntry,#myRoundEntries{scroll-margin-top:54px}
+#clientRoundEntry .cart-group th:last-child,#clientRoundEntry .cart-group td:last-child{width:auto}
+</style></head><body><header class="wallet-pin" id="walletPin" hidden>
+<a href="./index.html">Lucky Lottery</a>
+<div class="wallet-pin-meta">
+<span>Mool Coins: <b id="pinMool">—</b></span>
+<span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Exp: <b id="pinExposure">—</b> · <span id="pinClient" style="display:inline">Client</span></span>
+</div>
+</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">CLIENT FUN COIN WALLET • केवल मनोरंजन के Virtual Coins</p><section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
 <form id="passwordChangeForm">
 <label for="oldClientPassword">मौजूदा पासवर्ड</label>
 <input id="oldClientPassword" type="password" autocomplete="current-password" required>
@@ -184,7 +198,7 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountClientRounds} from './round-ui.mjs?v=grouped-cart-1';
+import {mountClientRounds} from './round-ui.mjs?v=sticky-wallet-1';
 const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
@@ -209,6 +223,7 @@ loginButton.onclick = async () => {
   loginButton.disabled = true;
   loginProgress('Client ID जाँची जा रही है…');
   let lookupTimer;
+  let signedInClient;
   try {
     const lookup = getDocFromServer(doc(db, 'walletLoginIds', id));
     const timeout = new Promise((_, reject) => {
@@ -217,7 +232,9 @@ loginButton.onclick = async () => {
     const login = await Promise.race([lookup, timeout]);
     clearTimeout(lookupTimer);
     loginProgress('Password जाँचा जा रहा है…');
-    await signInWithEmailAndPassword(auth, login.exists() ? login.data().email : emailForClient(id), password);
+    signedInClient = await signInWithEmailAndPassword(auth, login.exists() ? login.data().email : emailForClient(id), password);
+    try { sessionStorage.setItem('luckyClientId:' + signedInClient.user.uid, id); } catch {}
+    if (auth.currentUser?.uid === signedInClient.user.uid) $('pinClient').textContent = id;
     $('password').value = '';
     loginProgress('');
   } catch (error) {
@@ -344,6 +361,7 @@ onAuthStateChanged(auth, async user => {
   $('loadOlderClient').classList.add('hidden');
   $('login').classList.toggle('hidden', !!user);
   $('panel').classList.add('hidden');
+  $('walletPin').hidden = true;
   if (!user) {
     passwordForm.reset();
     $('passwordChangeStatus').textContent = '';
@@ -358,6 +376,12 @@ onAuthStateChanged(auth, async user => {
     if (!wallet.active) throw Error('आपका Wallet लॉक है। Admin से संपर्क करें।');
     $('who').textContent = (typeof wallet.name === 'string' && wallet.name.trim()) || user.displayName || 'Client Wallet';
     $('principal').textContent = fmt(wallet.principalCoins);
+    let clientLabel = wallet.name || user.displayName || 'Client';
+    try { clientLabel = sessionStorage.getItem('luckyClientId:' + user.uid) || clientLabel; } catch {}
+    $('pinClient').textContent = clientLabel;
+    $('pinMool').textContent = fmt(wallet.principalCoins);
+    $('pinExposure').textContent = '—';
+    $('walletPin').hidden = false;
     $('commission').textContent = fmt(wallet.commissionCoins);
     $('total').textContent = fmt(wallet.principalCoins + wallet.commissionCoins);
     $('panel').classList.remove('hidden');
@@ -373,6 +397,7 @@ onAuthStateChanged(auth, async user => {
       }
       const current = snapshot.data();
       $('principal').textContent = fmt(current.principalCoins);
+      $('pinMool').textContent = fmt(current.principalCoins);
       $('commission').textContent = fmt(current.commissionCoins);
       $('total').textContent = fmt(current.principalCoins + current.commissionCoins);
       await loadClientHistory(user, generation, true);

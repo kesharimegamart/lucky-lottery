@@ -21,7 +21,7 @@ export async function settleRoundEntry(db, roundId, entryId, clock = Date.now) {
     const lockedAt = roundSnapshot.get('lockedAt')?.toMillis();
     const locked = typeof result === 'string' && /^\d{3}$/.test(result) &&
       Number.isSafeInteger(lockedAt) && lockedAt < publishMs;
-    const amount = locked ? roundCredit(record, result) : record.cost;
+    const amount = locked ? roundCredit(record, result) * (record.quantity ?? 1) : record.cost;
     const status = locked ? (amount > 0 ? 'won' : 'lost') : 'refunded';
     const createdAt = new Date(now);
 

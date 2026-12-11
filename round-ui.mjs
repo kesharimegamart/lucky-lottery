@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions } from './round-rules.mjs?v=final-digits-2';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions } from './round-rules.mjs?v=compact-rows-1';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -137,7 +137,7 @@ export function mountClientRounds(app) {
       const card = document.createElement('section');
       const title = document.createElement('h4');
       const fields = document.createElement('div');
-      const estimate = document.createElement('p');
+      const estimate = document.createElement(rule.positions ? 'span' : 'p');
       const add = document.createElement('button');
       card.className = 'entry-option';
       card.id = 'round-pick-' + category;
@@ -148,9 +148,14 @@ export function mountClientRounds(app) {
       range.textContent = labels[category];
       title.append(range);
       fields.className = 'option-fields';
+      estimate.className = rule.positions ? 'exact-rate' : 'row-return';
+      estimate.setAttribute('aria-live', 'polite');
+      const estimateLabel = document.createElement('small');
+      estimateLabel.textContent = 'कटेंगे → मैच पर';
       let number;
       if (rule.positions) {
-        number = field(fields, 'नंबर', document.createElement('input'));
+        number = field(fields, '', document.createElement('input'));
+        number.setAttribute('aria-label', names[category] + ' नंबर');
         number.inputMode = 'numeric';
         number.autocomplete = 'off';
         number.maxLength = rule.positions[0].length;
@@ -177,25 +182,32 @@ export function mountClientRounds(app) {
       }
       quantity.setAttribute('aria-label', names[category] + ' की क्वांटिटी');
       quantityControl.append(less, quantity, more);
-      quantityLabel.append('क्वांटिटी', quantityControl);
+      quantityLabel.append(quantityControl);
       fields.append(quantityLabel);
       quantity.type = 'number';
       quantity.inputMode = 'numeric';
       quantity.min = quantity.step = quantity.value = '1';
       quantity.oninput = () => {
         const count = Number(quantity.value);
-        estimate.textContent = Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(count * rule.credit)
-          ? format(count * rule.cost) + ' कटेंगे · मैच पर ' + format(count * rule.credit) + ' जुड़ेंगे'
-          : 'एंट्री की संख्या सही डालें।';
+        const valid = Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(count * rule.credit);
+        const debit = valid ? format(count * rule.cost) : '—';
+        const credit = valid ? format(count * rule.credit) : '—';
+        estimate.textContent = debit + ' → ' + credit;
+        estimate.title = valid ? debit + ' Coins कटेंगे, मैच पर ' + credit + ' जुड़ेंगे' : 'एंट्री की संख्या सही डालें।';
+        estimate.setAttribute('aria-label', estimate.title);
+        if (!rule.positions) estimate.append(estimateLabel);
       };
       quantity.oninput();
       add.type = 'button';
-      add.textContent = rule.positions ? 'जोड़ें' : 'एंट्री जोड़ें';
+      add.textContent = 'जोड़ें';
+      add.setAttribute('aria-label', names[category] + ' एंट्री जोड़ें');
       add.onclick = () => addSelection({
         category, pick: number?.value || '',
         position: exactEntryPositions[category] || '', quantity: Number(quantity.value),
       });
-      fields.append(estimate, add);
+      if (rule.positions) title.append(estimate);
+      else fields.append(estimate);
+      fields.append(add);
       card.append(title, fields);
       options.append(card);
       addButtons.push(add);

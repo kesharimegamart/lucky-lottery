@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions } from './round-rules.mjs?v=sticky-wallet-1';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=round-calc-1';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -358,15 +358,80 @@ export function mountAdminRounds(app) {
   const configure = httpsCallable(functions, 'configureFunRound');
   const activity = httpsCallable(functions, 'getFunRoundActivity');
   const saveSchedule = httpsCallable(functions, 'saveFunRoundSchedule');
-  const { message, number, filter } = form.elements;
+  const { message, number, filter, numberCategory } = form.elements;
   const categoryTable = form.querySelector('[data-category-totals]');
   const exactTable = form.querySelector('[data-number-totals]');
   const total = form.querySelector('[data-round-totals]');
+  const topCategory = form.querySelector('[data-top-category]');
+  const topNumber = form.querySelector('[data-top-number]');
   const labels = {1:'पहला', 2:'बीच', 3:'आखिरी', 12:'पहले दो', 23:'आखिरी दो', 13:'पहला और आखिरी', 123:'पूरा नंबर'};
   const format = value => value.toLocaleString('en-IN');
   const title = value => value[0].toUpperCase() + value.slice(1);
   let entries = [];
   let activityRequest = 0;
+  let loadedRound = '';
+  let loadedLocked = false;
+  let loadedAt = 0;
+  let preview;
+  const estimate = form.querySelector('[data-estimate]');
+  const targets = Array.from(form.querySelectorAll('[data-target]'));
+  const lock = form.querySelector('[value=lock]');
+
+  function clearPreview() {
+    preview = undefined;
+    estimate.textContent = '';
+    for (const button of targets) button.setAttribute('aria-pressed', 'false');
+    lock.disabled = true;
+  }
+  clearPreview();
+
+  function displayOutcome(outcome, target) {
+    const percent = outcome.companyPercent;
+    const side = percent === null ? 'कोई Coins नहीं लगे' : percent === 0 ? 'हिसाब बराबर' :
+      (percent > 0 ? 'Company +' : 'Client +') +
+      Math.abs(percent).toLocaleString('en-IN', {maximumFractionDigits:2}) + '%';
+    const heading = target === undefined ? 'Manual' : target < 0 ? 'Client +' + -target + '% लक्ष्य' : 'Company ' + target + '% लक्ष्य';
+    const equalCount = outcome.equivalent > 1 ? ' · इसी दूरी पर ' + outcome.equivalent + ' नंबर' : '';
+    const net = outcome.difference ? ' · अंतर ' + format(Math.abs(outcome.difference)) + ' Coins' : '';
+    estimate.textContent = heading + ' · नंबर ' + outcome.number + equalCount + '\n' +
+      'लगे ' + format(outcome.coins) + ' · मैच पर जुड़ेंगे ' + format(outcome.credited) + ' · ' + side + net;
+    preview = { roundId: loadedRound, number: outcome.number };
+    lock.disabled = loadedLocked || Date.now() >= Date.parse(loadedRound.replace('_', 'T').replace(/-(\d{2})$/, ':$1') + ':00+05:30');
+  }
+
+  async function calculate(targetButton) {
+    const id = roundId(form);
+    const publishAt = Date.parse(id.replace('_', 'T').replace(/-(\d{2})$/, ':$1') + ':00+05:30');
+    const cutoff = publishAt - entryCutoffMs;
+    const target = targetButton ? Number(targetButton.dataset.target) : undefined;
+    const manualNumber = number.value.trim();
+    clearPreview();
+    if (target !== undefined && Date.now() < cutoff) {
+      estimate.textContent = 'प्रतिशत का अंतिम हिसाब एंट्री बंद होने पर उपलब्ध होगा। Manual नंबर पहले से सेट कर सकते हैं।';
+      return;
+    }
+    if (id !== loadedRound || (Date.now() >= cutoff && loadedAt < cutoff)) await loadActivity();
+    if (id !== loadedRound || id !== roundId(form)) return;
+    try {
+      const summary = summarizeRoundEntries(entries);
+      const outcome = target === undefined ? estimateRoundOutcome(summary, manualNumber) : closestRoundOutcome(summary, target);
+      if (!outcome) { estimate.textContent = 'इस स्लॉट में अभी कोई एंट्री नहीं है।'; return; }
+      if (targetButton) targetButton.setAttribute('aria-pressed', 'true');
+      number.value = outcome.number;
+      displayOutcome(outcome, target);
+    } catch (error) {
+      estimate.textContent = error instanceof RangeError ? 'Manual में 000 से 999 तक तीन अंक डालें।' : error.message;
+    }
+  }
+  for (const button of targets) button.onclick = () => calculate(button);
+  form.querySelector('[data-manual-preview]').onclick = () => calculate();
+  number.oninput = clearPreview;
+  number.onkeydown = event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void calculate();
+    }
+  };
 
   function writeRows(table, values) {
     table.replaceChildren(...values.map(columns => {
@@ -380,11 +445,27 @@ export function mountAdminRounds(app) {
     const query = filter.value.toLowerCase().trim();
     total.textContent = format(summary.customers) + ' ग्राहक · ' +
       format(summary.quantity) + ' एंट्री · ' + format(summary.coins) + ' Mool Coins';
-    writeRows(categoryTable, summary.categories.map(row => [
+    const byCoins = (a, b) => b.coins - a.coins || b.quantity - a.quantity;
+    const rankedCategories = summary.categories.sort(byCoins);
+    const rankedNumbers = summary.exact.sort(byCoins);
+    function leaderText(rows, describe, filterCategory = '') {
+      const candidates = filterCategory ? rows.filter(row => row.category === filterCategory) : rows;
+      if (!candidates.length || !candidates[0].coins) return 'कोई एंट्री नहीं';
+      const best = candidates[0].coins;
+      const equal = candidates.filter(row => row.coins === best);
+      const names = equal.slice(0, 2).map(describe).join(' / ') + (equal.length > 2 ? ' +' + (equal.length - 2) : '');
+      return names + ' · ' + format(best) + ' Coins' + (equal.length > 1 ? ' प्रति विकल्प' : '');
+    }
+    topCategory.textContent = leaderText(rankedCategories, row => title(row.category));
+    topNumber.textContent = leaderText(rankedNumbers,
+      row => title(row.category) + ' ' + row.pick + (row.position && row.position !== '123' ? ' · ' + labels[row.position] : ''),
+      numberCategory.value);
+    writeRows(categoryTable, rankedCategories.map(row => [
       title(row.category), format(row.quantity), format(row.coins), format(row.credited),
     ]));
-    const matches = summary.exact.filter(row => [row.category, row.pick, labels[row.position]]
-      .some(value => String(value ?? '').toLowerCase().includes(query)));
+    const matches = rankedNumbers.filter(row =>
+      (!numberCategory.value || row.category === numberCategory.value) &&
+      [row.category, row.pick, labels[row.position]].some(value => String(value ?? '').toLowerCase().includes(query)));
     writeRows(exactTable, matches.map(row => [
       title(row.category), labels[row.position] || '—', row.pick,
       format(row.quantity), format(row.coins), format(row.credited),
@@ -394,8 +475,12 @@ export function mountAdminRounds(app) {
   async function loadActivity() {
     const id = roundId(form);
     const request = ++activityRequest;
+    clearPreview();
+    loadedRound = '';
+    const started = Date.now();
     total.textContent = 'स्लॉट का हिसाब लोड हो रहा है…';
     entries = [];
+    topCategory.textContent = topNumber.textContent = '—';
     categoryTable.replaceChildren();
     exactTable.replaceChildren();
     form.querySelector('[data-no-number-totals]').hidden = true;
@@ -403,6 +488,9 @@ export function mountAdminRounds(app) {
       const { data } = await activity({ roundId: id });
       if (request !== activityRequest) return;
       entries = data.entries;
+      loadedRound = id;
+      loadedLocked = data.locked;
+      loadedAt = started;
       const statuses = { unconfigured: 'इस स्लॉट में अभी कोई एंट्री नहीं है।', open: 'एंट्री चालू', closed: 'एंट्री बंद',
         settling: 'हिसाब चल रहा है', complete: 'राउंड पूरा' };
       message.textContent = (statuses[data.status] || data.status) + (data.locked ? ' · रिज़ल्ट लॉक' : '');
@@ -415,10 +503,15 @@ export function mountAdminRounds(app) {
   }
 
   form.elements.day.onchange = form.elements.slot.onchange = loadActivity;
-  filter.oninput = render;
+  filter.oninput = numberCategory.onchange = render;
   form.onsubmit = async event => {
     event.preventDefault();
-    const action = event.submitter.value;
+    const action = event.submitter?.value;
+    if (!action) return;
+    if (action === 'lock' && (preview?.roundId !== roundId(form) || preview.number !== number.value.trim())) {
+      estimate.textContent = 'लॉक करने से पहले नंबर का हिसाब देखें।';
+      return;
+    }
     for (const button of form.querySelectorAll('button')) button.disabled = true;
     try {
       if (action === 'schedule') {
@@ -439,6 +532,7 @@ export function mountAdminRounds(app) {
       message.textContent = error.message;
     } finally {
       for (const button of form.querySelectorAll('button')) button.disabled = false;
+      lock.disabled = !preview || loadedLocked;
     }
   };
   return loadActivity;

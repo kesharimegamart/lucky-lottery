@@ -92,3 +92,38 @@ export function summarizeRoundEntries(entries) {
       a.position.localeCompare(b.position) || a.pick.localeCompare(b.pick)),
   };
 }
+
+export function estimateRoundOutcome(summary, number) {
+  if (typeof number !== 'string' || !/^\d{3}$/.test(number)) {
+    throw new RangeError('Result must be three digits');
+  }
+  const groups = [
+    ...summary.categories.filter(group => categories[group.category].range && group.quantity),
+    ...summary.exact,
+  ];
+  const credited = groups.reduce((total, group) =>
+    total + group.quantity * roundCredit(group, number), 0);
+  const difference = summary.coins - credited;
+  return {
+    number, coins: summary.coins, credited, difference,
+    companyPercent: summary.coins ? difference / summary.coins * 100 : null,
+  };
+}
+
+export function closestRoundOutcome(summary, companyTarget) {
+  if (!summary.coins || !Number.isInteger(companyTarget)) return null;
+  let closest;
+  let distance = Infinity;
+  let equivalent = 0;
+  const desiredCredit = summary.coins * (100 - companyTarget) / 100;
+  for (let value = 0; value < 1000; value++) {
+    const estimate = estimateRoundOutcome(summary, String(value).padStart(3, '0'));
+    const gap = Math.abs(estimate.credited - desiredCredit);
+    if (gap < distance) {
+      closest = estimate;
+      distance = gap;
+      equivalent = 1;
+    } else if (gap === distance) equivalent++;
+  }
+  return { ...closest, equivalent };
+}

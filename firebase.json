@@ -1,6 +1,18 @@
 {
   "functions": {
     "source": ".",
-    "ignore": [".git", ".github", "node_modules", "*.html", "*.py", "*.yml", "CNAME"]
+    "ignore": [
+      ".git",
+      ".github",
+      "node_modules",
+      "*.html",
+      "*.py",
+      "*.yml",
+      "CNAME",
+      "firestore.rules"
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules"
   }
 }

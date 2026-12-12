@@ -1,3 +1,4 @@
+import { checkEntryAccess } from './agent-wallet.mjs';
 import { entryRule, roundPhase, validateEntryPosition } from './round-rules.mjs';
 
 export function roundTimeMs(roundId) {
@@ -38,6 +39,7 @@ export async function placeRoundEntry(db, { uid, roundId, requestId, category, p
       return { entryId: entry.id, cost: previous.cost };
     }
 
+    await checkEntryAccess(db, transaction, uid, [category]);
     validateEntryPosition(category, position);
     const now = clock();
     const startMs = Date.parse(roundId.split('_')[0] + 'T00:00:00+05:30');
@@ -90,6 +92,7 @@ export async function placeRoundCart(db, { uid, roundId, requestId, picks }, clo
       if (existing.get('signature') !== signature) throw new Error('Request ID was already used for another pick');
       return { orderId: order.id, cost: existing.get('cost') };
     }
+    await checkEntryAccess(db, tx, uid, new Set(rows.map(row => row.category)));
     for (const row of rows) validateEntryPosition(row.category, row.position);
     const now = clock();
     const startMs = Date.parse(roundId.split('_')[0] + 'T00:00:00+05:30');

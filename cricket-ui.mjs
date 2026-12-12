@@ -26,6 +26,38 @@ article strong{font-size:14px}article span{border-radius:20px;font-size:12px;pad
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 output{display:block;color:var(--accent);font-weight:600;margin:6px 0;overflow-wrap:anywhere}
 .match{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px;overflow-wrap:anywhere}.match summary{color:#ffe29e}:host([admin]) .match summary{color:var(--accent)}.match small{margin-top:4px}.match b{display:block;margin:8px 0;font-size:13px}.receipt{border-top:1px solid var(--line);padding:9px 0;font-size:14px}.receipt p{margin:2px 0}details{margin:12px 0}summary{font-weight:bold;cursor:pointer}b{color:var(--accent)}
+:host([admin]){font-variant-numeric:tabular-nums}
+.reports,.reports .match{padding:7px;margin:8px 0}
+.reports .match{background:white}
+.reports summary{padding:6px 0;font-size:14px}
+.strip{display:flex;gap:4px;align-items:center;margin:5px 0;white-space:nowrap}
+.strip small{flex:none;font-weight:bold;width:48px}
+.strip button{flex:1;padding:3px 0;font-size:13px;min-height:37px;border-radius:7px}
+.strip i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px;background-color:#94a3b8}
+.strip i.open,.strip i.result{background-color:#14b887}
+.strip i.locked,.strip i.cancelled{background-color:#ed6974}
+.strip [aria-pressed=true]{background:#174b79;color:white}
+.find{display:flex;gap:4px;margin:7px 0}
+.find button{flex:none}
+.find input{font-size:14px}
+.totals,.summaryGrid,.pair,.client>summary,.line{display:grid;align-items:center;gap:5px}
+.totals{grid-template-columns:1fr 1.3fr 1.2fr;background:#143959;color:white;border-radius:9px;margin:8px 0;padding:8px 5px;text-align:center;font-size:14px;overflow-wrap:anywhere}
+.totals small{color:#cee1f4}
+.summaryGrid{grid-template-columns:1fr 1fr;margin:5px 0;gap:3px 8px}
+.pair{grid-template-columns:auto 1fr;background:#f0f5fb;padding:3px 7px;border-radius:5px;text-align:right;font-size:13px;overflow-wrap:anywhere}
+.pair strong{background:#dbe8f7;border-radius:5px;padding:2px 6px;color:#184a78}
+.pair.parity{background:#e1f5ee}.pair.parity strong{color:#11634d;background:transparent;padding:2px 0}
+.client,.lines{margin:0;border-top:1px solid var(--line)}
+.line,.client>summary{grid-template-columns:minmax(0,1fr) 17% 29%;font-size:13px;text-align:right;overflow-wrap:anywhere;padding:9px 2px}
+.line{background:#e3edf6;font-weight:bold;border-radius:6px;margin-top:10px}
+.line>:first-child,.client>summary>:first-child{text-align:left}
+.client>summary::-webkit-details-marker{display:none}
+.client>summary strong:before{content:'▸ ';color:#337cc2}.client[open]>summary strong:before{content:'▾ '}
+.client[open]>summary{background:#eef6ff}
+.lines summary{font-size:12px;list-style:none}.lines summary::-webkit-details-marker{display:none}
+.lines summary:before{content:'＋ ';color:#337cc2}.lines[open] summary:before{content:'− '}
+.lines .row,.lines small{font-size:12px;padding:2px 0;flex-wrap:wrap;overflow-wrap:anywhere}
+.lines .row{border-top:1px dashed var(--line)}
 `;
 function el(parent,tag,text,cls) {
   const node=document.createElement(tag);
@@ -180,8 +212,94 @@ export function mountCricket(host,call,admin,account) {
       run({action:count===1?'enter':'enterAmount',matchId:game.id,slot:key,market,pick:value,cost:Number(amount),uid});
     },'primary');
   }
+  function slotStrip(parent,matchId,initial,choose,all){
+    const strip=el(parent,'div'),tabs=[];
+    function add(row,key,label){
+      const tab=button(row,'',()=>{
+        for(const [k,t] of tabs) t.setAttribute('aria-pressed',String(k===key));
+        choose(key);
+      });
+      tabs.push([key,tab]);
+      tab.setAttribute('aria-pressed',String(key===initial));
+      const state=key && game?.id===matchId && game.board[key]?.state;
+      if(state)el(tab,'i',null,state);
+      tab.append(label);
+      tab.setAttribute('aria-label',key?title(key)+(state?' · '+states[state]:''):label);
+    }
+    for(const side of ['1','2']){
+      const row=el(strip,'div',null,'strip');
+      el(row,'small',side==='1'?'पहली पारी':'दूसरी पारी');
+      for(const key of slots.filter(k=>k.startsWith(side+'-'))) add(row,key,key.split('-')[1]+' OV');
+      if(all && side==='2') add(row,'','सभी');
+    }
+  }
+  function drawDirectory(out,rows,slot){
+    out.replaceChildren();
+    const totals=el(out,'div',null,'totals');
+    function metric(name,n){const col=el(totals,'div');el(col,'small',name);el(col,'strong',fmt(n))}
+    const sum=(items,k)=>items.reduce((v,e)=>v+e[k],0);
+    metric('एंट्री',rows.length);metric('Coins',sum(rows,'cost'));metric('क्रेडिट',sum(rows,'credited'));
+    const picks=new Map(),clients=new Map();
+    for(const e of rows){
+      const key=e.market+':'+e.pick;
+      picks.set(key,(picks.get(key)||0)+e.cost);
+      if(!clients.has(e.code))clients.set(e.code,[]);
+      clients.get(e.code).push(e);
+    }
+    const grid=el(out,'div',null,'summaryGrid');
+    function pair(parent,market,pick){
+      const cell=el(parent,'div',null,'pair '+market);
+      el(cell,'strong',pick.toUpperCase());el(cell,'span',fmt(picks.get(market+':'+pick)||0));
+    }
+    for(const n of [0,5,1,6,2,7,3,8,4,9])pair(grid,'single',String(n));
+    for(const k of ['odd','even'])pair(grid,'parity',k);
+    if(!slot||slot==='1-20'){
+      const doubles=[...picks.keys()].filter(k=>k.startsWith('double:')).sort();
+      if(doubles.length){
+        const box=el(out,'details');el(box,'summary','Double Digit · '+doubles.length);
+        const list=el(box,'div',null,'summaryGrid');
+        for(const k of doubles)pair(list,'double',k.slice(7));
+      }
+    }
+    const head=el(out,'div',null,'line');
+    for(const h of ['क्लाइंट ('+clients.size+')','एंट्री','Coins'])el(head,'span',h);
+    if(!clients.size)el(out,'small','कोई एंट्री नहीं');
+    const date=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit'});
+    for(const [code,items] of clients){
+      const box=el(out,'details',null,'client'),summary=el(box,'summary');
+      const {client,source}=items[0];
+      const name=el(summary,'strong',client||code);
+      if(client && client.toUpperCase()!==code.toUpperCase())el(name,'small',code);
+      el(summary,'span',items.length);el(summary,'span',fmt(sum(items,'cost')));
+      box.ontoggle=()=>{
+        if(!box.open||box.childElementCount>1)return;
+        el(box,'small',(source==='Direct'?'Direct':'Agent · '+source)+' · क्रेडिट '+fmt(sum(items,'credited')));
+        const groups=new Map();
+        for(const e of items){
+          const key=[e.slot,e.market,e.pick,e.status].join(':');
+          if(!groups.has(key))groups.set(key,[]);
+          groups.get(key).push(e);
+        }
+        for(const group of groups.values()){
+          const e=group[0],detail=el(box,'details',null,'lines');
+          const label=title(e.slot)+' · '+e.pick.toUpperCase();
+          const info=el(detail,'summary',label+' · '+fmt(sum(group,'cost'))+' Coins');
+          el(info,'small',markets[e.market]+' · '+group.length+' एंट्री · '+e.status+(e.score==null?'':' · '+e.score+' रन'));
+          el(info,'small',(group.length>1?'आखिरी · ':'')+date.format(e.time));
+          detail.ontoggle=()=>{
+            if(!detail.open||detail.childElementCount>1)return;
+            for(const item of group){
+              const row=el(detail,'div',null,'row');
+              el(row,'span',date.format(item.time));
+              el(row,'strong',fmt(item.cost)+' Coins'+(item.credited?' · +'+fmt(item.credited):''));
+            }
+          };
+        }
+      };
+    }
+  }
   function adminReports(parent) {
-    const panel=el(parent,'details',null,'match');
+    const panel=el(parent,'details',null,'match reports');
     el(panel,'summary','मैच रिपोर्ट · सभी क्लाइंट');
     const list=el(panel,'div');
     async function load(cursor=null){
@@ -194,46 +312,29 @@ export function mountCricket(host,call,admin,account) {
           const box=el(list,'details',null,'match');
           el(box,'summary',m.name);
           const body=el(box,'div');
+          let slot='',term='',version=0;
           async function report(){
+            const current=++version;
             body.textContent='लोड हो रहा है…';
             try{
               const {data}=await call({action:'report',matchId:m.id});
+              if(current!==version)return;
               body.replaceChildren();
-              const search=el(body,'input');
-              search.placeholder='नाम, ID, एजेंट या नंबर';
-              search.type='search';
-              const controls=el(body,'div',null,'actions');
-              const filter=el(controls,'select');
-              filter.add(new Option('सभी स्लॉट',''));
-              for(const k of slots) filter.add(new Option(title(k),k));
-              button(controls,'Refresh',report);
+              const controls=el(body,'div',null,'find');
+              const search=el(controls,'input');
+              search.placeholder='नाम, ID, एजेंट या नंबर';search.type='search';search.value=term;
+              const refresh=button(controls,'↻',report);refresh.setAttribute('aria-label','रिपोर्ट रिफ्रेश');
+              slotStrip(body,m.id,slot,k=>{slot=k;draw()},true);
               const out=el(body,'div');
               function draw(){
-                out.replaceChildren();
-                const term=search.value.trim().toLowerCase();
-                const rows=data.entries.filter(e=>(!filter.value||filter.value===e.slot)&&
-                  (!term||[e.code,e.client,e.source,e.pick].some(x=>x.toLowerCase().includes(term))));
-                const total=rows.reduce((n,e)=>n+e.cost,0),paid=rows.reduce((n,e)=>n+e.credited,0);
-                el(out,'p',rows.length+' एंट्री · '+fmt(total)+' Coins · क्रेडिट '+fmt(paid));
-                const totals=new Map();
-                for(const e of rows){
-                  const label=title(e.slot)+' · '+e.pick.toUpperCase();
-                  totals.set(label,(totals.get(label)||0)+e.cost);
-                }
-                const sums=el(out,'details');
-                el(sums,'summary','नंबरवार कुल');
-                for(const [label,sum] of totals) el(sums,'p',label+' — '+fmt(sum));
-                for(const e of rows){
-                  const row=el(out,'div',null,'receipt');
-                  el(row,'strong',[e.client,e.code].filter(Boolean).join(' · '));
-                  el(row,'small',e.source==='Direct'?'Direct':'Agent · '+e.source);
-                  el(row,'p',title(e.slot)+' · '+markets[e.market]+' · '+e.pick.toUpperCase());
-                  el(row,'b',fmt(e.cost)+' Coins · '+e.status+(e.credited?' +'+fmt(e.credited):'')+(e.score==null?'':' · '+e.score+' रन'));
-                  el(row,'small',new Date(e.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}));
-                }
+                term=search.value;
+                const q=term.trim().toLowerCase();
+                const rows=data.entries.filter(e=>(!slot||slot===e.slot)&&
+                  (!q||[e.code,e.client,e.source,e.pick].some(x=>x.toLowerCase().includes(q))));
+                drawDirectory(out,rows,slot);
               }
-              search.oninput=filter.onchange=draw;draw();
-            }catch(error){body.textContent=error.message}
+              search.oninput=draw;draw();
+            }catch(error){if(current===version)body.textContent=error.message}
           }
           box.ontoggle=()=>{if(box.open)report()};
         }
@@ -242,6 +343,7 @@ export function mountCricket(host,call,admin,account) {
     }
     panel.ontoggle=()=>{if(panel.open){list.replaceChildren();load()}};
   }
+  let controlSlot='1-6';
   function render() {
     content.replaceChildren();
     if(!admin) heading.textContent=game?.name || '';
@@ -250,10 +352,18 @@ export function mountCricket(host,call,admin,account) {
       if(admin) el(content,'h3',game.name);
       if(admin) el(content,'small','हर 100 पर Single 990 · Odd / Even 199');
       if(admin) el(content,'small','Double 5,000 सिर्फ पहली पारी के 20 ओवर में।');
-      if(admin) el(content,'p','हर स्लॉट को बताए गए ओवर पर खुद Lock करें।');
+      const cards=el(content,'div');
+      if(admin){
+        slotStrip(content,game.id,controlSlot,k=>{
+          controlSlot=k;
+          for(const card of cards.children)card.hidden=card.dataset.slot!==k;
+        },false);
+        content.append(cards);
+      }
       for(const key of slots) {
         const {state,score}=game.board[key];
-        const card=el(content,'article');
+        const card=el(cards,'article');
+        if(admin){card.dataset.slot=key;card.hidden=key!==controlSlot;}
         const row=el(card,'div',null,'row');
         el(row,'strong',title(key));
         el(row,'span',states[state],state);

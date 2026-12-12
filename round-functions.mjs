@@ -106,11 +106,20 @@ export const walletCommissionPreference = onCall(options, request => {
       const ids = Array.isArray(data.uids) ? data.uids : [];
       if (ids.length > 100 || ids.some(uid => typeof uid !== 'string' || !/^[A-Za-z0-9]{20,128}$/.test(uid))) throw new RangeError('Invalid client IDs');
       if (!ids.length) return {clients:[]};
-      const [snapshots, accounts] = await Promise.all([
+      const { owners, agents } = agentRefs(db);
+      const [snapshots, accounts, ownership] = await Promise.all([
         db.getAll(...ids.map(uid => preferences.doc(uid))), getAuth().getUsers(ids.map(uid => ({uid}))),
+        db.getAll(...ids.map(uid => owners.doc(uid))),
       ]);
       const names = new Map(accounts.users.map(account => [account.uid,account.displayName]));
-      return {clients:snapshots.map(doc => ({uid:doc.id, enabled:doc.get('enabled') !== false, name:names.get(doc.id) || ''}))};
+      const agentIds = [...new Set(ownership.filter(doc => doc.exists).map(doc => doc.get('agentUid')))];
+      const agentDocs = agentIds.length ? await db.getAll(...agentIds.map(uid => agents.doc(uid))) : [];
+      const agentNames = new Map(agentDocs.map(doc => [doc.id, doc.get('name') || doc.get('code')]));
+      return { clients: snapshots.map((doc, index) => {
+        const agentUid = ownership[index].get('agentUid');
+        return { uid: doc.id, enabled: doc.get('enabled') !== false, name: names.get(doc.id) || '',
+          agent: agentUid ? agentNames.get(agentUid) || 'Agent' : null };
+      }) };
     }
     const uid = self ? actor : data.uid;
     if (typeof uid !== 'string' || !/^[A-Za-z0-9]{20,128}$/.test(uid)) throw new RangeError('Invalid client ID');

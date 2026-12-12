@@ -75,7 +75,7 @@
 #clientRoundEntry .entry-group{margin-top:16px}
 #clientRoundEntry .entry-group>h3{margin:0 0 8px}
 #clientRoundEntry .cart-credit{display:block;color:#d9c299;font-size:.82rem}
-body.round-page .history-card,body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{display:none}
+body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{display:none}
 .entry-history-list{list-style:none;padding:0;margin:0}
 .entry-history-list li{padding:9px 0;border-top:1px solid #a17b4360}
 .entry-history-list strong,.entry-history-list small{display:block}
@@ -136,6 +136,18 @@ body.round-page .history-card,body.round-page #passwordChangeForm,body.round-pag
 .wallet-pin-meta b{font-variant-numeric:tabular-nums}
 #clientRoundEntry,#myRoundEntries{scroll-margin-top:54px}
 #clientRoundEntry .cart-group th:last-child,#clientRoundEntry .cart-group td:last-child{width:auto}
+.round-entry-box{border:1px solid #96654c;border-radius:10px;background:#35201a;margin:8px 0;overflow:hidden}
+.round-entry-box summary,.history-card>summary{cursor:pointer;min-height:44px;padding:8px 4px;font-weight:750;color:#ffe3aa}
+.round-entry-box summary{padding:10px 12px}
+.round-entry-box summary small{display:block;margin:4px 0 0;color:#e6c6a4;font-weight:500}
+.round-entry-box ol{margin:0;padding:0 10px 6px 33px}
+.round-entry-box ol li{padding:7px 0;border-top:1px solid #8e6048}
+.history-card>summary .history-unit{float:right;font-size:10px;font-weight:650;padding-top:4px}
+.history-pages{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}
+.history-pages #loadOlderClient,.history-pages button{width:auto;min-height:42px;margin:0;padding:7px 10px;font-size:12px}
+#clientHistoryPage{font-size:12px;text-align:center}
+.tx-row .tx-index{font-size:12px}
+#walletHistory{scroll-margin-top:54px}
 </style></head><body><header class="wallet-pin" id="walletPin" hidden>
 <a href="./index.html">Lucky Lottery</a>
 <div class="wallet-pin-meta">
@@ -154,7 +166,7 @@ body.round-page .history-card,body.round-page #passwordChangeForm,body.round-pag
 <p id="passwordChangeStatus" role="status"></p>
 </form></details><form class="card" id="clientRoundEntry" novalidate>
 <h2>Fun Coin Entry</h2>
-<nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="./client.html">Wallet</a></nav>
+<nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="#walletHistory" id="openWalletHistory">History</a><a href="./client.html">Wallet</a></nav>
 <p class="muted">रिज़ल्ट Admin सीधे सेट कर सकता है या स्लॉट की एंट्री के कुल और तय Auto लक्ष्य से निकल सकता है। एंट्री 5 मिनट पहले बंद होती है।</p>
 <input type="hidden" name="day"><time class="round-date" data-round-date></time>
 <div class="slot-controls">
@@ -177,8 +189,16 @@ body.round-page .history-card,body.round-page #passwordChangeForm,body.round-pag
 <label for="entryHistoryDay">तारीख</label>
 <input type="date" id="entryHistoryDay">
 <p id="entryHistoryStatus" role="status"></p>
-<ul class="entry-history-list" id="entryHistoryList"></ul>
-</section><div class="card history-card"><div class="history-heading"><h2>Transaction History</h2><span class="history-unit">VIRTUAL COINS</span></div><div id="history" class="muted">लोड हो रही है…</div><button type="button" id="loadOlderClient" class="hidden">पुरानी एंट्री देखें</button></div></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary><div class="fun-terms-body"><p>Wallet केवल मनोरंजन के Virtual Coins के लिए है।</p><p>मूल Coins और Commission Coins का कोई नकद मूल्य नहीं है। असली पैसे का भुगतान, नकद निकासी या वास्तविक पुरस्कार उपलब्ध नहीं हैं।</p><p>रोज़ का अनुमान मूल Coins और लागू दर पर आधारित है। वास्तविक Virtual Coins क्रेडिट दिन पूरा होने पर गिना जाता है।</p><p>अपना Client ID और Password सुरक्षित रखें।</p></div></details></footer></main><script>
+<div class="entry-history-list" id="entryHistoryList"></div>
+</section><details class="card history-card" id="walletHistory">
+<summary>Transaction History <span class="history-unit">VIRTUAL COINS</span></summary>
+<div id="history" class="muted" aria-live="polite"></div>
+<nav class="history-pages" aria-label="Transaction History pages">
+<button type="button" id="previousClientHistory" disabled>← पिछला</button>
+<span id="clientHistoryPage"></span>
+<button type="button" id="loadOlderClient" disabled>अगला →</button>
+</nav>
+</details></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary><div class="fun-terms-body"><p>Wallet केवल मनोरंजन के Virtual Coins के लिए है।</p><p>मूल Coins और Commission Coins का कोई नकद मूल्य नहीं है। असली पैसे का भुगतान, नकद निकासी या वास्तविक पुरस्कार उपलब्ध नहीं हैं।</p><p>रोज़ का अनुमान मूल Coins और लागू दर पर आधारित है। वास्तविक Virtual Coins क्रेडिट दिन पूरा होने पर गिना जाता है।</p><p>अपना Client ID और Password सुरक्षित रखें।</p></div></details></footer></main><script>
 setTimeout(() => {
   const button = document.getElementById('loginBtn');
   if (button.dataset.ready) return;
@@ -198,7 +218,7 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountClientRounds} from './round-ui.mjs?v=daily-auto-1';
+import {mountClientRounds} from './round-ui.mjs?v=round-history-1';
 const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
@@ -311,34 +331,62 @@ function makeHistoryRow(t) {
   item.append(icon,details,value);
   return item;
 }
-let historyCursor = null;
+const historyPageSize = 5;
+let historyPages = [];
+let historyPageIndex = 0;
+let historyRequestId = 0;
+let historyStale = true;
 let sessionGeneration = 0;
 
-async function loadClientHistory(user, generation, reset) {
-  const button = $('loadOlderClient');
-  button.disabled = true;
+function renderClientHistoryPage() {
+  const page = historyPages[historyPageIndex];
+  $('history').replaceChildren();
+  page.docs.forEach((entry, index) => {
+    const row = makeHistoryRow(entry.data());
+    const icon = row.querySelector('.tx-icon');
+    icon.textContent = String(historyPageIndex * historyPageSize + index + 1);
+    icon.classList.add('tx-index');
+    $('history').append(row);
+  });
+  if (!page.docs.length) $('history').textContent = 'अभी कोई Transaction नहीं';
+  $('clientHistoryPage').textContent = page.docs.length ? 'पेज ' + (historyPageIndex + 1) : '';
+  $('previousClientHistory').disabled = historyPageIndex === 0;
+  $('loadOlderClient').disabled = !page.more;
+}
+async function loadClientHistoryPage(index, reset = false) {
+  const user = auth.currentUser;
+  if (!user || index < 0) return;
+  if (!reset && historyPages[index]) {
+    historyPageIndex = index;
+    renderClientHistoryPage();
+    return;
+  }
+  const generation = sessionGeneration;
+  const request = ++historyRequestId;
+  $('previousClientHistory').disabled = $('loadOlderClient').disabled = true;
+  $('history').textContent = 'History लोड हो रही है…';
   try {
-    const clauses = [orderBy('createdAt', 'desc'), limit(25)];
-    if (!reset && historyCursor) clauses.push(startAfter(historyCursor));
-    const entries = await getDocs(query(collection(db, 'walletClients', user.uid, 'transactions'), ...clauses));
-    if (generation !== sessionGeneration) return;
-    if (reset) $('history').replaceChildren();
-    if (reset && entries.empty) $('history').textContent = 'अभी कोई Transaction नहीं';
-    for (const entry of entries.docs) {
-      const t = entry.data();
-      $('history').append(makeHistoryRow(t));
-    }
-    historyCursor = entries.docs.at(-1) ?? historyCursor;
-    button.classList.toggle('hidden', entries.size < 25);
-  } finally {
-    if (generation === sessionGeneration) button.disabled = false;
+    const clauses = [orderBy('createdAt', 'desc'), limit(historyPageSize + 1)];
+    if (index > 0) clauses.push(startAfter(historyPages[index - 1].docs.at(-1)));
+    const snapshot = await getDocs(query(collection(db, 'walletClients', user.uid, 'transactions'), ...clauses));
+    if (generation !== sessionGeneration || request !== historyRequestId) return;
+    if (reset) historyPages = [];
+    historyPages[index] = {docs:snapshot.docs.slice(0, historyPageSize), more:snapshot.size > historyPageSize};
+    historyPageIndex = index;
+    historyStale = false;
+    renderClientHistoryPage();
+  } catch (error) {
+    if (generation !== sessionGeneration || request !== historyRequestId) return;
+    $('history').textContent = 'History लोड नहीं हुई। फिर खोलकर कोशिश करें।';
+    historyStale = true;
   }
 }
-
-$('loadOlderClient').onclick = () => {
-  const user = auth.currentUser;
-  if (user && historyCursor) loadClientHistory(user, sessionGeneration, false).catch(error => say(error.message, true));
+$('openWalletHistory').onclick = () => { $('walletHistory').open = true; };
+$('walletHistory').ontoggle = () => {
+  if ($('walletHistory').open && historyStale) void loadClientHistoryPage(0, true);
 };
+$('loadOlderClient').onclick = () => void loadClientHistoryPage(historyPageIndex + 1);
+$('previousClientHistory').onclick = () => void loadClientHistoryPage(historyPageIndex - 1);
 
 async function loadDailyEstimate(wallet, generation) {
   const config = await getDoc(doc(db, 'settings', 'walletCommissionRates'));
@@ -355,10 +403,14 @@ const recordRoundLogin = mountClientRounds(app);
 onAuthStateChanged(auth, async user => {
   const generation = ++sessionGeneration;
   if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-  historyCursor = null;
+  historyPages = [];
+  historyPageIndex = 0;
+  historyStale = true;
+  $('walletHistory').open = false;
   $('daily').textContent = '—';
   $('history').textContent = 'लोड हो रही है…';
-  $('loadOlderClient').classList.add('hidden');
+  $('clientHistoryPage').textContent = '';
+  $('previousClientHistory').disabled = $('loadOlderClient').disabled = true;
   $('login').classList.toggle('hidden', !!user);
   $('panel').classList.add('hidden');
   $('walletPin').hidden = true;
@@ -400,7 +452,8 @@ onAuthStateChanged(auth, async user => {
       $('pinMool').textContent = fmt(current.principalCoins);
       $('commission').textContent = fmt(current.commissionCoins);
       $('total').textContent = fmt(current.principalCoins + current.commissionCoins);
-      await loadClientHistory(user, generation, true);
+      historyStale = true;
+      if ($('walletHistory').open && historyPageIndex === 0) void loadClientHistoryPage(0, true);
     }, async error => {
       if (generation !== sessionGeneration || error.code !== 'permission-denied') return;
       $('panel').classList.add('hidden');
@@ -408,9 +461,7 @@ onAuthStateChanged(auth, async user => {
       say('Wallet की अनुमति नहीं है। Admin से संपर्क करें।', true);
     });
     loadDailyEstimate(wallet, generation).catch(() => {});
-    loadClientHistory(user, generation, true).catch(error => {
-      if (generation === sessionGeneration) $('history').textContent = error.message;
-    });
+
   } catch (error) {
     if (generation !== sessionGeneration) return;
     await signOut(auth);

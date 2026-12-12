@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=daily-auto-1';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=round-history-1';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -60,6 +60,7 @@ export function mountClientRounds(app) {
     const selectedDay = historyDay.value;
     const request = ++historyRequest;
     historyStatus.textContent = 'एंट्री लोड हो रही हैं…';
+    const expanded = new Set([...historyList.querySelectorAll('details[open]')].map(round => round.dataset.round));
     historyList.replaceChildren();
     try {
       const { data } = await myEntries({ day: selectedDay });
@@ -70,19 +71,41 @@ export function mountClientRounds(app) {
       }
       historyStatus.textContent = data.entries.length ? 'कन्फर्म एंट्री में बदलाव नहीं हो सकता।' : 'इस तारीख की कोई एंट्री नहीं है।';
       const statusNames = { pending: 'कन्फर्म · रिज़ल्ट बाकी', won: 'जीत', lost: 'मैच नहीं हुआ', refunded: 'Coins वापस' };
-      historyList.replaceChildren(...data.entries.map(entry => {
-        const row = document.createElement('li');
-        const heading = document.createElement('strong');
-        const detail = document.createElement('small');
-        const slotTime = entry.roundId.split('_')[1].replace('-', ':');
-        heading.textContent = slotTime + ' · ' + names[entry.category] +
-          (entry.pick ? ' · ' + (positions[entry.position] || '') + ' ' + entry.pick : '');
-        detail.textContent = format(entry.quantity) + ' एंट्री · ' + format(entry.cost) + ' Mool Coins · ' +
-          (statusNames[entry.status] || entry.status) +
-          (entry.creditedCoins > 0 ? ' · +' + format(entry.creditedCoins) + ' Coins' : '');
-        row.append(heading, detail);
-        return row;
-      }));
+      const rounds = new Map();
+      for (const entry of data.entries) {
+        if (!rounds.has(entry.roundId)) rounds.set(entry.roundId, []);
+        rounds.get(entry.roundId).push(entry);
+      }
+      for (const [id, entries] of [...rounds].sort(([a], [b]) => a.localeCompare(b))) {
+        const round = document.createElement('details');
+        round.className = 'round-entry-box';
+        round.dataset.round = id;
+        round.open = expanded.has(id);
+        const heading = document.createElement('summary');
+        const totals = document.createElement('small');
+        const slotTime = id.split('_')[1].replace('-', ':');
+        const units = entries.reduce((total, entry) => total + entry.quantity, 0);
+        const coins = entries.reduce((total, entry) => total + entry.cost, 0);
+        const pending = entries.some(entry => entry.status === 'pending');
+        heading.append(slotTime + ' का राउंड');
+        totals.textContent = format(units) + ' एंट्री · ' + format(coins) + ' Mool Coins · ' +
+          (pending ? 'रिज़ल्ट बाकी' : 'हिसाब पूरा');
+        heading.append(totals);
+        const rows = document.createElement('ol');
+        for (const entry of entries) {
+          const row = document.createElement('li');
+          const name = document.createElement('strong');
+          const detail = document.createElement('small');
+          name.textContent = names[entry.category] + (entry.pick ? ' · ' + (positions[entry.position] || '') + ' ' + entry.pick : '');
+          detail.textContent = format(entry.quantity) + ' एंट्री · ' + format(entry.cost) + ' Mool Coins · ' +
+            (statusNames[entry.status] || entry.status) +
+            (entry.creditedCoins > 0 ? ' · +' + format(entry.creditedCoins) + ' Coins' : '');
+          row.append(name, detail);
+          rows.append(row);
+        }
+        round.append(heading, rows);
+        historyList.append(round);
+      }
     } catch (error) {
       if (request === historyRequest) historyStatus.textContent = error.message;
     }

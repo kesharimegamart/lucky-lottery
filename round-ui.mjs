@@ -1,5 +1,6 @@
+import { ledgerEntryOutcome } from './round-history.mjs?v=ledger-detail-1';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=win-columns-1';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=ledger-detail-1';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -70,7 +71,6 @@ export function mountClientRounds(app) {
         document.getElementById('pinExposure').textContent = format(pending);
       }
       historyStatus.textContent = data.entries.length ? 'कन्फर्म एंट्री में बदलाव नहीं हो सकता।' : 'इस तारीख की कोई एंट्री नहीं है।';
-      const statusNames = { pending: 'कन्फर्म · रिज़ल्ट बाकी', won: 'जीत', lost: 'मैच नहीं हुआ', refunded: 'Coins वापस' };
       const rounds = new Map();
       for (const entry of data.entries) {
         if (!rounds.has(entry.roundId)) rounds.set(entry.roundId, []);
@@ -110,8 +110,7 @@ export function mountClientRounds(app) {
           name.textContent = names[entry.category] + (entry.pick ? ' · ' + (position ? position + ' ' : '') + entry.pick : '');
           if (entry.status !== 'pending') {
             const detail = document.createElement('small');
-            detail.textContent = (statusNames[entry.status] || entry.status) +
-              (entry.creditedCoins > 0 ? ' · +' + format(entry.creditedCoins) + ' Coins' : '');
+            detail.textContent = ledgerEntryOutcome(entry);
             name.append(detail);
           }
           row.insertCell().textContent = format(entry.quantity);
@@ -514,7 +513,8 @@ export function mountAdminRounds(app, lookupClientName = async () => '') {
       row.insertCell().textContent = format(entry.quantity ?? 1);
       row.insertCell().textContent = format(entry.cost);
       row.insertCell().textContent = format((entry.quantity ?? 1) * categories[entry.category].credit);
-      row.insertCell().textContent = entry.creditedCoins == null ? '—' : format(entry.creditedCoins);
+      const outcome = row.insertCell();
+      outcome.textContent = ledgerEntryOutcome(entry);
       return row;
     }));
     clientEmpty.hidden = matching.length > 0;

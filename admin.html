@@ -138,7 +138,7 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 <summary>Client Entry History <span data-client-line-count></span></summary>
 <div class="round-report-body">
 <label>नाम या Client ID खोजें <input type="search" name="clientEntryFilter" placeholder="नाम या ID"></label>
-<div class="round-client-table"><table><thead><tr><th>Client</th><th>एंट्री</th><th>Qty</th><th>लगे Coins</th><th>मैच पर</th><th>जुड़े Coins</th></tr></thead><tbody data-client-entry-rows></tbody></table></div>
+<div class="round-client-table"><table><thead><tr><th>Client</th><th>एंट्री</th><th>Qty</th><th>लगे Coins</th><th>मैच पर</th><th>रिज़ल्ट</th></tr></thead><tbody data-client-entry-rows></tbody></table></div>
 <p data-client-entry-empty hidden>कोई एंट्री नहीं मिली।</p>
 </div></details>
 <section class="round-calculator" aria-labelledby="roundCalculatorTitle">
@@ -185,7 +185,7 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountAdminRounds} from './round-ui.mjs?v=win-columns-1';
+import {mountAdminRounds} from './round-ui.mjs?v=ledger-detail-1';
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const loadRoundActivity = mountAdminRounds(app, async uid => {
   const snapshot = await getDoc(doc(db, 'walletClients', uid));

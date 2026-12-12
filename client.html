@@ -176,6 +176,13 @@ body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{di
 .wallet-pin-meta #pinClient:empty,.wallet-pin-meta #pinSetName[hidden]{display:none}
 .wallet-pin-meta #pinSetName{margin:0;padding:3px 6px;min-height:26px;border:1px solid #ac7c58;background:transparent;color:#ffe5a5;border-radius:5px;font-size:11px;white-space:nowrap}
 #clientNameSetup{scroll-margin-top:58px}
+.ledger-details{margin:5px 0;border:1px solid #77513c;border-radius:8px;overflow:hidden}
+.ledger-details summary{cursor:pointer;padding:0 7px;display:block;list-style:none}
+.ledger-details summary::-webkit-details-marker{display:none}
+.ledger-details .tx-row{border:0}
+.ledger-content{background:#43251e;padding:8px;color:#ffe2bb;font-size:12px}
+.ledger-content p{margin:5px 0;padding:4px 0;border-top:1px solid #76513d}
+.ledger-content small{display:block;margin-top:3px}
 </style></head><body><header class="wallet-pin" id="walletPin" hidden>
 <a href="./index.html">Lucky Lottery</a>
 <div class="wallet-pin-meta">
@@ -251,7 +258,9 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountClientRounds} from './round-ui.mjs?v=win-columns-1';
+import {roundLedgerDetails} from './round-history.mjs?v=ledger-detail-1';
+import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
+import {mountClientRounds} from './round-ui.mjs?v=ledger-detail-1';
 const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
@@ -380,6 +389,10 @@ const historyTypes = Object.freeze({
   commission_add: {title:'Commission Coins Added',direction:'credit'},
   commission_deduct: {title:'Commission Coins Deducted',direction:'debit'}
 });
+const walletRoundEntries = httpsCallable(getFunctions(app, 'asia-south1'), 'getMyFunRoundEntries');
+function loadClientLedgerRound(roundId) {
+  return walletRoundEntries({day:roundId.split('_')[0]}).then(({data}) => data.entries.filter(entry => entry.roundId === roundId));
+}
 function makeHistoryRow(t) {
   const type = typeof t.type === 'string' ? t.type : '';
   const known = Object.prototype.hasOwnProperty.call(historyTypes,type);
@@ -418,7 +431,7 @@ function renderClientHistoryPage() {
     const icon = row.querySelector('.tx-icon');
     icon.textContent = String(historyPageIndex * historyPageSize + index + 1);
     icon.classList.add('tx-index');
-    $('history').append(row);
+    $('history').append(roundLedgerDetails({...entry.data(),id:entry.id}, row, loadClientLedgerRound));
   });
   if (!page.docs.length) $('history').textContent = 'अभी कोई Transaction नहीं';
   $('clientHistoryPage').textContent = page.docs.length ? 'पेज ' + (historyPageIndex + 1) : '';

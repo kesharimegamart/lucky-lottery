@@ -71,7 +71,7 @@ export async function manageAgentWallet(db, auth, actor, admin, data) {
         tx.create(login, { email, uid });
         if (client) {
           tx.create(owners.doc(uid), { agentUid: actor, code, name });
-          tx.create(wallets.doc(uid), { name, principalCoins: 0, commissionCoins: 0, active: true, lastTransactionId: '' });
+          tx.create(wallets.doc(uid), { principalCoins: 0, commissionCoins: 0, active: true, lastTransactionId: '' });
         } else tx.create(agents.doc(uid), { code, name, principalCoins: 0, active: true });
       });
     } catch (error) {

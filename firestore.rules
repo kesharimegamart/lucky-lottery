@@ -1,0 +1,290 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.uid == 'G88cofmUeuMxAU8zXVOeoKyjx8n1';
+    }
+
+    function isActiveAgent() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/agents/$(request.auth.uid))
+        && get(/databases/$(database)/documents/agents/$(request.auth.uid)).data.role == 'agent'
+        && get(/databases/$(database)/documents/agents/$(request.auth.uid)).data.active == true;
+    }
+
+    function canAccessEntries() {
+      return isAdmin() || isActiveAgent();
+    }
+
+    function validRound(r) {
+      return r is string
+        && r.matches('^(1[0-9]|20):[03]0$|^21:00$');
+    }
+
+    function validEntryTime(d, r) {
+      let dayStart = timestamp.date(
+        int(d.split('-')[0]),
+        int(d.split('-')[1]),
+        int(d.split('-')[2])
+      );
+      let istStart = dayStart - duration.value(330, 'm');
+      let roundTime = istStart
+        + duration.value(int(r.split(':')[0]), 'h')
+        + duration.value(int(r.split(':')[1]), 'm');
+
+      return d is string
+        && r is string
+        && d.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && validRound(r)
+        && request.time >= istStart
+        && request.time < istStart + duration.value(1, 'd')
+        && request.time < roundTime - duration.value(5, 'm');
+    }
+
+    match /results/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /agentIds/{agentId} {
+      allow get, create: if isAdmin();
+      allow list, update, delete: if false;
+    }
+
+    match /agents/{agentUid} {
+      allow get: if isAdmin()
+        || (signedIn() && request.auth.uid == agentUid);
+
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.role == 'agent'
+        && request.resource.data.active == true;
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['active'])
+        && request.resource.data.active is bool;
+
+      allow delete: if false;
+    }
+
+    match /entries/{entryId} {
+      allow get: if canAccessEntries()
+        && (isAdmin() || resource.data.agentUid == request.auth.uid);
+
+      allow list: if isAdmin()
+        || (isActiveAgent() && resource.data.agentUid == request.auth.uid);
+
+      allow create: if canAccessEntries()
+        && request.resource.data.keys().hasAll([
+          'id', 'date', 'round', 'category',
+          'number', 'coins', 'customer',
+          'agentUid', 'agentName', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'date', 'round', 'category',
+          'number', 'coins', 'customer',
+          'agentUid', 'agentName', 'createdAt', 'receiptId'
+        ])
+        && request.resource.data.id == entryId
+        && request.resource.data.agentUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.coins is int
+        && request.resource.data.coins >= 1
+        && request.resource.data.coins <= 1000000
+        && request.resource.data.category in ['last', 'two', 'three']
+        && request.resource.data.number is string
+        && request.resource.data.number.matches('^[0-9]{1,3}$')
+        && (
+          (request.resource.data.category == 'last'
+            && request.resource.data.number.size() == 1)
+          || (request.resource.data.category == 'two'
+            && request.resource.data.number.size() == 2)
+          || (request.resource.data.category == 'three'
+            && request.resource.data.number.size() == 3)
+        )
+        && request.resource.data.customer is string
+        && request.resource.data.customer.size() <= 60
+        && request.resource.data.agentName is string
+        && request.resource.data.date is string
+        && request.resource.data.round is string
+        && (
+          !request.resource.data.keys().hasAny(['receiptId'])
+          || request.resource.data.receiptId is string
+        )
+        && validEntryTime(
+          request.resource.data.date,
+          request.resource.data.round
+        );
+
+      allow update, delete: if false;
+    }
+
+    function walletAgentIsActive(agentUid) {
+      return get(/databases/$(database)/documents/walletAgents/$(agentUid)).data.active == true;
+    }
+
+    function canReadOwnWallet(uid) {
+      let owner = /databases/$(database)/documents/walletAgentOwners/$(uid);
+      return signedIn() && request.auth.uid == uid
+        && (!exists(owner) || walletAgentIsActive(get(owner).data.agentUid));
+    }
+
+    function walletPath(uid) {
+      return /databases/$(database)/documents/walletClients/$(uid);
+    }
+
+    function transactionPath(uid, txId) {
+      return /databases/$(database)/documents/walletClients/$(uid)/transactions/$(txId);
+    }
+
+    function validWallet(w) {
+      return w.keys().hasAll([
+          'principalCoins', 'commissionCoins', 'active', 'lastTransactionId'
+        ])
+        && w.keys().hasOnly([
+          'principalCoins', 'commissionCoins', 'active', 'lastTransactionId'
+        ])
+        && w.principalCoins is int
+        && w.principalCoins >= 0
+        && w.commissionCoins is int
+        && w.commissionCoins >= 0
+        && w.active is bool
+        && w.lastTransactionId is string;
+    }
+
+    function validTx(t) {
+      return t.keys().hasAll(['type', 'amount', 'createdAt'])
+        && t.keys().hasOnly(['type', 'amount', 'createdAt'])
+        && t.type in [
+          'principal_add',
+          'principal_deduct',
+          'commission_add',
+          'commission_deduct',
+          'daily_commission'
+        ]
+        && t.amount is int
+        && t.amount > 0
+        && t.createdAt == request.time;
+    }
+
+    function matchesBalances(before, after, t) {
+      return (
+        t.type == 'principal_add'
+        && after.principalCoins == before.principalCoins + t.amount
+        && after.commissionCoins == before.commissionCoins
+      ) || (
+        t.type == 'principal_deduct'
+        && after.principalCoins == before.principalCoins - t.amount
+        && after.commissionCoins == before.commissionCoins
+      ) || (
+        t.type in ['commission_add', 'daily_commission']
+        && after.principalCoins == before.principalCoins
+        && after.commissionCoins == before.commissionCoins + t.amount
+      ) || (
+        t.type == 'commission_deduct'
+        && after.principalCoins == before.principalCoins
+        && after.commissionCoins == before.commissionCoins - t.amount
+      );
+    }
+
+    function validBalanceUpdate(uid) {
+      let txId = request.resource.data.lastTransactionId;
+      let path = transactionPath(uid, txId);
+
+      return txId != ''
+        && txId != resource.data.lastTransactionId
+        && !exists(path)
+        && existsAfter(path)
+        && validTx(getAfter(path).data)
+        && matchesBalances(
+          resource.data,
+          request.resource.data,
+          getAfter(path).data
+        )
+        && request.resource.data.active == resource.data.active;
+    }
+
+    function validTransactionCreate(uid, txId) {
+      let before = get(walletPath(uid)).data;
+      let after = getAfter(walletPath(uid)).data;
+
+      return exists(walletPath(uid))
+        && validTx(request.resource.data)
+        && after.lastTransactionId == txId
+        && before.lastTransactionId != txId
+        && after.active == before.active
+        && matchesBalances(before, after, request.resource.data);
+    }
+
+    match /walletLoginIds/{clientId} {
+      allow get: if true;
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && clientId.matches('^[A-Z0-9_-]{3,32}$')
+        && request.resource.data.keys().hasAll(['email', 'uid'])
+        && request.resource.data.keys().hasOnly(['email', 'uid'])
+        && request.resource.data.email is string
+        && request.resource.data.email.matches(
+          '^[a-f0-9]{32}@clients[.]lucky-lottery[.]invalid$'
+        )
+        && request.resource.data.uid is string
+        && request.resource.data.uid.matches('^[A-Za-z0-9]{20,128}$')
+        && !exists(walletPath(request.resource.data.uid))
+        && existsAfter(walletPath(request.resource.data.uid));
+
+      allow update, delete: if false;
+    }
+
+    match /walletClients/{clientUid} {
+      allow get: if isAdmin()
+        || canReadOwnWallet(clientUid);
+
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && validWallet(request.resource.data)
+        && request.resource.data.principalCoins == 0
+        && request.resource.data.commissionCoins == 0
+        && request.resource.data.active == true
+        && request.resource.data.lastTransactionId == '';
+
+      allow update: if isAdmin()
+        && validWallet(request.resource.data)
+        && (
+          validBalanceUpdate(clientUid)
+          || (
+            request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(['active'])
+            && request.resource.data.active != resource.data.active
+          )
+        );
+
+      allow delete: if false;
+
+      match /transactions/{transactionId} {
+        allow get, list: if isAdmin()
+          || canReadOwnWallet(clientUid);
+
+        allow create: if isAdmin()
+          && validTransactionCreate(clientUid, transactionId);
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

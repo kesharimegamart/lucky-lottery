@@ -190,7 +190,7 @@ body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{di
 <button type="button" id="pinSetName" hidden>नाम सेट करें</button></div>
 <span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Mool: <b id="pinMool">—</b> · Exp: <b id="pinExposure">—</b></span>
 </div>
-</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">CLIENT FUN COIN WALLET • केवल मनोरंजन के Virtual Coins</p><section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
+</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">CLIENT FUN COIN WALLET • केवल मनोरंजन के Virtual Coins</p><section id="login" class="card hidden"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
 <form id="passwordChangeForm">
 <label for="oldClientPassword">मौजूदा पासवर्ड</label>
 <input id="oldClientPassword" type="password" autocomplete="current-password" required>
@@ -242,8 +242,8 @@ body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{di
 setTimeout(() => {
   const button = document.getElementById('loginBtn');
   if (button.dataset.ready) return;
-  document.getElementById('loginStatus').textContent =
-    'Firebase Login सेवा लोड नहीं हुई। इंटरनेट जाँचकर पेज रिफ्रेश करें।';
+  document.getElementById('status').textContent =
+    'Firebase सेवा लोड नहीं हुई। इंटरनेट जाँचकर पेज रिफ्रेश करें।';
 }, 12000);
 </script><script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';

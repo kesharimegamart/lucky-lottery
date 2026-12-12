@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=round-calc-1';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=daily-auto-1';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -358,6 +358,8 @@ export function mountAdminRounds(app) {
   const configure = httpsCallable(functions, 'configureFunRound');
   const activity = httpsCallable(functions, 'getFunRoundActivity');
   const saveSchedule = httpsCallable(functions, 'saveFunRoundSchedule');
+  const dailyAuto = httpsCallable(functions, 'dailyFunRoundTarget');
+  const autoStatus = form.querySelector('[data-auto-status]');
   const { message, number, filter, numberCategory } = form.elements;
   const categoryTable = form.querySelector('[data-category-totals]');
   const exactTable = form.querySelector('[data-number-totals]');
@@ -369,6 +371,8 @@ export function mountAdminRounds(app) {
   const title = value => value[0].toUpperCase() + value.slice(1);
   let entries = [];
   let activityRequest = 0;
+  let autoDay = '';
+  let autoRequest = 0;
   let loadedRound = '';
   let loadedLocked = false;
   let loadedAt = 0;
@@ -414,8 +418,8 @@ export function mountAdminRounds(app) {
     if (id !== loadedRound || id !== roundId(form)) return;
     try {
       const summary = summarizeRoundEntries(entries);
-      const outcome = target === undefined ? estimateRoundOutcome(summary, manualNumber) : closestRoundOutcome(summary, target);
-      if (!outcome) { estimate.textContent = 'इस स्लॉट में अभी कोई एंट्री नहीं है।'; return; }
+      const outcome = target === undefined ? estimateRoundOutcome(summary, manualNumber) : closestRoundOutcome(summary, target, { sameSide: true });
+      if (!outcome) { estimate.textContent = summary.coins ? 'चुनी हुई तरफ़ कोई संभव रिज़ल्ट नहीं है। Manual से हिसाब देखें।' : 'इस स्लॉट में अभी कोई एंट्री नहीं है।'; return; }
       if (targetButton) targetButton.setAttribute('aria-pressed', 'true');
       number.value = outcome.number;
       displayOutcome(outcome, target);
@@ -472,8 +476,30 @@ export function mountAdminRounds(app) {
     ]));
     form.querySelector('[data-no-number-totals]').hidden = matches.length > 0;
   }
+  async function loadDailyAuto(action = 'get') {
+    const day = form.elements.day.value;
+    if (!day || (action === 'get' && autoDay === day)) return;
+    const request = ++autoRequest;
+    autoDay = day;
+    autoStatus.textContent = 'Auto स्थिति लोड हो रही है…';
+    try {
+      const { data } = await dailyAuto({ day, action, target: Number(form.elements.dailyTarget.value) });
+      if (request !== autoRequest || day !== form.elements.day.value) return;
+      if (data.target === null) autoStatus.textContent = 'इस तारीख के लिए Auto लक्ष्य बंद है।';
+      else {
+        form.elements.dailyTarget.value = String(data.target);
+        autoStatus.textContent = 'लागू: ' + (data.target < 0 ? 'Client +' + -data.target : 'Company ' + data.target) + '%';
+      }
+    } catch (error) {
+      if (request !== autoRequest) return;
+      autoDay = '';
+      autoStatus.textContent = error.message;
+    }
+  }
+
   async function loadActivity() {
     const id = roundId(form);
+    void loadDailyAuto();
     const request = ++activityRequest;
     clearPreview();
     loadedRound = '';
@@ -514,6 +540,10 @@ export function mountAdminRounds(app) {
     }
     for (const button of form.querySelectorAll('button')) button.disabled = true;
     try {
+      if (action === 'auto-day' || action === 'auto-off') {
+        await loadDailyAuto(action === 'auto-day' ? 'save' : 'off');
+        return;
+      }
       if (action === 'schedule') {
         const lines = form.elements.schedule.value.trim().split(/\r?\n/);
         const slots = lines.map(line => {

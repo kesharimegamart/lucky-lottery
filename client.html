@@ -155,7 +155,7 @@ body.round-page .history-card,body.round-page #passwordChangeForm,body.round-pag
 </form></details><form class="card" id="clientRoundEntry" novalidate>
 <h2>Fun Coin Entry</h2>
 <nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="./client.html">Wallet</a></nav>
-<p class="muted">रिज़ल्ट नंबर Admin सेट करता है। एंट्री 5 मिनट पहले बंद होती है।</p>
+<p class="muted">रिज़ल्ट Admin सीधे सेट कर सकता है या स्लॉट की एंट्री के कुल और तय Auto लक्ष्य से निकल सकता है। एंट्री 5 मिनट पहले बंद होती है।</p>
 <input type="hidden" name="day"><time class="round-date" data-round-date></time>
 <div class="slot-controls">
 <label>आज का राउंड <select name="slot"></select></label>
@@ -198,7 +198,7 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountClientRounds} from './round-ui.mjs?v=round-calc-1';
+import {mountClientRounds} from './round-ui.mjs?v=daily-auto-1';
 const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}

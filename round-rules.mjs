@@ -110,7 +110,7 @@ export function estimateRoundOutcome(summary, number) {
   };
 }
 
-export function closestRoundOutcome(summary, companyTarget) {
+export function closestRoundOutcome(summary, companyTarget, { sameSide = false, chooseTie = () => false } = {}) {
   if (!summary.coins || !Number.isInteger(companyTarget)) return null;
   let closest;
   let distance = Infinity;
@@ -118,12 +118,13 @@ export function closestRoundOutcome(summary, companyTarget) {
   const desiredCredit = summary.coins * (100 - companyTarget) / 100;
   for (let value = 0; value < 1000; value++) {
     const estimate = estimateRoundOutcome(summary, String(value).padStart(3, '0'));
+    if (sameSide && Math.sign(estimate.difference) !== Math.sign(companyTarget)) continue;
     const gap = Math.abs(estimate.credited - desiredCredit);
     if (gap < distance) {
       closest = estimate;
       distance = gap;
       equivalent = 1;
-    } else if (gap === distance) equivalent++;
+    } else if (gap === distance && chooseTie(++equivalent)) closest = estimate;
   }
-  return { ...closest, equivalent };
+  return closest ? { ...closest, equivalent } : null;
 }

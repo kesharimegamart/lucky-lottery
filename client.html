@@ -204,7 +204,11 @@
 <label>नाम <input name="displayName" autocomplete="name" maxlength="40" required></label>
 <button type="submit">सेव करें</button>
 <p id="clientNameStatus" role="status"></p>
-</form></details><form class="card" id="clientRoundEntry" novalidate>
+</form></details>
+<details class="card" id="cricketView" hidden style="scroll-margin-top:70px">
+<summary style="cursor:pointer;font-weight:800;color:#ffe199;padding:6px 0">🏏 Cricket · 6 स्लॉट</summary>
+<div id="cricketHost"></div></details>
+<form class="card" id="clientRoundEntry" novalidate>
 <h2>Fun Coin Entry</h2>
 <nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="#walletHistory" id="openWalletHistory">History</a><a href="./client.html">Wallet</a></nav>
 <input type="hidden" name="day"><time class="round-date" data-round-date></time>
@@ -399,6 +403,7 @@ function makeHistoryRow(t) {
   const roundTitles = {round_entry: 'Round Entry', round_win: 'Round Win', round_refund: 'Round Refund', 'Agent deposit': 'Agent Deposit', 'Agent withdrawal': 'Agent Withdrawal'};
   const meta = known ? {...historyTypes[type]} : {title:type.replace(/_/g,' ') || 'Transaction',direction:'neutral'};
   if (Object.hasOwn(roundTitles, t.reason)) meta.title = roundTitles[t.reason];
+  if(t.cricket) meta.title='Cricket · '+meta.title+' · '+t.cricket;
   const item = document.createElement('div');
   item.className = 'tx-row tx-' + meta.direction;
   function part(tag,cls,value){const el=document.createElement(tag);el.className=cls;if(value!==undefined)el.textContent=value;return el}
@@ -489,6 +494,21 @@ async function loadDailyEstimate(wallet, generation) {
   $('daily').textContent = (wallet.principalCoins * rate / 10000 / days).toLocaleString('en-IN', {maximumFractionDigits: 2});
 }
 
+let cricketPanel;
+onSnapshot(doc(db,'settings','cricketNotice'),snap=>{
+  $('cricketView').hidden=!snap.exists();
+  cricketPanel?.('refresh');
+},()=>{});
+async function showCricket(visible) {
+  if (!visible) { cricketPanel?.(false); return; }
+  try {
+    const {mountCricket}=await import('./cricket-ui.mjs?v=1');
+    if (!($('cricketView').open && !$('panel').classList.contains('hidden'))) return;
+    cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),false);
+    cricketPanel(true);
+  } catch { $('cricketHost').textContent='Cricket लोड नहीं हुआ। पेज दोबारा खोलें।'; }
+}
+$('cricketView').ontoggle=()=>showCricket($('cricketView').open);
 const recordRoundLogin = mountClientRounds(app);
 const agentAccess = httpsCallable(getFunctions(app, 'asia-south1'), 'agentClientAccess');
 let accessTimer;
@@ -498,6 +518,8 @@ async function requireAgentAccess() {
   return data.linked;
 }
 onAuthStateChanged(auth, async user => {
+  showCricket(false);
+  $('cricketView').open=false;
   const generation = ++sessionGeneration;
   clearInterval(accessTimer);
   if (unsubscribe) { unsubscribe(); unsubscribe = null; }
@@ -536,6 +558,10 @@ onAuthStateChanged(auth, async user => {
     $('total').textContent = fmt(wallet.principalCoins + wallet.commissionCoins);
     $('panel').classList.remove('hidden');
     say('Wallet लोड हो गया');
+    if (location.hash==='#cricketView') {
+      $('cricketView').open=true;
+      $('cricketView').scrollIntoView({block:'start'});
+    }
     if (agentLinked) accessTimer = setInterval(async () => {
       try { await requireAgentAccess(); }
       catch (error) {

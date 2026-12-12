@@ -235,3 +235,12 @@ export const closeInactiveWallets = onSchedule({
     }));
   }
 });
+
+import { cricketAction, settleJob } from './cricket.mjs';
+export const manualCricket = onCall({...options, timeoutSeconds:300}, request => {
+  const uid = requireUser(request);
+  return execute(() => cricketAction(db, uid, uid === adminUid, request.data || {}));
+});
+export const settleCricket = onDocumentCreated({
+  region:options.region, document:'cricketJobs/{jobId}', retry:true, timeoutSeconds:540,
+}, event => settleJob(db,event.data.ref));

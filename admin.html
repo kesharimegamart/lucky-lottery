@@ -83,6 +83,14 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 #adminRoundActivity .daily-auto{margin:8px 0 14px;padding:8px;border:1px solid #c9d9eb;border-radius:8px;background:#edf4fc}
 #adminRoundActivity .daily-auto h5{margin:0;font-size:14px}
 #adminRoundActivity .daily-auto p{margin:6px 0;font-size:12px}
+#adminRoundActivity .round-report-box{border:1px solid #d1dce7;border-radius:9px;overflow:hidden;margin:9px 0;background:#fff}
+#adminRoundActivity .round-report-box>summary{min-height:44px;padding:10px 12px;background:#eef4fa;color:#183d60;font-weight:750;cursor:pointer}
+#adminRoundActivity .round-report-box>summary span{float:right;font-size:12px;color:#526d84}
+#adminRoundActivity .round-report-body{padding:6px 9px 10px}
+#adminRoundActivity .round-client-table{overflow:auto}
+#adminRoundActivity .round-client-table td:nth-child(2),#adminRoundActivity .round-client-table th:nth-child(2){text-align:left}
+#adminRoundActivity .round-client-table td small{display:block;color:#50647a;font-size:11px}
+#adminRoundActivity .round-client-table td:nth-child(-n+2){overflow-wrap:anywhere}
 </style></head><body>
 <header class="admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header><main class="wrap">
 <div id="loginPanel" class="panel"><h2 style="color:#ffe34d;margin-top:0">Admin Login</h2><label>Admin Email</label><input id="email" type="email" autocomplete="username" placeholder="अपना Firebase login email डालें"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="पासवर्ड"><div class="actions"><button class="primary" id="loginBtn">Login</button><a href="./" class="admin-public-link">Public Website</a></div><div class="msg" id="loginMsg"></div></div>
@@ -119,7 +127,7 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 <button type="submit" value="schedule">Save &amp; Lock Schedule</button></details>
 <output name="message" aria-live="polite"></output>
 <p data-round-totals>स्लॉट का हिसाब लोड हो रहा है…</p>
-<div class="round-leaders" aria-label="सबसे ज़्यादा लगे Coins">
+<details class="round-report-box"><summary>कैटेगरी और नंबर का कुल हिसाब</summary><div class="round-report-body"><div class="round-leaders" aria-label="सबसे ज़्यादा लगे Coins">
 <section><h4>सबसे ज़्यादा लगी कैटेगरी</h4><p data-top-category>—</p></section>
 <section><h4>सबसे ज़्यादा लगा नंबर</h4><p data-top-number>—</p></section>
 </div>
@@ -132,6 +140,14 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 </div>
 <div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>जगह</th><th>नंबर</th><th>कुल एंट्री</th><th>लगे Coins</th><th>जुड़े Coins</th></tr></thead><tbody data-number-totals></tbody></table></div>
 <p data-no-number-totals hidden>इस चुनाव के लिए कोई नंबर एंट्री नहीं मिली।</p>
+</div></details>
+<details class="round-report-box" data-client-entry-box>
+<summary>Client Entry History <span data-client-line-count></span></summary>
+<div class="round-report-body">
+<label>नाम या Client ID खोजें <input type="search" name="clientEntryFilter" placeholder="नाम या ID"></label>
+<div class="round-client-table"><table><thead><tr><th>Client</th><th>एंट्री</th><th>Qty</th><th>Coins</th></tr></thead><tbody data-client-entry-rows></tbody></table></div>
+<p data-client-entry-empty hidden>कोई एंट्री नहीं मिली।</p>
+</div></details>
 </form><div class="result-mode-card">
 <h3 style="margin:0 0 8px;color:#ffe34d">Result Mode</h3>
 <div class="row"><div><label>Mode चुनें</label><select id="mode"><option value="manual">MANUAL — मैं खुद नंबर डालूँगा</option><option value="auto">AUTO — सिस्टम रैंडम नंबर निकालेगा</option></select></div><div style="display:flex;align-items:end"><button class="primary" id="modeSaveBtn" style="width:100%">Mode Save करें</button></div></div>
@@ -153,9 +169,12 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountAdminRounds} from './round-ui.mjs?v=round-history-1';
+import {mountAdminRounds} from './round-ui.mjs?v=client-entry-detail-1';
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-const loadRoundActivity = mountAdminRounds(app);
+const loadRoundActivity = mountAdminRounds(app, async uid => {
+  const snapshot = await getDoc(doc(db, 'walletClients', uid));
+  return snapshot.get('name') || '';
+});
 const pad=n=>String(n).padStart(2,'0'),dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const times=[];for(let m=600;m<=1260;m+=30)times.push(`${pad(Math.floor(m/60))}:${pad(m%60)}`);
 const fmt=t=>{let [h,m]=t.split(':').map(Number);return `${h%12||12}:${pad(m)} ${h<12?'AM':'PM'}`};

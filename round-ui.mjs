@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=round-history-1';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=client-entry-detail-1';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -87,23 +87,37 @@ export function mountClientRounds(app) {
         const units = entries.reduce((total, entry) => total + entry.quantity, 0);
         const coins = entries.reduce((total, entry) => total + entry.cost, 0);
         const pending = entries.some(entry => entry.status === 'pending');
-        heading.append(slotTime + ' का राउंड');
-        totals.textContent = format(units) + ' एंट्री · ' + format(coins) + ' Mool Coins · ' +
-          (pending ? 'रिज़ल्ट बाकी' : 'हिसाब पूरा');
-        heading.append(totals);
-        const rows = document.createElement('ol');
-        for (const entry of entries) {
-          const row = document.createElement('li');
-          const name = document.createElement('strong');
-          const detail = document.createElement('small');
-          name.textContent = names[entry.category] + (entry.pick ? ' · ' + (positions[entry.position] || '') + ' ' + entry.pick : '');
-          detail.textContent = format(entry.quantity) + ' एंट्री · ' + format(entry.cost) + ' Mool Coins · ' +
-            (statusNames[entry.status] || entry.status) +
-            (entry.creditedCoins > 0 ? ' · +' + format(entry.creditedCoins) + ' Coins' : '');
-          row.append(name, detail);
-          rows.append(row);
+        const time = document.createElement('strong');
+        const status = document.createElement('span');
+        time.textContent = slotTime + ' का राउंड';
+        status.className = 'round-status';
+        status.textContent = pending ? 'रिज़ल्ट बाकी' : 'हिसाब पूरा';
+        totals.textContent = format(units) + ' एंट्री · ' + format(coins) + ' Mool Coins';
+        heading.append(time, status, totals);
+        const table = document.createElement('table');
+        const header = table.createTHead().insertRow();
+        for (const label of ['एंट्री', 'Qty', 'लगे Coins']) {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          th.textContent = label;
+          header.append(th);
         }
-        round.append(heading, rows);
+        const rows = table.createTBody();
+        for (const entry of entries) {
+          const row = rows.insertRow();
+          const name = row.insertCell();
+          const position = entry.position !== exactEntryPositions[entry.category] ? positions[entry.position] : '';
+          name.textContent = names[entry.category] + (entry.pick ? ' · ' + (position ? position + ' ' : '') + entry.pick : '');
+          if (entry.status !== 'pending') {
+            const detail = document.createElement('small');
+            detail.textContent = (statusNames[entry.status] || entry.status) +
+              (entry.creditedCoins > 0 ? ' · +' + format(entry.creditedCoins) + ' Coins' : '');
+            name.append(detail);
+          }
+          row.insertCell().textContent = format(entry.quantity);
+          row.insertCell().textContent = format(entry.cost);
+        }
+        round.append(heading, table);
         historyList.append(round);
       }
     } catch (error) {
@@ -374,7 +388,7 @@ export function mountClientRounds(app) {
   };
 }
 
-export function mountAdminRounds(app) {
+export function mountAdminRounds(app, lookupClientName = async () => '') {
   const form = document.getElementById('adminRoundActivity');
   prepare(form);
   const functions = getFunctions(app, 'asia-south1');
@@ -387,6 +401,13 @@ export function mountAdminRounds(app) {
   const categoryTable = form.querySelector('[data-category-totals]');
   const exactTable = form.querySelector('[data-number-totals]');
   const total = form.querySelector('[data-round-totals]');
+  const clientBox = form.querySelector('[data-client-entry-box]');
+  const clientRows = form.querySelector('[data-client-entry-rows]');
+  const clientEmpty = form.querySelector('[data-client-entry-empty]');
+  const clientLineCount = form.querySelector('[data-client-line-count]');
+  const clientSearch = form.elements.clientEntryFilter;
+  const clientNames = new Map();
+  const namesLoading = new Set();
   const topCategory = form.querySelector('[data-top-category]');
   const topNumber = form.querySelector('[data-top-number]');
   const labels = {1:'पहला', 2:'बीच', 3:'आखिरी', 12:'पहले दो', 23:'आखिरी दो', 13:'पहला और आखिरी', 123:'पूरा नंबर'};
@@ -467,8 +488,56 @@ export function mountAdminRounds(app) {
       return row;
     }));
   }
+  function renderClientEntries() {
+    if (!clientBox.open) return;
+    const query = clientSearch.value.toLowerCase().trim();
+    const matching = entries.filter(entry => [clientNames.get(entry.uid), entry.customerId || entry.uid]
+      .some(value => String(value || '').toLowerCase().includes(query)));
+    clientRows.replaceChildren(...matching.map(entry => {
+      const row = document.createElement('tr');
+      const client = row.insertCell();
+      const id = entry.customerId || entry.uid;
+      const label = clientNames.get(entry.uid);
+      client.textContent = label || id;
+      if (label && label !== id) {
+        const idLine = document.createElement('small');
+        idLine.textContent = id;
+        client.append(idLine);
+      }
+      const selection = row.insertCell();
+      selection.textContent = title(entry.category) + (entry.pick ? ' · ' + entry.pick : '');
+      if (entry.pick && entry.position && entry.position !== exactEntryPositions[entry.category]) {
+        const position = document.createElement('small');
+        position.textContent = labels[entry.position] || entry.position;
+        selection.append(position);
+      }
+      row.insertCell().textContent = format(entry.quantity ?? 1);
+      row.insertCell().textContent = format(entry.cost);
+      return row;
+    }));
+    clientEmpty.hidden = matching.length > 0;
+  }
+
+  async function loadClientNames() {
+    if (!clientBox.open) return;
+    const missing = [...new Set(entries.map(entry => entry.uid))].filter(uid =>
+      uid && !clientNames.has(uid) && !namesLoading.has(uid));
+    for (const uid of missing) namesLoading.add(uid);
+    await Promise.all(missing.map(async uid => {
+      try { clientNames.set(uid, String(await lookupClientName(uid) || '').trim()); }
+      catch { /* Client ID remains visible if the wallet name cannot be read. */ }
+      finally { namesLoading.delete(uid); }
+    }));
+    renderClientEntries();
+  }
+  clientBox.ontoggle = () => { renderClientEntries(); void loadClientNames(); };
+  clientSearch.oninput = renderClientEntries;
+
   function render() {
     const summary = summarizeRoundEntries(entries);
+    clientLineCount.textContent = entries.length ? format(entries.length) + ' लाइन' : '';
+    renderClientEntries();
+    void loadClientNames();
     const query = filter.value.toLowerCase().trim();
     total.textContent = format(summary.customers) + ' ग्राहक · ' +
       format(summary.quantity) + ' एंट्री · ' + format(summary.coins) + ' Mool Coins';
@@ -529,6 +598,9 @@ export function mountAdminRounds(app) {
     const started = Date.now();
     total.textContent = 'स्लॉट का हिसाब लोड हो रहा है…';
     entries = [];
+    clientRows.replaceChildren();
+    clientLineCount.textContent = '';
+    clientEmpty.hidden = true;
     topCategory.textContent = topNumber.textContent = '—';
     categoryTable.replaceChildren();
     exactTable.replaceChildren();

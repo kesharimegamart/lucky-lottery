@@ -148,6 +148,19 @@ body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{di
 #clientHistoryPage{font-size:12px;text-align:center}
 .tx-row .tx-index{font-size:12px}
 #walletHistory{scroll-margin-top:54px}
+.round-entry-box{border-color:#997049;background:#fff6e8;color:#3b211b}
+.round-entry-box summary{display:grid;grid-template-columns:minmax(0,1fr) auto 12px;align-items:center;gap:7px;background:#631622;color:#fff4db}
+.round-entry-box summary::-webkit-details-marker{display:none}
+.round-entry-box summary:after{content:'▸'}
+.round-entry-box[open] summary:after{content:'▾'}
+.round-entry-box summary small{grid-column:1/-1;grid-row:2;color:#f0d1b4;margin:0}
+.round-entry-box .round-status{font-size:11px;background:#f1d296;color:#552818;border-radius:5px;padding:3px 6px;white-space:nowrap}
+.round-entry-box table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.35}
+.round-entry-box th,.round-entry-box td{padding:7px 9px;text-align:right;border-bottom:1px solid #e0c9ae;font-variant-numeric:tabular-nums}
+.round-entry-box th{background:#ead9c0;color:#592c26;font-size:12px}
+.round-entry-box th:first-child,.round-entry-box td:first-child{text-align:left}
+.round-entry-box td small{display:block;color:#71503a;font-size:11px}
+.round-entry-box tbody tr:last-child td{border-bottom:0}
 </style></head><body><header class="wallet-pin" id="walletPin" hidden>
 <a href="./index.html">Lucky Lottery</a>
 <div class="wallet-pin-meta">
@@ -218,7 +231,7 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountClientRounds} from './round-ui.mjs?v=round-history-1';
+import {mountClientRounds} from './round-ui.mjs?v=client-entry-detail-1';
 const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
@@ -254,7 +267,10 @@ loginButton.onclick = async () => {
     loginProgress('Password जाँचा जा रहा है…');
     signedInClient = await signInWithEmailAndPassword(auth, login.exists() ? login.data().email : emailForClient(id), password);
     try { sessionStorage.setItem('luckyClientId:' + signedInClient.user.uid, id); } catch {}
-    if (auth.currentUser?.uid === signedInClient.user.uid) $('pinClient').textContent = id;
+    if (auth.currentUser?.uid === signedInClient.user.uid) {
+      const name = $('pinClient').dataset.clientName;
+      $('pinClient').textContent = name && name !== id ? name + ' · ' + id : id;
+    }
     $('password').value = '';
     loginProgress('');
   } catch (error) {
@@ -428,9 +444,12 @@ onAuthStateChanged(auth, async user => {
     if (!wallet.active) throw Error('आपका Wallet लॉक है। Admin से संपर्क करें।');
     $('who').textContent = (typeof wallet.name === 'string' && wallet.name.trim()) || user.displayName || 'Client Wallet';
     $('principal').textContent = fmt(wallet.principalCoins);
-    let clientLabel = wallet.name || user.displayName || 'Client';
-    try { clientLabel = sessionStorage.getItem('luckyClientId:' + user.uid) || clientLabel; } catch {}
-    $('pinClient').textContent = clientLabel;
+    const clientName = String(wallet.name || user.displayName || '').trim();
+    let clientId = '';
+    try { clientId = sessionStorage.getItem('luckyClientId:' + user.uid) || ''; } catch {}
+    $('pinClient').dataset.clientName = clientName;
+    $('pinClient').textContent = clientName && clientId && clientName !== clientId ? clientName + ' · ' + clientId :
+      clientName || clientId || 'Client';
     $('pinMool').textContent = fmt(wallet.principalCoins);
     $('pinExposure').textContent = '—';
     $('walletPin').hidden = false;

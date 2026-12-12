@@ -38,7 +38,7 @@ export function mountCricket(host,call,admin,account) {
   const root=host.attachShadow({mode:'open'});
   el(root,'style',css);
   const header=el(root,'header');
-  el(header,'h3',admin?'Cricket · Manual':'मैच और स्लॉट');
+  const heading=el(header,'h3',admin?'Cricket · Manual':'');
   const notice=el(root,'output');
   notice.setAttribute('aria-live','polite');
   const content=el(root,'div');
@@ -52,7 +52,9 @@ export function mountCricket(host,call,admin,account) {
     b.type='button'; b.onclick=()=>{if(!busy) fn()};
     return b;
   }
-  button(header,'Refresh',()=>run());
+  const refresh=button(header,admin?'Refresh':'↻',()=>run());
+  refresh.setAttribute('aria-label','Refresh');
+  if(!admin) refresh.style.cssText='flex:0 0 42px;font-size:20px;padding:0';
   async function run(command,auto=false) {
     if (!active) return;
     if (busy) { if(auto) queued=true; return; }
@@ -172,7 +174,7 @@ export function mountCricket(host,call,admin,account) {
       }
       cost.textContent=valid()?fmt(Number(amount))+' कटेंगे':'';
       reward.textContent=valid()?'जीत पर '+fmt(Number(amount)/100*prices[market]):'';
-      help.textContent=valid()?fmt(Number(amount)/100)+' एंट्री × 100 · या खुद भरें':'100, 200, 300… जैसे 100 के गुणक में भरें';
+      help.textContent=valid()?fmt(Number(amount)/100)+' एंट्री × 100':'100 के गुणक में भरें';
     }
     for(const n of [100,500,1000]) button(quick,fmt(n),()=>{input.value=String(n);update()}).dataset.n=n;
     input.oninput=update;update();
@@ -187,10 +189,11 @@ export function mountCricket(host,call,admin,account) {
   }
   function render() {
     content.replaceChildren();
+    if(!admin) heading.textContent=game?.name || '';
     if(game) {
-      el(content,'h3',game.name);
-      el(content,'small','हर 100 पर Single 990 · Odd / Even 199');
-      el(content,'small','Double 5,000 सिर्फ पहली पारी के 20 ओवर में।');
+      if(admin) el(content,'h3',game.name);
+      if(admin) el(content,'small','हर 100 पर Single 990 · Odd / Even 199');
+      if(admin) el(content,'small','Double 5,000 सिर्फ पहली पारी के 20 ओवर में।');
       if(admin) el(content,'p','हर स्लॉट को बताए गए ओवर पर खुद Lock करें।');
       for(const key of slots) {
         const {state,score}=game.board[key];
@@ -198,7 +201,7 @@ export function mountCricket(host,call,admin,account) {
         const row=el(card,'div',null,'row');
         el(row,'strong',title(key));
         el(row,'span',states[state],state);
-        if(['ready','open'].includes(state)) el(card,'small',(Number(key.split('-')[1])-2)+' ओवर पर Manual Lock');
+        if(admin && ['ready','open'].includes(state)) el(card,'small',(Number(key.split('-')[1])-2)+' ओवर पर Manual Lock');
         if(score!=null) el(card,'p',outcome(key,score));
         if(state==='cancelled') el(card,'small','रद्द · सभी एंट्री के Coins वापस।');
         if(state==='refunding') el(card,'small','रद्द · Coins वापस हो रहे हैं।');
@@ -236,6 +239,7 @@ export function mountCricket(host,call,admin,account) {
   }
   return show=>{
     if(show==='refresh') {run(null,true);return}
+    if(!admin) heading.textContent='';
     session++;active=show;busy=false;queued=false;
     content.replaceChildren();notice.textContent='';game=null;entries=[];scores.clear();selected='';value='';
     if(show) run();

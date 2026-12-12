@@ -502,7 +502,7 @@ onSnapshot(doc(db,'settings','cricketNotice'),snap=>{
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
-    const {mountCricket}=await import('./cricket-ui.mjs?v=2');
+    const {mountCricket}=await import('./cricket-ui.mjs?v=3');
     if (!($('cricketView').open && !$('panel').classList.contains('hidden'))) return;
     cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),false,()=>({uid:auth.currentUser?.uid,balance:Number($('principal').textContent.replaceAll(',',''))}));
     cricketPanel(true);

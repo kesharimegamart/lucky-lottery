@@ -181,8 +181,47 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 .wallet-round-body th,.wallet-round-body td{padding:5px 3px;border-bottom:1px solid #e3eaf2}
 .wallet-round-body td small{display:block}
 .wallet-round-body p{margin:6px 0;font-weight:700}
-</style><link rel="stylesheet" href="./agent-panel.css"></head><body><main class="wrap"><header class="brand admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header>
-<section class="card hidden" id="login"><h2>Admin Login</h2><label for="email">Admin Email</label><input autocomplete="username" id="email" placeholder="Email डालें" type="email"/><label for="password">Password</label><input autocomplete="current-password" id="password" placeholder="Password डालें" type="password"/><div style="margin-top:17px"><button id="loginBtn" style="width:100%">Login करें</button></div></section>
+</style><link rel="stylesheet" href="./agent-panel.css"><script>
+if(new URL(location.href).searchParams.get('sdk')!=='google' && HTMLScriptElement.supports?.('importmap')){
+  const map=document.createElement('script');
+  map.type='importmap';
+  map.textContent=JSON.stringify({imports:{'https://www.gstatic.com/firebasejs/13.2.0/':'./vendor/firebase-13.2.0/'}});
+  document.head.appendChild(map);
+}
+</script></head><body><main class="wrap"><header class="brand admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header>
+<section class="card" id="walletBoot" role="status" style="text-align:center;padding:18px">
+<strong id="bootText">वॉलेट खुल रहा है…</strong>
+<div id="bootRetry" hidden style="margin-top:10px"><button type="button" id="retryWallet">फिर कोशिश करें</button></div>
+<noscript>वॉलेट खोलने के लिए JavaScript चालू करें।</noscript></section>
+<script>
+(()=>{
+  const box=document.getElementById('walletBoot'), retry=document.getElementById('bootRetry');
+  let timer;
+  function slow(){
+    if(box.hidden)return;
+    document.getElementById('bootText').textContent=navigator.onLine?'वॉलेट खुलने में समय लग रहा है।':'इंटरनेट कनेक्शन जाँचें।';
+    retry.hidden=false;
+  }
+  window.walletLoading=(message)=>{
+    clearTimeout(timer);
+    box.hidden=!message;
+    retry.hidden=true;
+    if(message){
+      document.getElementById('bootText').textContent=message;
+      timer=setTimeout(slow,8000);
+      if(!navigator.onLine)slow();
+    }
+  };
+  window.walletLoading('वॉलेट खुल रहा है…');
+  window.addEventListener('offline',slow);
+  document.getElementById('retryWallet').onclick=()=>{
+    const url=new URL(location.href);
+    url.searchParams.set('sdk',url.searchParams.get('sdk')==='google'?'local':'google');
+    url.searchParams.set('v',Date.now());
+    location.replace(url);
+  };
+})();
+</script><section class="card hidden" id="login"><h2>Admin Login</h2><label for="email">Admin Email</label><input autocomplete="username" id="email" placeholder="Email डालें" type="email"/><label for="password">Password</label><input autocomplete="current-password" id="password" placeholder="Password डालें" type="password"/><div style="margin-top:17px"><button id="loginBtn" style="width:100%">Login करें</button></div></section>
 <section class="hidden" id="panel"><div class="admin-page-heading"><h2>Wallet &amp; Commission</h2><button class="secondary" id="logoutBtn">Logout</button></div>
 <nav class="admin-nav admin-console-tabs" aria-label="Admin">
 <button type="button" data-admin-screen="dashboard">Dashboard</button>
@@ -236,7 +275,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 </section>
 <p aria-live="polite" class="muted" id="status" role="status"></p><p class="foot">केवल Virtual Fun Coins • कोई वास्तविक पैसा, जमा या नकद निकासी नहीं</p></main><script type="module">
 import {ledgerEntryOutcome,ledgerTransactionTitle} from './round-history.mjs?v=ledger-detail-1';
-import {mountAgentPanel} from './agent-ui.mjs';
+
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
 import {initializeApp,deleteApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword,deleteUser,initializeAuth,inMemoryPersistence,updateProfile} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
@@ -257,7 +296,7 @@ function admin(){return auth.currentUser?.uid===ADMIN_UID}
 function requireAdmin(){if(!admin())throw Error('Admin access required')}
 function setBusy(v){busy=v;for(const id of ['saveBtn','createBtn','refreshBtn','provisionBtn'])$(id).disabled=v}
 function number(n){return Number(n||0).toLocaleString('en-IN')}
-onAuthStateChanged(auth,u=>{showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);if(u&&u.uid===ADMIN_UID){status('Admin login सफल');refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
+onAuthStateChanged(auth,u=>{showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.walletLoading();if(u&&u.uid===ADMIN_UID){status('Admin login सफल');refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
 $('loginBtn').onclick=async()=>{try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){status(e.message,true)}};
 $('logoutBtn').onclick=()=>signOut(auth);
 let directoryClients = [];
@@ -347,7 +386,14 @@ $('closeWalletDialog').onclick = () => walletDialog.close();
 const commissionPreference = httpsCallable(getFunctions(app, 'asia-south1'), 'walletCommissionPreference');
 let expandedClientUid = '';
 let preferencesReady = false;
-const refreshAgents = mountAgentPanel(app, $('agentsView'), true);
+let agentModule;
+async function refreshAgents(){
+  try {
+    agentModule ??= import('./agent-ui.mjs').then(({mountAgentPanel})=>mountAgentPanel(app,$('agentsView'),true));
+    const refreshPanel=await agentModule;
+    if(admin() && !$('agentsView').hidden)await refreshPanel();
+  } catch {status('एजेंट पेज नहीं खुला। फिर कोशिश करें।',true)}
+}
 
 let cricketPanel;
 onSnapshot(doc(db,'settings','cricketNotice'),()=>cricketPanel?.('refresh'),()=>{});

@@ -182,14 +182,53 @@
 .ledger-content{background:#43251e;padding:8px;color:#ffe2bb;font-size:12px}
 .ledger-content p{margin:5px 0;padding:4px 0;border-top:1px solid #76513d}
 .ledger-content small{display:block;margin-top:3px}
-</style></head><body><header class="wallet-pin" id="walletPin" hidden>
+</style><script>
+if(new URL(location.href).searchParams.get('sdk')!=='google' && HTMLScriptElement.supports?.('importmap')){
+  const map=document.createElement('script');
+  map.type='importmap';
+  map.textContent=JSON.stringify({imports:{'https://www.gstatic.com/firebasejs/13.2.0/':'./vendor/firebase-13.2.0/'}});
+  document.head.appendChild(map);
+}
+</script></head><body><header class="wallet-pin" id="walletPin" hidden>
 <a href="./index.html">Lucky Lottery</a>
 <div class="wallet-pin-meta">
 <div class="pin-identity"><strong class="pin-client-name" id="pinClient"></strong>
 <button type="button" id="pinSetName" hidden>नाम सेट करें</button></div>
 <span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Mool: <b id="pinMool">—</b> · Exp: <b id="pinExposure">—</b></span>
 </div>
-</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">Client Wallet</p><section id="login" class="card hidden"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
+</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">Client Wallet</p><section class="card" id="walletBoot" role="status" style="text-align:center;padding:18px">
+<strong id="bootText">वॉलेट खुल रहा है…</strong>
+<div id="bootRetry" hidden style="margin-top:10px"><button type="button" id="retryWallet">फिर कोशिश करें</button></div>
+<noscript>वॉलेट खोलने के लिए JavaScript चालू करें।</noscript></section>
+<script>
+(()=>{
+  const box=document.getElementById('walletBoot'), retry=document.getElementById('bootRetry');
+  let timer;
+  function slow(){
+    if(box.hidden)return;
+    document.getElementById('bootText').textContent=navigator.onLine?'वॉलेट खुलने में समय लग रहा है।':'इंटरनेट कनेक्शन जाँचें।';
+    retry.hidden=false;
+  }
+  window.walletLoading=(message)=>{
+    clearTimeout(timer);
+    box.hidden=!message;
+    retry.hidden=true;
+    if(message){
+      document.getElementById('bootText').textContent=message;
+      timer=setTimeout(slow,8000);
+      if(!navigator.onLine)slow();
+    }
+  };
+  window.walletLoading('वॉलेट खुल रहा है…');
+  window.addEventListener('offline',slow);
+  document.getElementById('retryWallet').onclick=()=>{
+    const url=new URL(location.href);
+    url.searchParams.set('sdk',url.searchParams.get('sdk')==='google'?'local':'google');
+    url.searchParams.set('v',Date.now());
+    location.replace(url);
+  };
+})();
+</script><section id="login" class="card hidden"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
 <form id="passwordChangeForm">
 <label for="oldClientPassword">मौजूदा पासवर्ड</label>
 <input id="oldClientPassword" type="password" autocomplete="current-password" required>
@@ -242,12 +281,6 @@
 <button type="button" id="loadOlderClient" disabled>अगला →</button>
 </nav>
 </details></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary><div class="fun-terms-body"><ol class="client-terms-list"><li>For fun only.</li><li>Coins are virtual.</li><li>Coins have no cash value.</li><li>No real-money payments.</li><li>No cash withdrawals.</li><li>No real prizes.</li><li>Sign in to enter.</li><li>Keep your password private.</li><li>Change your password in Wallet.</li><li>Locked accounts cannot enter.</li><li>Mool and Commission balances are separate.</li><li>Only Admin adjusts Wallet balances manually.</li><li>Entries use Mool Coins.</li><li>Choose a slot for today.</li><li>Entries close five minutes early.</li><li>Add only queues a selection.</li><li>Confirm submits your order.</li><li>Coins are deducted on confirmation.</li><li>Insufficient balance blocks confirmation.</li><li>Confirmed entries cannot be edited or deleted.</li><li>Repeat entries are allowed while open.</li><li>Exposure shows today’s pending entry costs.</li><li>Single matches the last digit.</li><li>Double matches the last two digits.</li><li>Triple matches all three digits.</li><li>Results may be manual, random, or target-based.</li><li>Unlocked rounds refund entry Coins.</li><li>Daily growth is an estimate.</li></ol></div></details></footer></main><script>
-setTimeout(() => {
-  const button = document.getElementById('loginBtn');
-  if (button.dataset.ready) return;
-  document.getElementById('status').textContent =
-    'Firebase सेवा लोड नहीं हुई। इंटरनेट जाँचकर पेज रिफ्रेश करें।';
-}, 12000);
 </script><script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,EmailAuthProvider,reauthenticateWithCredential,updatePassword,updateProfile} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
@@ -263,7 +296,7 @@ const firebaseConfig = {
 };
 import {roundLedgerDetails} from './round-history.mjs?v=ledger-detail-1';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import {mountClientRounds} from './round-ui.mjs?v=ledger-detail-1';
+
 const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
@@ -509,7 +542,18 @@ async function showCricket(visible) {
   } catch { $('cricketHost').textContent='Cricket लोड नहीं हुआ। पेज दोबारा खोलें।'; }
 }
 $('cricketView').ontoggle=()=>showCricket($('cricketView').open);
-const recordRoundLogin = mountClientRounds(app);
+let roundsReady;
+async function loadRounds(generation){
+  try{
+    roundsReady ??= import('./round-ui.mjs?v=ledger-detail-1').then(({mountClientRounds})=>mountClientRounds(app));
+    const recordRoundLogin=await roundsReady;
+    if(generation!==sessionGeneration)return;
+    $('clientRoundEntry').hidden=$('myRoundEntries').hidden=false;
+    await recordRoundLogin();
+  }catch{
+    if(generation===sessionGeneration)say('राउंड नहीं खुले। पेज दोबारा खोलें।',true);
+  }
+}
 const agentAccess = httpsCallable(getFunctions(app, 'asia-south1'), 'agentClientAccess');
 let accessTimer;
 async function requireAgentAccess() {
@@ -518,6 +562,8 @@ async function requireAgentAccess() {
   return data.linked;
 }
 onAuthStateChanged(auth, async user => {
+  window.walletLoading(user?'वॉलेट खुल रहा है…':'');
+  $('clientRoundEntry').hidden=$('myRoundEntries').hidden=true;
   showCricket(false);
   $('cricketView').open=false;
   const generation = ++sessionGeneration;
@@ -542,11 +588,11 @@ onAuthStateChanged(auth, async user => {
   }
   try {
     const walletRef = doc(db, 'walletClients', user.uid);
-    const snap = await getDocFromServer(walletRef);
+    const [snap,agentLinked] = await Promise.all([getDocFromServer(walletRef),requireAgentAccess()]);
     if (generation !== sessionGeneration) return;
     if (!snap.exists()) throw Error('आपका Wallet अभी नहीं बनाया गया');
     const wallet = snap.data();
-    const agentLinked = await requireAgentAccess();
+
     if (generation !== sessionGeneration) return;
     if (!wallet.active) throw Error('आपका Wallet लॉक है। Admin से संपर्क करें।');
     showWalletIdentity(user, wallet.name);
@@ -557,7 +603,8 @@ onAuthStateChanged(auth, async user => {
     $('commission').textContent = fmt(wallet.commissionCoins);
     $('total').textContent = fmt(wallet.principalCoins + wallet.commissionCoins);
     $('panel').classList.remove('hidden');
-    say('Wallet लोड हो गया');
+    window.walletLoading();
+    say('');
     if (location.hash==='#cricketView') {
       $('cricketView').open=true;
       $('cricketView').scrollIntoView({block:'start'});
@@ -570,7 +617,7 @@ onAuthStateChanged(auth, async user => {
         say(error.message, true);
       }
     }, 15000);
-    void recordRoundLogin();
+    void loadRounds(generation);
     unsubscribe = onSnapshot(walletRef, async snapshot => {
       if (generation !== sessionGeneration || snapshot.metadata.fromCache) return;
       if (!snapshot.exists() || !snapshot.data().active) {

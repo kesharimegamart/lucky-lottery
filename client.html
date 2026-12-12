@@ -180,7 +180,6 @@ body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{di
 </form></details><form class="card" id="clientRoundEntry" novalidate>
 <h2>Fun Coin Entry</h2>
 <nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="#walletHistory" id="openWalletHistory">History</a><a href="./client.html">Wallet</a></nav>
-<p class="muted">रिज़ल्ट Admin सीधे सेट कर सकता है या स्लॉट की एंट्री के कुल और तय Auto लक्ष्य से निकल सकता है। एंट्री 5 मिनट पहले बंद होती है।</p>
 <input type="hidden" name="day"><time class="round-date" data-round-date></time>
 <div class="slot-controls">
 <label>आज का राउंड <select name="slot"></select></label>
@@ -211,7 +210,7 @@ body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{di
 <span id="clientHistoryPage"></span>
 <button type="button" id="loadOlderClient" disabled>अगला →</button>
 </nav>
-</details></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary><div class="fun-terms-body"><p>Wallet केवल मनोरंजन के Virtual Coins के लिए है।</p><p>मूल Coins और Commission Coins का कोई नकद मूल्य नहीं है। असली पैसे का भुगतान, नकद निकासी या वास्तविक पुरस्कार उपलब्ध नहीं हैं।</p><p>रोज़ का अनुमान मूल Coins और लागू दर पर आधारित है। वास्तविक Virtual Coins क्रेडिट दिन पूरा होने पर गिना जाता है।</p><p>अपना Client ID और Password सुरक्षित रखें।</p></div></details></footer></main><script>
+</details></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary><div class="fun-terms-body"><p>Virtual coins only. No cash value or prizes.</p><p>Entries close 5 minutes before each round.</p><p>Results are set by Admin or an automatic target based on entries.</p><p>Daily growth is an estimate. Credit posts after day-end.</p><p>Keep your login private.</p></div></details></footer></main><script>
 setTimeout(() => {
   const button = document.getElementById('loginBtn');
   if (button.dataset.ready) return;

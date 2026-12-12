@@ -198,42 +198,54 @@ for(const file of ['app','auth','firestore','functions']){
   link.crossOrigin='anonymous';
   document.head.appendChild(link);
 }
-</script></head><body><main class="wrap"><header class="brand admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header>
-<div id="walletBoot" role="status" style="text-align:center;padding:8px;font-size:14px">
-<span id="bootText">लॉगिन खुल रहा है…</span>
-<div id="bootRetry" hidden style="margin:10px 0"><button type="button" id="retryWallet">फिर कोशिश करें</button></div>
-<noscript>JavaScript चालू करें।</noscript></div>
-<script>
+</script><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+</head><body><main class="wrap"><header class="brand admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header>
+<noscript>JavaScript चालू करें।</noscript>
+<style>
+#loginBtn{position:relative;width:100%;min-height:46px}
+#loginBtn[aria-busy=true]{opacity:1;cursor:progress}
+#loginBtn[aria-busy=true]::after{content:"";position:absolute;right:16px;top:calc(50% - 8px);width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:walletSpin .85s linear infinite}
+@keyframes walletSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#loginBtn[aria-busy=true]::after{animation:none}}
+#loginStatus:empty{display:none}
+</style>
+<section class="card" id="login"><h2>Admin Login</h2><label for="email">Admin Email</label><input autocomplete="username" id="email" placeholder="Email डालें" type="email"/><label for="password">Password</label><input autocomplete="current-password" id="password" placeholder="Password डालें" type="password"/><div style="margin-top:17px"><button id="loginBtn" disabled style="width:100%">Login करें</button></div></section><script>
 (()=>{
-  const box=document.getElementById('walletBoot'),retry=document.getElementById('bootRetry'),text=document.getElementById('bootText');
-  let timer,phase;
-  function slow(){
-    if(box.hidden)return;
-    text.textContent=!navigator.onLine?'इंटरनेट कनेक्शन जाँचें।':
-      phase==='files'?'लॉगिन सेवा लोड नहीं हुई।':phase==='access'?'वॉलेट का जवाब नहीं मिला।':'पिछला लॉगिन अटका है।';
-    document.getElementById('retryWallet').textContent=phase==='files'?'फिर कोशिश करें':'नया लॉगिन करें';
-    retry.hidden=false;
+  const button=document.getElementById('loginBtn');
+  let timer,spin,stage;
+  function retry(){
+    if(!stage)return;
+    clearTimeout(spin);
+    button.disabled=false;
+    button.removeAttribute('aria-busy');
+    button.textContent='फिर कोशिश करें';
+    button.dataset.retry=stage;
   }
-  window.walletLoading=(message,step='access')=>{
-    clearTimeout(timer);phase=step;
-    box.hidden=!message;retry.hidden=true;
-    if(message){
-      text.textContent=message;
-      timer=setTimeout(slow,6500);
-      if(!navigator.onLine)slow();
-    }
+  window.loginStage=next=>{
+    clearTimeout(timer);clearTimeout(spin);
+    stage=next;
+    delete button.dataset.retry;
+    button.textContent='Login करें';
+    button.disabled=!!stage;
+    button.removeAttribute('aria-busy');
+    if(!stage)return;
+    spin=setTimeout(()=>button.setAttribute('aria-busy','true'),stage==='submit'?0:320);
+    timer=setTimeout(retry,stage==='submit'||stage==='access'?18000:12000);
   };
-  window.walletLoading('लॉगिन खुल रहा है…','files');
-  window.addEventListener('offline',slow);
-  document.getElementById('retryWallet').onclick=()=>{
+  button.addEventListener('click',e=>{
+    if(!button.dataset.retry)return;
+    e.stopImmediatePropagation();
     const url=new URL(location.href);
-    if(phase==='files')url.searchParams.set('sdk',googleSDK?'local':'google');
-    url.searchParams.set('login','new');
+    if(stage==='files')url.searchParams.set('sdk',googleSDK?'local':'google');
+    if(stage==='session')url.searchParams.set('login','new');
     url.searchParams.set('v',Date.now());
     location.replace(url);
-  };
+  },true);
+  window.loginStage('files');
 })();
-</script><section class="card" id="login"><h2>Admin Login</h2><label for="email">Admin Email</label><input autocomplete="username" id="email" placeholder="Email डालें" type="email"/><label for="password">Password</label><input autocomplete="current-password" id="password" placeholder="Password डालें" type="password"/><div style="margin-top:17px"><button id="loginBtn" disabled style="width:100%">Login करें</button></div></section>
+</script>
 <section class="hidden" id="panel"><div class="admin-page-heading"><h2>Wallet &amp; Commission</h2><button class="secondary" id="logoutBtn">Logout</button></div>
 <nav class="admin-nav admin-console-tabs" aria-label="Admin">
 <button type="button" data-admin-screen="dashboard">Dashboard</button>
@@ -302,7 +314,7 @@ const firebaseConfig = {
   measurementId: "G-TN1P1PTKJJ"
 };
 const ADMIN_UID='G88cofmUeuMxAU8zXVOeoKyjx8n1';
-window.walletLoading(window.freshWallet?'लॉगिन तैयार हो रहा है…':'सेशन खुल रहा है…','session');
+window.loginStage('session');
 const walletPersistence=window.freshWallet?inMemoryPersistence:[indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence];
 const app=initializeApp(firebaseConfig);const auth=initializeAuth(app,{persistence:walletPersistence}),db=getFirestore(app);const $=id=>document.getElementById(id);let selected='';let busy=false;
 function status(msg,error=false){for(const id of ['status','walletDialogStatus']){$(id).textContent=msg;$(id).className=error?'error':'ok'}}
@@ -310,8 +322,8 @@ function admin(){return auth.currentUser?.uid===ADMIN_UID}
 function requireAdmin(){if(!admin())throw Error('Admin access required')}
 function setBusy(v){busy=v;for(const id of ['saveBtn','createBtn','refreshBtn','provisionBtn'])$(id).disabled=v}
 function number(n){return Number(n||0).toLocaleString('en-IN')}
-onAuthStateChanged(auth,u=>{$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.walletLoading();if(u&&u.uid===ADMIN_UID){status('Admin login सफल');refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
-$('loginBtn').onclick=async()=>{$('loginBtn').disabled=true;status('लॉगिन हो रहा है…');try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){status(e.message,true)}finally{$('loginBtn').disabled=false}};
+onAuthStateChanged(auth,u=>{$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){status('');refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
+$('loginBtn').onclick=async()=>{window.loginStage('submit');status('');try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){status(e.message,true)}finally{window.loginStage()}};
 $('logoutBtn').onclick=()=>signOut(auth);
 let directoryClients = [];
 const commissionDoc = doc(db, 'settings', 'walletCommissionRates');

@@ -199,48 +199,60 @@ for(const file of ['app','auth','firestore','functions']){
   link.crossOrigin='anonymous';
   document.head.appendChild(link);
 }
-</script></head><body><header class="wallet-pin" id="walletPin" hidden>
+</script><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+</head><body><header class="wallet-pin" id="walletPin" hidden>
 <a href="./index.html">Lucky Lottery</a>
 <div class="wallet-pin-meta">
 <div class="pin-identity"><strong class="pin-client-name" id="pinClient"></strong>
 <button type="button" id="pinSetName" hidden>नाम सेट करें</button></div>
 <span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Mool: <b id="pinMool">—</b> · Exp: <b id="pinExposure">—</b></span>
 </div>
-</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">Client Wallet</p><div id="walletBoot" role="status" style="text-align:center;padding:8px;font-size:14px">
-<span id="bootText">लॉगिन खुल रहा है…</span>
-<div id="bootRetry" hidden style="margin:10px 0"><button type="button" id="retryWallet">फिर कोशिश करें</button></div>
-<noscript>JavaScript चालू करें।</noscript></div>
-<script>
+</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">Client Wallet</p><noscript>JavaScript चालू करें।</noscript>
+<style>
+#loginBtn{position:relative;width:100%;min-height:46px}
+#loginBtn[aria-busy=true]{opacity:1;cursor:progress}
+#loginBtn[aria-busy=true]::after{content:"";position:absolute;right:16px;top:calc(50% - 8px);width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:walletSpin .85s linear infinite}
+@keyframes walletSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#loginBtn[aria-busy=true]::after{animation:none}}
+#loginStatus:empty{display:none}
+</style>
+<section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted"></p></section><script>
 (()=>{
-  const box=document.getElementById('walletBoot'),retry=document.getElementById('bootRetry'),text=document.getElementById('bootText');
-  let timer,phase;
-  function slow(){
-    if(box.hidden)return;
-    text.textContent=!navigator.onLine?'इंटरनेट कनेक्शन जाँचें।':
-      phase==='files'?'लॉगिन सेवा लोड नहीं हुई।':phase==='access'?'वॉलेट का जवाब नहीं मिला।':'पिछला लॉगिन अटका है।';
-    document.getElementById('retryWallet').textContent=phase==='files'?'फिर कोशिश करें':'नया लॉगिन करें';
-    retry.hidden=false;
+  const button=document.getElementById('loginBtn');
+  let timer,spin,stage;
+  function retry(){
+    if(!stage)return;
+    clearTimeout(spin);
+    button.disabled=false;
+    button.removeAttribute('aria-busy');
+    button.textContent='फिर कोशिश करें';
+    button.dataset.retry=stage;
   }
-  window.walletLoading=(message,step='access')=>{
-    clearTimeout(timer);phase=step;
-    box.hidden=!message;retry.hidden=true;
-    if(message){
-      text.textContent=message;
-      timer=setTimeout(slow,6500);
-      if(!navigator.onLine)slow();
-    }
+  window.loginStage=next=>{
+    clearTimeout(timer);clearTimeout(spin);
+    stage=next;
+    delete button.dataset.retry;
+    button.textContent='Login करें';
+    button.disabled=!!stage;
+    button.removeAttribute('aria-busy');
+    if(!stage)return;
+    spin=setTimeout(()=>button.setAttribute('aria-busy','true'),stage==='submit'?0:320);
+    timer=setTimeout(retry,stage==='submit'||stage==='access'?18000:12000);
   };
-  window.walletLoading('लॉगिन खुल रहा है…','files');
-  window.addEventListener('offline',slow);
-  document.getElementById('retryWallet').onclick=()=>{
+  button.addEventListener('click',e=>{
+    if(!button.dataset.retry)return;
+    e.stopImmediatePropagation();
     const url=new URL(location.href);
-    if(phase==='files')url.searchParams.set('sdk',googleSDK?'local':'google');
-    url.searchParams.set('login','new');
+    if(stage==='files')url.searchParams.set('sdk',googleSDK?'local':'google');
+    if(stage==='session')url.searchParams.set('login','new');
     url.searchParams.set('v',Date.now());
     location.replace(url);
-  };
+  },true);
+  window.loginStage('files');
 })();
-</script><section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted"></p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
+</script><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
 <form id="passwordChangeForm">
 <label for="oldClientPassword">मौजूदा पासवर्ड</label>
 <input id="oldClientPassword" type="password" autocomplete="current-password" required>
@@ -309,7 +321,7 @@ const firebaseConfig = {
 import {roundLedgerDetails} from './round-history.mjs?v=ledger-detail-1';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
 
-window.walletLoading(window.freshWallet?'लॉगिन तैयार हो रहा है…':'सेशन खुल रहा है…','session');
+window.loginStage('session');
 const walletPersistence=window.freshWallet?inMemoryPersistence:[indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence];
 const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=initializeAuth(app,{persistence:walletPersistence}),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
@@ -322,7 +334,18 @@ function loginProgress(message, error = false) {
   loginStatus.className = error ? 'error' : 'muted';
 }
 
-loginButton.dataset.ready = 'true';
+let preparedId;
+function resolveId(id){
+  if(preparedId?.id===id && Date.now()-preparedId.time<15000)return preparedId.promise;
+  const promise=getDocFromServer(doc(db,'walletLoginIds',id));
+  preparedId={id,time:Date.now(),promise};
+  promise.catch(()=>{if(preparedId?.promise===promise)preparedId=null});
+  return promise;
+}
+$('password').addEventListener('focus',()=>{
+  const id=$('clientId').value.trim().toUpperCase();
+  if(!auth.currentUser && /^[A-Z0-9_-]{3,32}$/.test(id))resolveId(id);
+});
 loginProgress('');
 loginButton.onclick = async () => {
   const id = $('clientId').value.trim().toUpperCase();
@@ -331,18 +354,18 @@ loginButton.onclick = async () => {
     loginProgress('Client ID और Password डालें।', true);
     return;
   }
-  loginButton.disabled = true;
-  loginProgress('Client ID जाँची जा रही है…');
+  window.loginStage('submit');
+  loginProgress('');
   let lookupTimer;
   let signedInClient;
   try {
-    const lookup = getDocFromServer(doc(db, 'walletLoginIds', id));
+    const lookup = resolveId(id);
     const timeout = new Promise((_, reject) => {
-      lookupTimer = setTimeout(() => reject(Error('Firebase ने समय पर जवाब नहीं दिया। फिर कोशिश करें।')), 12000);
+      lookupTimer = setTimeout(() => reject(Error('कनेक्शन जाँचकर फिर कोशिश करें।')), 12000);
     });
     const login = await Promise.race([lookup, timeout]);
     clearTimeout(lookupTimer);
-    loginProgress('Password जाँचा जा रहा है…');
+    preparedId=null;
     signedInClient = await signInWithEmailAndPassword(auth, login.exists() ? login.data().email : emailForClient(id), password);
     try { localStorage.setItem('luckyClientId:' + signedInClient.user.uid, id); } catch {}
     if (auth.currentUser?.uid === signedInClient.user.uid) {
@@ -358,7 +381,7 @@ loginButton.onclick = async () => {
       : 'Login नहीं हुआ: ' + (error.code || error.message), true);
   } finally {
     clearTimeout(lookupTimer);
-    loginButton.disabled = false;
+    if(!auth.currentUser)window.loginStage();
   }
 };
 function showWalletIdentity(user, walletName = '') {
@@ -575,8 +598,7 @@ async function requireAgentAccess() {
   return data.linked;
 }
 onAuthStateChanged(auth, async user => {
-  loginButton.disabled=false;
-  window.walletLoading(user?'वॉलेट खुल रहा है…':'');
+  window.loginStage(user?'access':null);
   $('clientRoundEntry').hidden=$('myRoundEntries').hidden=true;
   showCricket(false);
   $('cricketView').open=false;
@@ -591,7 +613,7 @@ onAuthStateChanged(auth, async user => {
   $('history').textContent = 'लोड हो रही है…';
   $('clientHistoryPage').textContent = '';
   $('previousClientHistory').disabled = $('loadOlderClient').disabled = true;
-  $('login').classList.toggle('hidden', !!user);
+  $('login').classList.remove('hidden');
   $('panel').classList.add('hidden');
   $('walletPin').hidden = true;
   $('clientNameSetup').hidden = true;
@@ -616,8 +638,9 @@ onAuthStateChanged(auth, async user => {
     $('walletPin').hidden = false;
     $('commission').textContent = fmt(wallet.commissionCoins);
     $('total').textContent = fmt(wallet.principalCoins + wallet.commissionCoins);
+    $('login').classList.add('hidden');
     $('panel').classList.remove('hidden');
-    window.walletLoading();
+    window.loginStage();
     say('');
     if (location.hash==='#cricketView') {
       $('cricketView').open=true;

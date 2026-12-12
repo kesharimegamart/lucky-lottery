@@ -474,6 +474,10 @@ $('loadOlderClient').onclick = () => void loadClientHistoryPage(historyPageIndex
 $('previousClientHistory').onclick = () => void loadClientHistoryPage(historyPageIndex - 1);
 
 async function loadDailyEstimate(wallet, generation) {
+  const preference = httpsCallable(getFunctions(app, 'asia-south1'), 'walletCommissionPreference');
+  const {data} = await preference({action:'self'});
+  if (generation !== sessionGeneration) return;
+  if (!data.enabled) { $('daily').textContent = 'OFF'; return; }
   const config = await getDoc(doc(db, 'settings', 'walletCommissionRates'));
   if (generation !== sessionGeneration) return;
   const day = new Date(Date.now() + 19800000).toISOString().slice(0,10);

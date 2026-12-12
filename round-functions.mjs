@@ -70,6 +70,40 @@ export const getMyFunRoundEntries = onCall(options, request => {
   });
 });
 
+export const walletCommissionPreference = onCall(options, request => {
+  const data = request.data || {};
+  const self = data.action === 'self';
+  const actor = requireUser(request, !self);
+  const date = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  const preferences = db.collection('walletCommissionPreferences');
+  return execute(async () => {
+    if (data.action === 'list') {
+      const ids = Array.isArray(data.uids) ? data.uids : [];
+      if (ids.length > 100 || ids.some(uid => typeof uid !== 'string' || !/^[A-Za-z0-9]{20,128}$/.test(uid))) throw new RangeError('Invalid client IDs');
+      if (!ids.length) return {clients:[]};
+      const [snapshots, accounts] = await Promise.all([
+        db.getAll(...ids.map(uid => preferences.doc(uid))), getAuth().getUsers(ids.map(uid => ({uid}))),
+      ]);
+      const names = new Map(accounts.users.map(account => [account.uid,account.displayName]));
+      return {clients:snapshots.map(doc => ({uid:doc.id, enabled:doc.get('enabled') !== false, name:names.get(doc.id) || ''}))};
+    }
+    const uid = self ? actor : data.uid;
+    if (typeof uid !== 'string' || !/^[A-Za-z0-9]{20,128}$/.test(uid)) throw new RangeError('Invalid client ID');
+    const ref = preferences.doc(uid);
+    if (self) return {enabled:(await ref.get()).get('enabled') !== false};
+    if (data.action !== 'save' || typeof data.enabled !== 'boolean') throw new RangeError('Invalid commission setting');
+    return db.runTransaction(async tx => {
+      const [wallet, current] = await tx.getAll(db.collection('walletClients').doc(uid), ref);
+      if (!wallet.exists) throw new RangeError('Wallet missing');
+      const changes = (current.get('changes') || []).filter(change => change.date !== date);
+      changes.push({date, enabled:data.enabled});
+      changes.sort((a,b) => a.date.localeCompare(b.date));
+      tx.set(ref,{enabled:data.enabled,changes,updatedBy:actor,updatedAt:new Date()});
+      return {enabled:data.enabled, date};
+    });
+  });
+});
+
 export const dailyFunRoundTarget = onCall(options, request => {
   requireUser(request, true);
   return execute(() => manageDailyAutoTarget(db, request.data || {}));

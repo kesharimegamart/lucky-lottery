@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucky Lottery · Agent</title>
+<link rel="stylesheet" href="./agent-panel.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#142b43;font:16px system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:12px}header,.card{padding:16px;border-radius:14px}
+header{background:#142b43;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font-size:22px;margin:0}header small{color:#d3e4f3}
+.card{background:#fff;margin-top:12px;border:1px solid #d7e0e9}
+label{display:block;margin-bottom:12px}input{display:block;width:100%;min-height:44px;margin:5px 0 10px;border:1px solid #97aec2;border-radius:8px;padding:8px;font:inherit}
+button{cursor:pointer;background:#215281;color:#fff;border:0;border-radius:8px;padding:8px 10px;min-height:44px;font:inherit;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+.directory-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.directory-heading h2{font-size:19px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>Lucky Lottery</h1><small>Agent Console</small></div><button id="logout" hidden>Logout</button></header>
+<form id="login" class="card" hidden>
+<label>Agent ID<input name="code" autocomplete="username" required pattern="[A-Za-z0-9_-]{3,32}"></label>
+<label>Password<input name="password" autocomplete="current-password" type="password" required></label>
+<button>Sign in</button>
+</form>
+<p id="status" role="status"></p>
+<section id="agent" class="card agent-panel" hidden></section>
+</main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
+import {mountAgentPanel} from './agent-ui.mjs';
+const firebaseConfig = {
+  apiKey: "AIzaSyBrhG_hJeFqtXOro0HI7C9OLdjd2T4ahsY",
+  authDomain: "lucky-lottery-1d174.firebaseapp.com",
+  projectId: "lucky-lottery-1d174",
+  storageBucket: "lucky-lottery-1d174.firebasestorage.app",
+  messagingSenderId: "124480241873",
+  appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
+  measurementId: "G-TN1P1PTKJJ"
+};
+const app = initializeApp(firebaseConfig, 'lucky-lottery-agent');
+const auth = getAuth(app);
+const byId = id => document.getElementById(id);
+const login = byId('login');
+const panel = byId('agent');
+const logout = byId('logout');
+const status = byId('status');
+let generation = 0;
+logout.onclick = () => signOut(auth);
+login.onsubmit = async event => {
+  event.preventDefault();
+  const { code, password } = Object.fromEntries(new FormData(login));
+  const submit = login.querySelector('button');
+  submit.disabled = true;
+  status.textContent = '';
+  try {
+    await signInWithEmailAndPassword(auth, code.trim().toLowerCase() + '@agents.lucky-lottery.invalid', password);
+    login.reset();
+  } catch {
+    status.textContent = 'Could not sign in. Check your Agent ID and password.';
+  } finally {
+    submit.disabled = false;
+  }
+};
+onAuthStateChanged(auth, async user => {
+  const version = ++generation;
+  panel.replaceChildren();
+  panel.hidden = logout.hidden = true;
+  login.hidden = Boolean(user);
+  if (!user) return;
+  const refresh = mountAgentPanel(app, panel, false);
+  if (!(await refresh())) {
+    if (version !== generation) return;
+    const error = panel.querySelector('[role=status]').textContent;
+    await signOut(auth);
+    status.textContent = error;
+    return;
+  }
+  if (version !== generation) return;
+  status.textContent = '';
+  panel.hidden = logout.hidden = false;
+});
+</script>
+</body>
+</html>

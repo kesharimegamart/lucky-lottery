@@ -40,6 +40,18 @@ export function mountClientRounds(app) {
   const functions = getFunctions(app, 'asia-south1');
   const enter = httpsCallable(functions, 'enterFunRoundCart');
   const myEntries = httpsCallable(functions, 'getMyFunRoundEntries');
+  const categoryLocks = httpsCallable(functions, 'roundCategoryLocks');
+  let lockedCategories = new Set();
+
+  async function loadCategoryLocks() {
+    try {
+      const { data } = await categoryLocks({ action: 'get' });
+      lockedCategories = new Set(data.locked);
+      renderCart();
+    } catch (error) {
+      console.warn('Could not refresh category locks', error);
+    }
+  }
   const historyDay = document.getElementById('entryHistoryDay');
   const historyStatus = document.getElementById('entryHistoryStatus');
   const historyList = document.getElementById('entryHistoryList');
@@ -140,7 +152,11 @@ export function mountClientRounds(app) {
     const open = isOpen();
     openSlot.disabled = busy || !slot.value || day.value !== today;
     openSlot.textContent = open ? 'स्लॉट खोलें' : 'स्लॉट देखें';
-    for (const button of addButtons) button.disabled = busy || !open;
+    for (const button of addButtons) {
+      const locked = lockedCategories.has(button.dataset.category);
+      button.disabled = busy || !open || locked;
+      button.textContent = locked ? 'बंद' : 'जोड़ें';
+    }
     confirm.disabled = busy || !open || !cart.length;
     if (!isOpen() && !busy) {
       slotStatus.textContent = today !== day.value ? 'एंट्री सिर्फ़ आज के राउंड के लिए खुलती है।' :
@@ -253,6 +269,7 @@ export function mountClientRounds(app) {
       fields.append(add);
       card.append(title, fields);
       options.append(card);
+      add.dataset.category = category;
       addButtons.push(add);
     }
   }
@@ -285,6 +302,16 @@ export function mountClientRounds(app) {
         credit.className = 'cart-credit';
         credit.textContent = 'मैच पर ' + format(entry.quantity * rule.credit);
         label.append(name, credit);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'हटाएँ';
+        remove.disabled = busy;
+        remove.setAttribute('aria-label', name + ' हटाएँ');
+        remove.onclick = () => {
+          cart.splice(cart.indexOf(entry), 1);
+          renderCart();
+        };
+        label.append(remove);
         row.insertCell().textContent = format(entry.quantity);
         row.insertCell().textContent = format(entry.quantity * rule.cost);
 
@@ -322,9 +349,10 @@ export function mountClientRounds(app) {
     }
     if (isOpen()) { message.textContent = ''; slotStatus.textContent = ''; }
     renderCart();
+    void loadCategoryLocks();
   };
   function addSelection(row) {
-    if (busy || !availability()) return;
+    if (busy || !availability() || lockedCategories.has(row.category)) return;
     const rule = categories[row.category];
     try {
       entryRule(row.category, row.pick, row.position);
@@ -363,6 +391,7 @@ export function mountClientRounds(app) {
       void loadMyEntries();
     } catch (error) {
       message.textContent = error.message;
+      void loadCategoryLocks();
     } finally {
       busy = day.disabled = slot.disabled = false;
       renderCart();
@@ -372,6 +401,7 @@ export function mountClientRounds(app) {
   if (view.get('view') === 'round') document.body.classList.add('round-page');
   availability();
   window.setInterval(availability, 1000);
+  window.setInterval(() => { if (activeSlot) void loadCategoryLocks(); }, 60000);
   return () => {
     slotCarts.clear();
     orderRequests.clear();

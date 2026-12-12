@@ -161,6 +161,10 @@ body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{di
 .round-entry-box th:first-child,.round-entry-box td:first-child{text-align:left}
 .round-entry-box td small{display:block;color:#71503a;font-size:11px}
 .round-entry-box tbody tr:last-child td{border-bottom:0}
+.wrap>.fun-footer{text-align:right;margin:4px 0}
+.fun-footer .fun-terms{margin:0}
+.fun-footer .fun-terms>summary{font-size:10px;padding:4px 0}
+.fun-footer .fun-terms-body{text-align:left;font-size:11px;padding:5px 8px}
 </style></head><body><header class="wallet-pin" id="walletPin" hidden>
 <a href="./index.html">Lucky Lottery</a>
 <div class="wallet-pin-meta">
@@ -230,7 +234,7 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountClientRounds} from './round-ui.mjs?v=client-entry-detail-1';
+import {mountClientRounds} from './round-ui.mjs?v=win-columns-1';
 const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
@@ -265,7 +269,7 @@ loginButton.onclick = async () => {
     clearTimeout(lookupTimer);
     loginProgress('Password जाँचा जा रहा है…');
     signedInClient = await signInWithEmailAndPassword(auth, login.exists() ? login.data().email : emailForClient(id), password);
-    try { sessionStorage.setItem('luckyClientId:' + signedInClient.user.uid, id); } catch {}
+    try { localStorage.setItem('luckyClientId:' + signedInClient.user.uid, id); } catch {}
     if (auth.currentUser?.uid === signedInClient.user.uid) {
       const name = $('pinClient').dataset.clientName;
       $('pinClient').textContent = name && name !== id ? name + ' · ' + id : id;
@@ -445,7 +449,7 @@ onAuthStateChanged(auth, async user => {
     $('principal').textContent = fmt(wallet.principalCoins);
     const clientName = String(wallet.name || user.displayName || '').trim();
     let clientId = '';
-    try { clientId = sessionStorage.getItem('luckyClientId:' + user.uid) || ''; } catch {}
+    try { clientId = localStorage.getItem('luckyClientId:' + user.uid) || sessionStorage.getItem('luckyClientId:' + user.uid) || ''; } catch {}
     $('pinClient').dataset.clientName = clientName;
     $('pinClient').textContent = clientName && clientId && clientName !== clientId ? clientName + ' · ' + clientId :
       clientName || clientId || 'Client';

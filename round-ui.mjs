@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
-import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=client-entry-detail-1';
+import { categories, entryRule, entryCutoffMs, summarizeRoundEntries, exactEntryPositions, estimateRoundOutcome, closestRoundOutcome } from './round-rules.mjs?v=win-columns-1';
 
 function todayIst() {
   return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -513,6 +513,8 @@ export function mountAdminRounds(app, lookupClientName = async () => '') {
       }
       row.insertCell().textContent = format(entry.quantity ?? 1);
       row.insertCell().textContent = format(entry.cost);
+      row.insertCell().textContent = format((entry.quantity ?? 1) * categories[entry.category].credit);
+      row.insertCell().textContent = entry.creditedCoins == null ? '—' : format(entry.creditedCoins);
       return row;
     }));
     clientEmpty.hidden = matching.length > 0;
@@ -557,14 +559,16 @@ export function mountAdminRounds(app, lookupClientName = async () => '') {
       row => title(row.category) + ' ' + row.pick + (row.position && row.position !== '123' ? ' · ' + labels[row.position] : ''),
       numberCategory.value);
     writeRows(categoryTable, rankedCategories.map(row => [
-      title(row.category), format(row.quantity), format(row.coins), format(row.credited),
+      title(row.category), format(row.quantity), format(row.coins),
+      categories[row.category].range ? format(row.quantity * categories[row.category].credit) : 'नीचे देखें',
+      format(row.credited),
     ]));
     const matches = rankedNumbers.filter(row =>
       (!numberCategory.value || row.category === numberCategory.value) &&
       [row.category, row.pick, labels[row.position]].some(value => String(value ?? '').toLowerCase().includes(query)));
     writeRows(exactTable, matches.map(row => [
       title(row.category), labels[row.position] || '—', row.pick,
-      format(row.quantity), format(row.coins), format(row.credited),
+      format(row.quantity), format(row.coins), format(row.quantity * categories[row.category].credit), format(row.credited),
     ]));
     form.querySelector('[data-no-number-totals]').hidden = matches.length > 0;
   }

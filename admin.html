@@ -125,20 +125,20 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 <section><h4>सबसे ज़्यादा लगा नंबर</h4><p data-top-number>—</p></section>
 </div>
 <h4>कैटेगरी का हिसाब · सबसे ज़्यादा Coins पहले</h4>
-<div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>कुल एंट्री</th><th>लगे Coins</th><th>जुड़े Coins</th></tr></thead><tbody data-category-totals></tbody></table></div>
+<div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>कुल एंट्री</th><th>लगे Coins</th><th>मैच पर</th><th>जुड़े Coins</th></tr></thead><tbody data-category-totals></tbody></table></div>
 <h4>Single, Double और Triple के नंबरों का कुल हिसाब</h4>
 <div class="round-filters">
 <label>कैटेगरी <select name="numberCategory"><option value="">सभी</option><option value="single">Single</option><option value="double">Double</option><option value="triple">Triple</option></select></label>
 <label>नंबर खोजें <input type="search" name="filter" placeholder="जैसे 07"></label>
 </div>
-<div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>जगह</th><th>नंबर</th><th>कुल एंट्री</th><th>लगे Coins</th><th>जुड़े Coins</th></tr></thead><tbody data-number-totals></tbody></table></div>
+<div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>जगह</th><th>नंबर</th><th>कुल एंट्री</th><th>लगे Coins</th><th>मैच पर</th><th>जुड़े Coins</th></tr></thead><tbody data-number-totals></tbody></table></div>
 <p data-no-number-totals hidden>इस चुनाव के लिए कोई नंबर एंट्री नहीं मिली।</p>
 </div></details>
 <details class="round-report-box" data-client-entry-box>
 <summary>Client Entry History <span data-client-line-count></span></summary>
 <div class="round-report-body">
 <label>नाम या Client ID खोजें <input type="search" name="clientEntryFilter" placeholder="नाम या ID"></label>
-<div class="round-client-table"><table><thead><tr><th>Client</th><th>एंट्री</th><th>Qty</th><th>Coins</th></tr></thead><tbody data-client-entry-rows></tbody></table></div>
+<div class="round-client-table"><table><thead><tr><th>Client</th><th>एंट्री</th><th>Qty</th><th>लगे Coins</th><th>मैच पर</th><th>जुड़े Coins</th></tr></thead><tbody data-client-entry-rows></tbody></table></div>
 <p data-client-entry-empty hidden>कोई एंट्री नहीं मिली।</p>
 </div></details>
 <section class="round-calculator" aria-labelledby="roundCalculatorTitle">
@@ -185,7 +185,7 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountAdminRounds} from './round-ui.mjs?v=client-entry-detail-1';
+import {mountAdminRounds} from './round-ui.mjs?v=win-columns-1';
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const loadRoundActivity = mountAdminRounds(app, async uid => {
   const snapshot = await getDoc(doc(db, 'walletClients', uid));

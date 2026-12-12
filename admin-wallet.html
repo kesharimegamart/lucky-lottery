@@ -354,7 +354,7 @@ onSnapshot(doc(db,'settings','cricketNotice'),()=>cricketPanel?.('refresh'),()=>
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
-    const {mountCricket}=await import('./cricket-ui.mjs?v=3');
+    const {mountCricket}=await import('./cricket-ui.mjs?v=4');
     if (!(admin() && !$('cricketView').hidden)) return;
     cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),true);
     cricketPanel(true);

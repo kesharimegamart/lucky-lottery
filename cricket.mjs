@@ -47,21 +47,60 @@ export async function cricketAction(db, uid, admin, data) {
   const {action, matchId, slot, market, pick, score, requestId} = data;
   const games = db.collection('cricketMatches');
   const current = db.collection('cricketConfig').doc('current');
-  if (action === 'view') {
+  if (action === 'view' || action === 'history') {
     const id = (await current.get()).get('id');
     const match = id ? (await games.doc(id).get()).data() : null;
-    if (admin) return {match, entries:[]};
+    if (admin) return {match, entries:[],singleReceipt:true};
     await db.runTransaction(async tx => {
       await checkEntryAccess(db,tx,uid,[]);
       ensure((await tx.get(walletRef(db,uid))).get('active') === true,'Wallet लॉक है।','permission-denied');
     });
-    const history = await personal(db,uid).orderBy('createdAt','desc').limit(50).get();
-    return {match, entries:history.docs.map(doc => {
-      const {name,slot,pick,status,credited,createdAt,score} = doc.data();
-      return {name,slot,pick,status,credited,score,time:createdAt.toMillis()};
+    let query = personal(db,uid).orderBy('createdAt','desc');
+    if (action === 'history') {
+      validId(data.cursor);
+      const cursor = await personal(db,uid).doc(data.cursor).get();
+      ensure(cursor.exists,'Refresh करें।');
+      query=query.startAfter(cursor);
+    }
+    const history = await query.limit(51).get();
+    return {match, singleReceipt:true, cursor:history.size>50?history.docs[49].id:null, entries:history.docs.slice(0,50).map(doc => {
+      const {name,matchId,market,cost,slot,pick,status,credited,createdAt,score} = doc.data();
+      return {id:doc.id,name,matchId,market,cost,slot,pick,status,credited,score,time:createdAt.toMillis()};
     })};
   }
-  if (action !== 'enter') ensure(admin, 'Admin access required','permission-denied');
+  const entering = action === 'enter' || action === 'enterAmount';
+  if (!entering) ensure(admin, 'Admin access required','permission-denied');
+  if (action === 'reports') {
+    let query=games.orderBy('createdAt','desc');
+    if(data.cursor){
+      validId(data.cursor);
+      const last=await games.doc(data.cursor).get();
+      ensure(last.exists,'Refresh करें।');
+      query=query.startAfter(last);
+    }
+    const list=await query.limit(11).get();
+    return {matches:list.docs.slice(0,10).map(d=>({id:d.id,name:d.get('name')})),cursor:list.size>10?list.docs[9].id:null};
+  }
+  if (action === 'report') {
+    validId(matchId);
+    ensure((await games.doc(matchId).get()).exists,'मैच नहीं मिला।');
+    const users=await db.collection('cricketUsers').listDocuments();
+    const entries=[];
+    for(let i=0;i<users.length;i+=12) await Promise.all(users.slice(i,i+12).map(async user=>{
+      const rows=await personal(db,user.id).where('matchId','==',matchId).get();
+      if(rows.empty)return;
+      const [wallet,owner]=await db.getAll(walletRef(db,user.id),db.collection('walletAgentOwners').doc(user.id));
+      const agent=owner.exists?await db.collection('walletAgents').doc(owner.get('agentUid')).get():null;
+      const code=owner.get('code') || (await db.collection('walletLoginIds').where('uid','==',user.id).limit(1).get()).docs[0]?.id || user.id;
+      const client=owner.get('name') || wallet.get('name') || '';
+      const source=agent?(agent.get('code')||owner.get('agentUid')):'Direct';
+      for(const doc of rows.docs){
+        const {slot,market,pick,cost,status,credited,score,createdAt}=doc.data();
+        entries.push({client,code,source,slot,market,pick,cost,status,credited,score,time:createdAt.toMillis()});
+      }
+    }));
+    return {entries:entries.sort((a,b)=>b.time-a.time)};
+  }
   if (action === 'create') {
     validId(requestId);
     const name = typeof data.name === 'string' ? data.name.trim() : '';
@@ -83,25 +122,29 @@ export async function cricketAction(db, uid, admin, data) {
   validId(matchId);
   ensure(slots.includes(slot), 'Invalid slot');
   const match = games.doc(matchId);
-  if (action === 'enter') {
+  if (entering) {
+    const cost = action==='enterAmount' ? data.cost : 100;
+    ensure(Number.isSafeInteger(cost) && cost>=100 && cost%100===0,'100 के गुणक में भरें।','invalid-argument');
     validId(requestId);
     checkPick(slot,market,pick);
+    const prize = cost/100*rates[market];
+    ensure(Number.isSafeInteger(prize),'Invalid amount','invalid-argument');
     ensure(!admin,'Client login required');
     const entry = personal(db,uid).doc(requestId);
     return db.runTransaction(async tx => {
       const [game, wallet, duplicate] = await tx.getAll(match,walletRef(db,uid),entry);
       if (duplicate.exists) {
         const old = duplicate.data();
-        ensure(old.matchId===matchId && old.slot===slot && old.market===market && old.pick===pick,'Request already used');
+        ensure(old.matchId===matchId && old.slot===slot && old.market===market && old.pick===pick && old.cost===cost,'Request already used');
         return {ok:true};
       }
       ensure(game.get('board')?.[slot]?.state === 'open','स्लॉट बंद है।');
       ensure(wallet.get('active') === true,'Wallet लॉक है।','permission-denied');
       await checkEntryAccess(db,tx,uid,[market === 'parity' ? pick : market]);
       const now = new Date();
-      const row = {uid,name:game.get('name'),matchId,slot,market,pick,cost:100,prize:rates[market],
+      const row = {uid,name:game.get('name'),matchId,slot,market,pick,cost,prize,
         createdAt:now, status:'pending',credited:0,score:null};
-      post(tx,wallet,'cricket_in_'+requestId,-100,'round_entry',row,now);
+      post(tx,wallet,'cricket_in_'+requestId,-cost,'round_entry',row,now);
       tx.create(entry,row);
       tx.create(pending(match,slot).doc(),{uid,requestId});
       return {ok:true};

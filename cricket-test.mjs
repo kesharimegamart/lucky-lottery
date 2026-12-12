@@ -29,7 +29,7 @@ try {
   }
   assert.ok((await db.doc('settings/cricketNotice').get()).exists);
   await db.doc('walletClients/direct').set({active:true,principalCoins:99,commissionCoins:0});
-  const direct=()=>cricketAction(db,'direct',false,{action:'enter',slot:'1-6',matchId:id,requestId:randomUUID(),market:'single',pick:'0'});
+  const direct=()=>cricketAction(db,'direct',false,{action:'enter',slot:'1-10',matchId:id,requestId:randomUUID(),market:'single',pick:'0'});
   await assert.rejects(direct(),/Coins/);
   await db.doc('walletClients/direct').update({principalCoins:100});
   await direct();
@@ -77,10 +77,28 @@ try {
   assert.equal(view.match.board['1-15'].state,'cancelled');
   assert.equal(view.match.board['1-20'].state,'result');
   assert.equal((await wallet.collection('transactions').get()).size,11);
-  for(const s of ['1-6','1-10','2-6','2-10']) {
+  const batch={action:'enterAmount',slot:'1-6',market:'single',pick:'7',cost:2000,requestId:randomUUID()};
+  for(const cost of [0,null,150,-100,7000,'2000',2000.5]) await assert.rejects(send({...batch,cost},false));
+  await Promise.all([send(batch,false),send(batch,false)]);
+  await assert.rejects(send({...batch,cost:500},false));
+  assert.equal(await balance(),4789);
+  assert.equal((await wallet.collection('transactions').get()).size,12);
+  const receipt=(await send({action:'view'},false)).entries.filter(e=>e.id===batch.requestId);
+  assert.equal(receipt.length,1);assert.equal(receipt[0].cost,2000);
+  await assert.rejects(send({action:'report'},false),/Admin/);
+  await assert.rejects(send({action:'reports'},false),/Admin/);
+  assert.equal((await send({action:'reports'})).matches[0].id,id);
+  const report=(await send({action:'report'})).entries;
+  assert.equal(report.filter(e=>e.cost===2000 && e.source==='agent').length,1);
+  assert.ok(report.some(e=>e.source==='Direct'));
+  await action('1-6','lock','open');await action('1-6','result','locked',57);await settle('1-6');await settle('1-6');
+  assert.equal(await balance(),24589);
+  await send({...batch,slot:'2-6',requestId:randomUUID()},false);
+  for(const s of ['1-10','2-6','2-10']) {
     await action(s,'lock','open'); await action(s,'cancel','locked'); await settle(s);
   }
   assert.equal((await db.doc('walletClients/direct').get()).get('principalCoins'),100);
+  assert.equal(await balance(),24589);
   await send({action:'create',name:'Next',requestId:randomUUID()});
   await assert.rejects(enter('1-6','single','1'));
   for(const score of [0,7,10,100,157,200]) {

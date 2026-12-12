@@ -172,10 +172,15 @@ body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{di
 #clientNameSetup form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
 #clientNameSetup form input,#clientNameSetup form button{min-height:44px;margin:4px 0 0}
 #clientNameSetup form p{grid-column:1/-1;margin:0;font-size:12px}
+.pin-identity{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.wallet-pin-meta #pinClient:empty,.wallet-pin-meta #pinSetName[hidden]{display:none}
+.wallet-pin-meta #pinSetName{margin:0;padding:3px 6px;min-height:26px;border:1px solid #ac7c58;background:transparent;color:#ffe5a5;border-radius:5px;font-size:11px;white-space:nowrap}
+#clientNameSetup{scroll-margin-top:58px}
 </style></head><body><header class="wallet-pin" id="walletPin" hidden>
 <a href="./index.html">Lucky Lottery</a>
 <div class="wallet-pin-meta">
-<strong class="pin-client-name" id="pinClient">Client</strong>
+<div class="pin-identity"><strong class="pin-client-name" id="pinClient"></strong>
+<button type="button" id="pinSetName" hidden>नाम सेट करें</button></div>
 <span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Mool: <b id="pinMool">—</b> · Exp: <b id="pinExposure">—</b></span>
 </div>
 </header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">CLIENT FUN COIN WALLET • केवल मनोरंजन के Virtual Coins</p><section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
@@ -303,11 +308,18 @@ function showWalletIdentity(user, walletName = '') {
   let clientId = '';
   try { clientId = localStorage.getItem('luckyClientId:' + user.uid) || sessionStorage.getItem('luckyClientId:' + user.uid) || ''; } catch {}
   $('pinClient').dataset.clientName = name;
-  $('pinClient').textContent = name || clientId || 'Client';
+  $('pinClient').textContent = name || clientId;
+  $('pinSetName').hidden = Boolean(name);
   $('who').textContent = name && clientId && name !== clientId ? name + ' · ' + clientId : name || clientId || 'Client Wallet';
   $('clientNameSetup').hidden = Boolean(name);
 }
 const nameForm = $('clientNameForm');
+$('pinSetName').onclick = () => {
+  const details = $('clientNameSetup');
+  details.open = true;
+  details.scrollIntoView({block:'start'});
+  nameForm.elements.displayName.focus({preventScroll:true});
+};
 nameForm.onsubmit = async event => {
   event.preventDefault();
   const user = auth.currentUser;
@@ -319,7 +331,7 @@ nameForm.onsubmit = async event => {
   try {
     await updateProfile(user, { displayName: name });
     if (auth.currentUser?.uid !== user.uid) return;
-    showWalletIdentity(user);
+    showWalletIdentity(user, name);
     nameForm.reset();
   } catch {
     $('clientNameStatus').textContent = 'नाम सेव नहीं हुआ। फिर कोशिश करें।';

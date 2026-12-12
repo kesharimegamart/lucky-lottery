@@ -1,3 +1,4 @@
+import { agentRefs, manageAgentWallet, manageCategoryLocks } from './agent-wallet.mjs';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
@@ -25,6 +26,7 @@ async function execute(work) {
   try {
     return await work();
   } catch (error) {
+    if (error instanceof HttpsError) throw error;
     if (error instanceof RangeError || error instanceof TypeError) {
       throw new HttpsError('invalid-argument', error.message);
     }
@@ -37,6 +39,28 @@ async function execute(work) {
     throw new HttpsError('internal', 'The server could not complete the request');
   }
 }
+
+export const agentWallet = onCall(options, request => {
+  const actor = requireUser(request);
+  return execute(() => manageAgentWallet(db, getAuth(), actor, actor === adminUid, request.data || {}));
+});
+
+export const roundCategoryLocks = onCall(options, request => {
+  const actor = requireUser(request);
+  return execute(() => manageCategoryLocks(db, request.data || {}, actor === adminUid));
+});
+
+async function linkedAgentAccess(uid) {
+  const { owners, agents } = agentRefs(db);
+  const owner = await owners.doc(uid).get();
+  const allowed = !owner.exists || (await agents.doc(owner.get('agentUid'))).get('active') === true;
+  return { allowed, linked: owner.exists };
+}
+
+export const agentClientAccess = onCall(options, request => {
+  const uid = requireUser(request);
+  return execute(() => linkedAgentAccess(uid));
+});
 
 export const enterFunRound = onCall(options, request => {
   const uid = requireUser(request);
@@ -51,6 +75,7 @@ export const enterFunRoundCart = onCall(options, request => {
 export const getMyFunRoundEntries = onCall(options, request => {
   const uid = requireUser(request);
   return execute(async () => {
+    if (!(await linkedAgentAccess(uid)).allowed) throw new HttpsError('permission-denied', 'Your Agent is locked');
     const day = request.data?.day;
     if (typeof day !== 'string') throw new RangeError('Invalid day');
     roundTimeMs(day + '_10-00');

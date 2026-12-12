@@ -366,6 +366,7 @@ passwordForm.onsubmit = async event => {
   button.disabled = true;
   feedback.textContent = '';
   try {
+    await requireAgentAccess();
     await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current));
     if (auth.currentUser?.uid !== user.uid) throw Error('लॉगिन सेशन बदल गया। फिर से लॉगिन करें।');
     await updatePassword(user, next);
@@ -396,7 +397,7 @@ function loadClientLedgerRound(roundId) {
 function makeHistoryRow(t) {
   const type = typeof t.type === 'string' ? t.type : '';
   const known = Object.prototype.hasOwnProperty.call(historyTypes,type);
-  const roundTitles = {round_entry: 'Round Entry', round_win: 'Round Win', round_refund: 'Round Refund'};
+  const roundTitles = {round_entry: 'Round Entry', round_win: 'Round Win', round_refund: 'Round Refund', 'Agent deposit': 'Agent Deposit', 'Agent withdrawal': 'Agent Withdrawal'};
   const meta = known ? {...historyTypes[type]} : {title:type.replace(/_/g,' ') || 'Transaction',direction:'neutral'};
   if (Object.hasOwn(roundTitles, t.reason)) meta.title = roundTitles[t.reason];
   const item = document.createElement('div');
@@ -451,6 +452,7 @@ async function loadClientHistoryPage(index, reset = false) {
   $('previousClientHistory').disabled = $('loadOlderClient').disabled = true;
   $('history').textContent = 'History लोड हो रही है…';
   try {
+    await requireAgentAccess();
     const clauses = [orderBy('createdAt', 'desc'), limit(historyPageSize + 1)];
     if (index > 0) clauses.push(startAfter(historyPages[index - 1].docs.at(-1)));
     const snapshot = await getDocs(query(collection(db, 'walletClients', user.uid, 'transactions'), ...clauses));
@@ -489,8 +491,16 @@ async function loadDailyEstimate(wallet, generation) {
 }
 
 const recordRoundLogin = mountClientRounds(app);
+const agentAccess = httpsCallable(getFunctions(app, 'asia-south1'), 'agentClientAccess');
+let accessTimer;
+async function requireAgentAccess() {
+  const { data } = await agentAccess();
+  if (!data.allowed) throw Error('आपका Agent लॉक है। Admin से संपर्क करें।');
+  return data.linked;
+}
 onAuthStateChanged(auth, async user => {
   const generation = ++sessionGeneration;
+  clearInterval(accessTimer);
   if (unsubscribe) { unsubscribe(); unsubscribe = null; }
   historyPages = [];
   historyPageIndex = 0;
@@ -515,6 +525,8 @@ onAuthStateChanged(auth, async user => {
     if (generation !== sessionGeneration) return;
     if (!snap.exists()) throw Error('आपका Wallet अभी नहीं बनाया गया');
     const wallet = snap.data();
+    const agentLinked = await requireAgentAccess();
+    if (generation !== sessionGeneration) return;
     if (!wallet.active) throw Error('आपका Wallet लॉक है। Admin से संपर्क करें।');
     showWalletIdentity(user, wallet.name);
     $('principal').textContent = fmt(wallet.principalCoins);
@@ -525,6 +537,14 @@ onAuthStateChanged(auth, async user => {
     $('total').textContent = fmt(wallet.principalCoins + wallet.commissionCoins);
     $('panel').classList.remove('hidden');
     say('Wallet लोड हो गया');
+    if (agentLinked) accessTimer = setInterval(async () => {
+      try { await requireAgentAccess(); }
+      catch (error) {
+        if (generation !== sessionGeneration) return;
+        await signOut(auth);
+        say(error.message, true);
+      }
+    }, 15000);
     void recordRoundLogin();
     unsubscribe = onSnapshot(walletRef, async snapshot => {
       if (generation !== sessionGeneration || snapshot.metadata.fromCache) return;

@@ -159,13 +159,13 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 .wallet-round-body th,.wallet-round-body td{padding:5px 3px;border-bottom:1px solid #e3eaf2}
 .wallet-round-body td small{display:block}
 .wallet-round-body p{margin:6px 0;font-weight:700}
-</style></head><body><main class="wrap"><header class="brand admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header>
+</style><link rel="stylesheet" href="./agent-panel.css"></head><body><main class="wrap"><header class="brand admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header>
 <section class="card hidden" id="login"><h2>Admin Login</h2><label for="email">Admin Email</label><input autocomplete="username" id="email" placeholder="Email डालें" type="email"/><label for="password">Password</label><input autocomplete="current-password" id="password" placeholder="Password डालें" type="password"/><div style="margin-top:17px"><button id="loginBtn" style="width:100%">Login करें</button></div></section>
 <section class="hidden" id="panel"><div class="admin-page-heading"><h2>Wallet &amp; Commission</h2><button class="secondary" id="logoutBtn">Logout</button></div>
 <nav class="admin-nav admin-console-tabs" aria-label="Admin">
 <button type="button" data-admin-screen="dashboard">Dashboard</button>
 <button type="button" data-admin-screen="clients">Clients</button>
-<button type="button" data-admin-screen="add">Add Client</button>
+<button type="button" data-admin-screen="agents">Agents</button>
 <a class="admin-nav-link" href="./admin.html">Rounds</a>
 </nav>
 <section class="card admin-dashboard" id="dashboardView">
@@ -179,6 +179,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 <p class="dashboard-next">Next round <strong id="dashNextRound">—</strong></p>
 <div class="dashboard-links"><button type="button" data-admin-screen="clients">Client List</button><button type="button" data-admin-screen="add">Add Client</button><a href="./admin.html">Round Activity</a></div>
 </section>
+<section class="card agent-panel" id="agentsView" hidden></section>
 <div id="walletView" hidden>
 <details class="card" id="commissionSettings"><summary>Commission Settings</summary>
 <p class="muted" id="commissionCurrent"></p>
@@ -211,6 +212,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 </section>
 <p aria-live="polite" class="muted" id="status" role="status"></p><p class="foot">केवल Virtual Fun Coins • कोई वास्तविक पैसा, जमा या नकद निकासी नहीं</p></main><script type="module">
 import {ledgerEntryOutcome,ledgerTransactionTitle} from './round-history.mjs?v=ledger-detail-1';
+import {mountAgentPanel} from './agent-ui.mjs';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
 import {initializeApp,deleteApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword,deleteUser,initializeAuth,inMemoryPersistence,updateProfile} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
@@ -321,11 +323,13 @@ $('closeWalletDialog').onclick = () => walletDialog.close();
 const commissionPreference = httpsCallable(getFunctions(app, 'asia-south1'), 'walletCommissionPreference');
 let expandedClientUid = '';
 let preferencesReady = false;
+const refreshAgents = mountAgentPanel(app, $('agentsView'), true);
 
 function showAdminScreen(view) {
-  for (const [name, id] of [['dashboard','dashboardView'],['clients','walletView'],['add','clientForm']]) {
+  for (const [name, id] of [['dashboard','dashboardView'],['clients','walletView'],['add','clientForm'],['agents','agentsView']]) {
     $(id).hidden = name !== view;
   }
+  if (view === 'agents' && admin()) void refreshAgents();
   for (const button of document.querySelectorAll('.admin-console-tabs [data-admin-screen]')) {
     if (button.dataset.adminScreen === view) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');

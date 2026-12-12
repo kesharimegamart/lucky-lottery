@@ -83,17 +83,70 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 #adminRoundActivity .daily-auto{margin:8px 0 14px;padding:8px;border:1px solid #c9d9eb;border-radius:8px;background:#edf4fc}
 #adminRoundActivity .daily-auto h5{margin:0;font-size:14px}
 #adminRoundActivity .daily-auto p{margin:6px 0;font-size:12px}
+#adminRoundActivity .round-report-box{border:1px solid #d1dce7;border-radius:9px;overflow:hidden;margin:9px 0;background:#fff}
+#adminRoundActivity .round-report-box>summary{min-height:44px;padding:10px 12px;background:#eef4fa;color:#183d60;font-weight:750;cursor:pointer}
+#adminRoundActivity .round-report-box>summary span{float:right;font-size:12px;color:#526d84}
+#adminRoundActivity .round-report-body{padding:6px 9px 10px}
+#adminRoundActivity .round-client-table{overflow:auto}
+#adminRoundActivity .round-client-table td:nth-child(2),#adminRoundActivity .round-client-table th:nth-child(2){text-align:left}
+#adminRoundActivity .round-client-table td small{display:block;color:#50647a;font-size:11px}
+#adminRoundActivity .round-client-table td:nth-child(-n+2){overflow-wrap:anywhere}
+#adminRoundActivity{min-width:0}
+#adminRoundActivity .row,#adminRoundActivity .round-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+#adminRoundActivity input,#adminRoundActivity select,#adminRoundActivity textarea{min-width:0;max-width:100%}
+#adminRoundActivity .round-primary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+#adminRoundActivity .round-primary-actions button{min-height:44px;margin:0}
+#adminRoundActivity [data-round-totals]{margin:6px 0 8px;border-left:3px solid #2a618e;font-size:14px}
+#adminRoundActivity .round-calculator{margin-top:12px;padding:10px 0 0;border:0;background:transparent}
+#adminRoundActivity .daily-auto{margin:5px 0 8px;padding:10px}
+#adminRoundActivity .daily-auto .round-manual button{min-height:44px}
+#adminRoundActivity .round-tool-box,.legacy-result-tools{border:1px solid #d5e1ed;border-radius:9px;background:#fff;margin:8px 0;padding:0 10px}
+#adminRoundActivity .round-tool-box>summary,.legacy-result-tools>summary{min-height:44px;padding:10px 0;color:#234662;font-weight:750;cursor:pointer}
+#adminRoundActivity .round-tool-body{padding:0 0 9px}
+#adminRoundActivity .round-report-box>summary{background:#edf4fb}
+#adminRoundActivity .round-targets button{min-height:44px}
+@media(max-width:540px){#adminRoundActivity .round-calculator h4{font-size:15px}#adminRoundActivity .round-tool-box>summary{font-size:13px}}
+.admin-switch.admin-console-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.admin-console-tabs a,.admin-console-tabs span{min-height:44px;padding:5px 3px;font-size:12px}
 </style></head><body>
 <header class="admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header><main class="wrap">
 <div id="loginPanel" class="panel"><h2 style="color:#ffe34d;margin-top:0">Admin Login</h2><label>Admin Email</label><input id="email" type="email" autocomplete="username" placeholder="अपना Firebase login email डालें"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="पासवर्ड"><div class="actions"><button class="primary" id="loginBtn">Login</button><a href="./" class="admin-public-link">Public Website</a></div><div class="msg" id="loginMsg"></div></div>
 <div id="managePanel" class="panel hidden"><div class="top admin-page-heading"><h2>Results Management</h2><button class="secondary" id="logoutBtn">Logout</button></div><div class="msg" id="who"></div>
-<nav class="admin-switch" aria-label="Admin sections"><a href="./admin-wallet.html">← Wallet &amp; Commission</a><span aria-current="page">Results</span></nav>
+<nav class="admin-switch admin-console-tabs" aria-label="Admin">
+<a href="./admin-wallet.html">Dashboard</a>
+<a href="./admin-wallet.html#clients">Clients</a>
+<a href="./admin-wallet.html#add">Add Client</a>
+<span aria-current="page">Rounds</span>
+</nav>
 <form class="result-entry-card" id="adminRoundActivity">
 <h3>Round Activity</h3>
 <div class="row"><label>तारीख <input type="date" name="day" required></label>
 <label>राउंड <select name="slot"></select></label></div>
-<div class="actions"><button type="submit" value="open">Open Entries</button>
-<button type="submit" value="view">View Activity</button></div>
+<div class="round-primary-actions">
+<button type="submit" value="view">हिसाब रिफ्रेश करें</button>
+<button type="submit" value="open" class="secondary">एंट्री खोलें</button></div>
+<output name="message" aria-live="polite"></output>
+<p data-round-totals>स्लॉट का हिसाब लोड हो रहा है…</p>
+<details class="round-report-box"><summary>कैटेगरी और नंबर का कुल हिसाब</summary><div class="round-report-body"><div class="round-leaders" aria-label="सबसे ज़्यादा लगे Coins">
+<section><h4>सबसे ज़्यादा लगी कैटेगरी</h4><p data-top-category>—</p></section>
+<section><h4>सबसे ज़्यादा लगा नंबर</h4><p data-top-number>—</p></section>
+</div>
+<h4>कैटेगरी का हिसाब · सबसे ज़्यादा Coins पहले</h4>
+<div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>कुल एंट्री</th><th>लगे Coins</th><th>मैच पर</th><th>जुड़े Coins</th></tr></thead><tbody data-category-totals></tbody></table></div>
+<h4>Single, Double और Triple के नंबरों का कुल हिसाब</h4>
+<div class="round-filters">
+<label>कैटेगरी <select name="numberCategory"><option value="">सभी</option><option value="single">Single</option><option value="double">Double</option><option value="triple">Triple</option></select></label>
+<label>नंबर खोजें <input type="search" name="filter" placeholder="जैसे 07"></label>
+</div>
+<div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>जगह</th><th>नंबर</th><th>कुल एंट्री</th><th>लगे Coins</th><th>मैच पर</th><th>जुड़े Coins</th></tr></thead><tbody data-number-totals></tbody></table></div>
+<p data-no-number-totals hidden>इस चुनाव के लिए कोई नंबर एंट्री नहीं मिली।</p>
+</div></details>
+<details class="round-report-box" data-client-entry-box>
+<summary>Client Entry History <span data-client-line-count></span></summary>
+<div class="round-report-body">
+<label>नाम या Client ID खोजें <input type="search" name="clientEntryFilter" placeholder="नाम या ID"></label>
+<div class="round-client-table"><table><thead><tr><th>Client</th><th>एंट्री</th><th>Qty</th><th>लगे Coins</th><th>मैच पर</th><th>रिज़ल्ट</th></tr></thead><tbody data-client-entry-rows></tbody></table></div>
+<p data-client-entry-empty hidden>कोई एंट्री नहीं मिली।</p>
+</div></details>
 <section class="round-calculator" aria-labelledby="roundCalculatorTitle">
 <h4 id="roundCalculatorTitle">रिज़ल्ट का हिसाब</h4>
 <section class="daily-auto">
@@ -106,39 +159,24 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 <p data-auto-status role="status">Auto स्थिति लोड हो रही है…</p>
 <button type="submit" value="auto-off" class="secondary">Auto बंद करें</button>
 </section>
-<div class="round-targets">
+<details class="round-tool-box"><summary>Manual और एक स्लॉट का हिसाब</summary><div class="round-tool-body"><div class="round-targets">
 <section><h5>Company Win</h5><div><button type="button" data-target="90">90%</button><button type="button" data-target="60">60%</button><button type="button" data-target="40">40%</button><button type="button" data-target="20">20%</button><button type="button" data-target="0">0%</button></div></section>
 <section><h5>Client Win</h5><div><button type="button" data-target="-90">+90%</button><button type="button" data-target="-60">+60%</button><button type="button" data-target="-40">+40%</button><button type="button" data-target="-20">+20%</button><button type="button" data-target="-10">+10%</button></div></section>
 </div>
 <div class="round-manual"><label>Manual नंबर <input name="number" inputmode="numeric" maxlength="3" placeholder="000–999"></label><button type="button" data-manual-preview>हिसाब देखें</button></div>
 <p class="round-estimate" data-estimate role="status"></p>
 <button type="submit" value="lock">नंबर लॉक करें</button>
-</section>
-<details><summary>पूरे दिन का शेड्यूल</summary>
+</div></details></section>
+<details class="round-tool-box"><summary>पूरे दिन के नंबर हाथ से सेट करें</summary>
 <label>हर लाइन में समय और नंबर, जैसे 20:00 008<textarea name="schedule" rows="5"></textarea></label>
 <button type="submit" value="schedule">Save &amp; Lock Schedule</button></details>
-<output name="message" aria-live="polite"></output>
-<p data-round-totals>स्लॉट का हिसाब लोड हो रहा है…</p>
-<div class="round-leaders" aria-label="सबसे ज़्यादा लगे Coins">
-<section><h4>सबसे ज़्यादा लगी कैटेगरी</h4><p data-top-category>—</p></section>
-<section><h4>सबसे ज़्यादा लगा नंबर</h4><p data-top-number>—</p></section>
-</div>
-<h4>कैटेगरी का हिसाब · सबसे ज़्यादा Coins पहले</h4>
-<div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>कुल एंट्री</th><th>लगे Coins</th><th>जुड़े Coins</th></tr></thead><tbody data-category-totals></tbody></table></div>
-<h4>Single, Double और Triple के नंबरों का कुल हिसाब</h4>
-<div class="round-filters">
-<label>कैटेगरी <select name="numberCategory"><option value="">सभी</option><option value="single">Single</option><option value="double">Double</option><option value="triple">Triple</option></select></label>
-<label>नंबर खोजें <input type="search" name="filter" placeholder="जैसे 07"></label>
-</div>
-<div style="overflow:auto"><table><thead><tr><th>कैटेगरी</th><th>जगह</th><th>नंबर</th><th>कुल एंट्री</th><th>लगे Coins</th><th>जुड़े Coins</th></tr></thead><tbody data-number-totals></tbody></table></div>
-<p data-no-number-totals hidden>इस चुनाव के लिए कोई नंबर एंट्री नहीं मिली।</p>
-</form><div class="result-mode-card">
+</form><details class="result-entry-card legacy-result-tools"><summary>पुराने Result और Demo विकल्प</summary><div class="result-mode-card">
 <h3 style="margin:0 0 8px;color:#ffe34d">Result Mode</h3>
 <div class="row"><div><label>Mode चुनें</label><select id="mode"><option value="manual">MANUAL — मैं खुद नंबर डालूँगा</option><option value="auto">AUTO — सिस्टम रैंडम नंबर निकालेगा</option></select></div><div style="display:flex;align-items:end"><button class="primary" id="modeSaveBtn" style="width:100%">Mode Save करें</button></div></div>
 <div class="msg" id="modeMsg">मोड लोड हो रहा है…</div>
 <p style="font-size:11px;color:#e9d8c5;line-height:1.5;margin-bottom:0">AUTO मोड में निर्धारित स्लॉट पर 000–999 का रैंडम नंबर प्रकाशित होगा। MANUAL मोड में ऑटो जनरेशन बंद रहेगा।</p>
 </div>
-<div class="result-entry-card"><h3>Schedule Result</h3><div class="row"><div><label>तारीख</label><input id="date" type="date"></div><div><label>समय</label><select id="time"></select></div></div><div class="actions" style="margin:12px 0 4px"><button type="button" class="primary" id="generateDayBtn" style="width:100%">Generate Full Day Demo Results</button></div><p id="generateDayMsg" class="msg" aria-live="polite" style="font-size:12px;margin:4px 0 12px">10 AM – 9 PM · 23 slots · खाली और आगामी स्लॉट ही भरेंगे।</p><label>Triple Digit Number (000–999)</label><input id="number" inputmode="numeric" maxlength="3" placeholder="जैसे 047"><div class="actions"><button class="primary" id="saveBtn">Save & Schedule</button><a href="./" class="admin-public-link">Public Website देखें</a></div><p style="font-size:12px;color:#e9d8c5;line-height:1.5">नंबर निर्धारित तारीख और समय पर सार्वजनिक वेबसाइट पर दिखाई देगा। भविष्य के रिजल्ट सार्वजनिक रूप से समय से पहले पढ़े नहीं जा सकेंगे।</p></div><div class="adminList"><h3>Scheduled Results</h3><div id="adminItems">लोड हो रहे हैं…</div></div><div class="msg" id="manageMsg"></div></div>
+<div class="result-entry-card"><h3>Schedule Result</h3><div class="row"><div><label>तारीख</label><input id="date" type="date"></div><div><label>समय</label><select id="time"></select></div></div><div class="actions" style="margin:12px 0 4px"><button type="button" class="primary" id="generateDayBtn" style="width:100%">Generate Full Day Demo Results</button></div><p id="generateDayMsg" class="msg" aria-live="polite" style="font-size:12px;margin:4px 0 12px">10 AM – 9 PM · 23 slots · खाली और आगामी स्लॉट ही भरेंगे।</p><label>Triple Digit Number (000–999)</label><input id="number" inputmode="numeric" maxlength="3" placeholder="जैसे 047"><div class="actions"><button class="primary" id="saveBtn">Save & Schedule</button><a href="./" class="admin-public-link">Public Website देखें</a></div><p style="font-size:12px;color:#e9d8c5;line-height:1.5">नंबर निर्धारित तारीख और समय पर सार्वजनिक वेबसाइट पर दिखाई देगा। भविष्य के रिजल्ट सार्वजनिक रूप से समय से पहले पढ़े नहीं जा सकेंगे।</p></div><div class="adminList"><h3>Scheduled Results</h3><div id="adminItems">लोड हो रहे हैं…</div></div><div class="msg" id="manageMsg"></div></details></div>
 </main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
@@ -153,9 +191,12 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
-import {mountAdminRounds} from './round-ui.mjs?v=daily-auto-1';
+import {mountAdminRounds} from './round-ui.mjs?v=ledger-detail-1';
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-const loadRoundActivity = mountAdminRounds(app);
+const loadRoundActivity = mountAdminRounds(app, async uid => {
+  const snapshot = await getDoc(doc(db, 'walletClients', uid));
+  return snapshot.get('name') || '';
+});
 const pad=n=>String(n).padStart(2,'0'),dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const times=[];for(let m=600;m<=1260;m+=30)times.push(`${pad(Math.floor(m/60))}:${pad(m%60)}`);
 const fmt=t=>{let [h,m]=t.split(':').map(Number);return `${h%12||12}:${pad(m)} ${h<12?'AM':'PM'}`};

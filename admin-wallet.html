@@ -124,14 +124,49 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 .directory-table .client-status{padding:3px;font-size:10px}
 .directory-table .client-detail-actions button{min-height:44px}
 }
+.ledger-details{border:1px solid #d6e0ec;border-radius:8px;margin:5px 0}
+.ledger-details summary{cursor:pointer;padding:0 6px}
+.ledger-details summary .item{display:inline-block;border:0;margin:0}
+.ledger-content{padding:9px;background:#eef4fa;color:#253d56;font-size:12px}
+.ledger-content p{margin:5px 0;padding:4px 0;border-top:1px solid #d3e0ed}
+.ledger-content small{display:block;margin-top:3px}
+#panel [hidden]{display:none!important}
+.admin-console-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.admin-console-tabs button{min-height:44px;margin:0;padding:4px 0;background:#fff;color:#284866;border:0;font-size:12px}
+.admin-console-tabs [aria-current="page"]{background:#193653;color:#fff}
+.admin-dashboard .directory-heading{padding:0 0 10px}
+.dashboard-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.dashboard-stats>div{padding:12px;border-radius:8px;background:#17314d;color:#fff}
+.dashboard-stats strong{display:block;font-size:24px;color:#ffe4aa}
+.dashboard-next{padding:9px;border:1px solid #dbc28f;border-radius:7px;background:#fff8e9}
+.dashboard-next strong{float:right}
+.dashboard-links{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.dashboard-links a{padding:8px;color:#1e4f84}
+.directory-table .client-column{width:29%}.directory-table .state-column{width:15%}
+.directory-table .client-commission-toggle{min-height:34px;padding:3px 6px;margin:0;background:#17663c;color:#fff;font-size:11px}
+.directory-table .client-commission-toggle.is-off{background:#536173}
+.new-commission input{width:auto}
 </style></head><body><main class="wrap"><header class="brand admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header>
 <section class="card" id="login"><h2>Admin Login</h2><label for="email">Admin Email</label><input autocomplete="username" id="email" placeholder="Email डालें" type="email"/><label for="password">Password</label><input autocomplete="current-password" id="password" placeholder="Password डालें" type="password"/><div style="margin-top:17px"><button id="loginBtn" style="width:100%">Login करें</button></div></section>
 <section class="hidden" id="panel"><div class="admin-page-heading"><h2>Wallet &amp; Commission</h2><button class="secondary" id="logoutBtn">Logout</button></div>
-<nav class="admin-nav" aria-label="Admin काम">
-<span class="admin-nav-current" aria-current="page">Wallet &amp; Commission</span>
-<a class="admin-nav-link" href="./admin.html">Results →</a>
+<nav class="admin-nav admin-console-tabs" aria-label="Admin">
+<button type="button" data-admin-screen="dashboard">Dashboard</button>
+<button type="button" data-admin-screen="clients">Clients</button>
+<button type="button" data-admin-screen="add">Add Client</button>
+<a class="admin-nav-link" href="./admin.html">Rounds</a>
 </nav>
-<div id="walletView">
+<section class="card admin-dashboard" id="dashboardView">
+<div class="directory-heading"><h2>Dashboard</h2><time id="dashboardDate"></time></div>
+<div class="dashboard-stats">
+<div><small>Clients</small><strong id="dashClients">—</strong></div>
+<div><small>Active</small><strong id="dashActive">—</strong></div>
+<div><small>Locked</small><strong id="dashLocked">—</strong></div>
+<div><small>Commission OFF</small><strong id="dashOff">—</strong></div>
+</div>
+<p class="dashboard-next">Next round <strong id="dashNextRound">—</strong></p>
+<div class="dashboard-links"><button type="button" data-admin-screen="clients">Client List</button><button type="button" data-admin-screen="add">Add Client</button><a href="./admin.html">Round Activity</a></div>
+</section>
+<div id="walletView" hidden>
 <details class="card" id="commissionSettings"><summary>Commission Settings</summary>
 <p class="muted" id="commissionCurrent"></p>
 <label for="commissionRate">मासिक दर (%)</label><input id="commissionRate" type="number" min="0" max="100" step="0.01" inputmode="decimal"/>
@@ -145,24 +180,27 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 <p id="directoryCount" class="muted" role="status"></p>
 <div class="directory-table" role="region" aria-label="Client Wallet सूची"><table><thead><tr>
 <th scope="col" class="client-column">Client</th><th scope="col" class="coin-value">Mool</th>
-<th scope="col" class="coin-value">Commission</th><th scope="col" class="state-column">Status</th>
+<th scope="col" class="coin-value">Commission</th><th scope="col" class="state-column">Status</th><th scope="col">Daily<br>Commission</th>
 </tr></thead><tbody id="clientRows"></tbody></table></div>
 </section>
-<details class="card client-form" id="clientForm"><summary>Create Client Wallet</summary><label for="createClientId">Client ID</label><input id="createClientId" autocomplete="off" maxlength="32" placeholder="जैसे CL001"/>
+</div><section class="card client-form" id="clientForm" hidden><h2>Add Client</h2><label for="createClientName">Name</label><input id="createClientName" autocomplete="off" maxlength="40"><label for="createClientId">Client ID</label><input id="createClientId" autocomplete="off" maxlength="32" placeholder="जैसे CL001"/>
 <label for="createClientPassword">Client Password</label><input id="createClientPassword" type="password" autocomplete="new-password" minlength="8"/>
+<label class="new-commission"><input type="checkbox" id="createCommissionEnabled" checked> Daily Commission</label>
 <button id="provisionBtn" style="width:100%;margin-top:13px">Client Login और Wallet बनाएँ</button>
-<p class="muted">पहले से बने Firebase खाते के लिए नीचे उसका UID डालें।</p><label for="newUid">Client Firebase UID</label><input autocomplete="off" id="newUid" placeholder="Firebase Authentication UID"/><button id="createBtn" style="width:100%;margin-top:13px">+ Zero Balance Wallet बनाएँ</button></details>
+<p class="muted">पहले से बने Firebase खाते के लिए नीचे उसका UID डालें।</p><label for="newUid">Client Firebase UID</label><input autocomplete="off" id="newUid" placeholder="Firebase Authentication UID"/><button id="createBtn" style="width:100%;margin-top:13px">+ Zero Balance Wallet बनाएँ</button></section>
 <dialog id="walletDetails" aria-labelledby="walletDialogTitle">
 <div class="row"><h2 id="walletDialogTitle"></h2><button type="button" id="closeWalletDialog" class="secondary">बंद करें</button></div>
 <p id="walletDialogStatus" class="muted" role="status"></p>
 <section class="card full"><div class="step">WALLET OVERVIEW</div><h2>🪙 Client Balance</h2><div id="balances"><div class="stat">मूल Coins<strong>—</strong></div><div class="stat">Commission Coins<strong>—</strong></div><div class="stat">Total Coins<strong>—</strong></div><div class="stat">Daily Growth<strong>—</strong><small>केवल अनुमान</small></div></div></section>
 <section class="card" id="walletActionPanel"><select id="action" hidden><option value="principal_add">मूल Coins जोड़ें (+)</option><option value="principal_deduct">मूल Coins निकालें (−)</option><option value="commission_add">Commission Coins जोड़ें (+)</option><option value="commission_deduct">Commission Coins निकालें (−)</option></select><label for="amount">कितने Coins?</label><input id="amount" inputmode="numeric" min="1" placeholder="जैसे 1000" step="1" type="number"/><button id="saveBtn" style="width:100%;margin-top:15px">✓ Coins और History सेव करें</button><p class="hint">सेव करने से पहले Confirmation मिलेगा। Wallet और History साथ में अपडेट होंगे।</p></section>
-<section class="card" id="walletHistoryPanel"><h2>Transaction History</h2><p class="muted">चुने गए Client की सभी एंट्री</p><div class="muted" id="history">Client List से Wallet खोलें</div><button type="button" id="loadOlderWallet" class="secondary hidden">पुरानी एंट्री देखें</button></section></dialog></div>
+<section class="card" id="walletHistoryPanel"><h2>Transaction History</h2><p class="muted">चुने गए Client की सभी एंट्री</p><div class="muted" id="history">Client List से Wallet खोलें</div><button type="button" id="loadOlderWallet" class="secondary hidden">पुरानी एंट्री देखें</button></section></dialog>
 
 </section>
 <p aria-live="polite" class="muted" id="status" role="status"></p><p class="foot">केवल Virtual Fun Coins • कोई वास्तविक पैसा, जमा या नकद निकासी नहीं</p></main><script type="module">
+import {roundLedgerDetails,ledgerTransactionTitle} from './round-history.mjs?v=ledger-detail-1';
+import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
 import {initializeApp,deleteApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword,deleteUser,initializeAuth,inMemoryPersistence} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword,deleteUser,initializeAuth,inMemoryPersistence,updateProfile} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,getDocs,query,orderBy,limit,startAfter,runTransaction,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 const firebaseConfig = {
   apiKey: "AIzaSyBrhG_hJeFqtXOro0HI7C9OLdjd2T4ahsY",
@@ -267,8 +305,51 @@ async function openWalletAction(client, action, label) {
 }
 $('closeWalletDialog').onclick = () => walletDialog.close();
 
+const commissionPreference = httpsCallable(getFunctions(app, 'asia-south1'), 'walletCommissionPreference');
 let expandedClientUid = '';
+let preferencesReady = false;
+
+function showAdminScreen(view) {
+  for (const [name, id] of [['dashboard','dashboardView'],['clients','walletView'],['add','clientForm']]) {
+    $(id).hidden = name !== view;
+  }
+  for (const button of document.querySelectorAll('.admin-console-tabs [data-admin-screen]')) {
+    if (button.dataset.adminScreen === view) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  }
+}
+for (const button of document.querySelectorAll('[data-admin-screen]')) {
+  button.onclick = () => showAdminScreen(button.dataset.adminScreen);
+}
+showAdminScreen(['clients','add'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard');
+
+function renderDashboard() {
+  const local = new Date(Date.now() + 330 * 60000);
+  $('dashboardDate').textContent = local.toLocaleDateString('en-IN', {timeZone:'UTC', day:'numeric', month:'short'});
+  const minute = local.getUTCHours() * 60 + local.getUTCMinutes();
+  const next = Math.max(600, (Math.floor(minute / 30) + 1) * 30);
+  $('dashNextRound').textContent = next <= 1260 ? String(Math.floor(next/60)).padStart(2,'0') + ':' + String(next%60).padStart(2,'0') : 'Tomorrow · 10:00';
+  $('dashClients').textContent = number(directoryClients.length);
+  $('dashActive').textContent = number(directoryClients.filter(x=>x.active).length);
+  $('dashLocked').textContent = number(directoryClients.filter(x=>!x.active).length);
+  $('dashOff').textContent = preferencesReady ? number(directoryClients.filter(x=>x.commissionEnabled === false).length) : '—';
+}
+
+async function changeCommission(client, button) {
+  if (!preferencesReady || !admin()) return;
+  button.disabled = true;
+  try {
+    const {data} = await commissionPreference({action:'save',uid:client.uid,enabled:!client.commissionEnabled});
+    client.commissionEnabled = data.enabled;
+    renderClientList();
+    status(client.label + ' · Commission ' + (data.enabled ? 'ON' : 'OFF') + ' · ' + data.date);
+  } catch (error) {
+    status(error.message, true);
+    button.disabled = false;
+  }
+}
 function renderClientList() {
+  renderDashboard();
   const search = $('clientSearch').value.trim().toUpperCase();
   const filter = $('clientStatusFilter').value;
   const clients = directoryClients.filter(client => {
@@ -281,7 +362,7 @@ function renderClientList() {
   body.replaceChildren();
   if (!clients.length) {
     const cell = body.insertRow().insertCell();
-    cell.colSpan = 4;
+    cell.colSpan = 5;
     cell.textContent = 'कोई Client नहीं मिला।';
     return;
   }
@@ -321,9 +402,18 @@ function renderClientList() {
     state.textContent = client.active ? 'Active' : 'Locked';
     state.className = 'client-status ' + (client.active ? 'client-active' : 'client-inactive');
     row.insertCell().append(state);
+    const commission = document.createElement('button');
+    commission.type = 'button';
+    commission.className = 'client-commission-toggle' + (client.commissionEnabled === false ? ' is-off' : '');
+    commission.textContent = !preferencesReady ? '—' : client.commissionEnabled ? 'ON' : 'OFF';
+    commission.disabled = !preferencesReady;
+    commission.setAttribute('aria-label', client.label + ' Daily Commission');
+    commission.setAttribute('aria-pressed', String(preferencesReady && client.commissionEnabled));
+    commission.onclick = () => changeCommission(client, commission);
+    row.insertCell().append(commission);
 
     const detail = details.insertCell();
-    detail.colSpan = 4;
+    detail.colSpan = 5;
     detail.className = 'client-details-cell';
     const summary = document.createElement('div');
     summary.className = 'client-detail-summary';
@@ -388,7 +478,7 @@ async function toggleWallet(client, remove = false) {
 }
 
 $('openClientForm').onclick = () => {
-  $('clientForm').open = true;
+  showAdminScreen('add');
   $('createClientId').focus();
 };
 $('clientSearch').oninput = renderClientList;
@@ -410,6 +500,24 @@ async function refresh() {
     label: clientIds.get(wallet.id) || wallet.id,
     ...wallet.data()
   })).sort((first, second) => first.label.localeCompare(second.label, 'en', {numeric:true}));
+  preferencesReady = false;
+  try {
+    const records = [];
+    for (let start = 0; start < directoryClients.length; start += 100) {
+      const uids = directoryClients.slice(start,start+100).map(client=>client.uid);
+      const {data} = await commissionPreference({action:'list',uids});
+      records.push(...data.clients);
+    }
+    const byUid = new Map(records.map(client=>[client.uid,client]));
+    for (const client of directoryClients) {
+      const profile = byUid.get(client.uid);
+      client.commissionEnabled = profile?.enabled !== false;
+      if (profile?.name) client.name = profile.name;
+    }
+    preferencesReady = true;
+  } catch (error) {
+    listWarning += ' • Commission स्थिति नहीं पढ़ सके।';
+  }
   if (!directoryClients.some(client => client.uid === selected)) selected = '';
   renderClientList();
   status(wallets.size + ' Wallet मिले' + listWarning, !!listWarning);
@@ -420,6 +528,9 @@ $('provisionBtn').onclick = async () => {
   if (busy) return;
   const id = $('createClientId').value.trim().toUpperCase();
   const password = $('createClientPassword').value;
+  const clientName = $('createClientName').value.trim().slice(0,40);
+  const startCommission = $('createCommissionEnabled').checked;
+  if (!startCommission && !preferencesReady) { status('Commission स्थिति पहले Refresh करें।', true); return; }
   if (!/^[A-Z0-9_-]{3,32}$/.test(id) || password.length < 8) {
     status('सही Client ID और कम से कम 8 अक्षरों का Password डालें', true);
     return;
@@ -436,6 +547,7 @@ $('provisionBtn').onclick = async () => {
     const temporaryAuth = initializeAuth(provisioningApp, {persistence: inMemoryPersistence});
     createdUser = (await createUserWithEmailAndPassword(temporaryAuth, email, password)).user;
     const uid = createdUser.uid;
+    if (clientName) await updateProfile(createdUser,{displayName:clientName});
     await runTransaction(db, async tx => {
       if ((await tx.get(loginRef)).exists()) throw Error('यह Client ID पहले से मौजूद है');
       tx.set(doc(db, 'walletClients', uid), {
@@ -444,12 +556,20 @@ $('provisionBtn').onclick = async () => {
       tx.set(loginRef, {email, uid});
     });
     createdUser = undefined;
+    let commissionWarning = '';
+    if (!startCommission) {
+      try { await commissionPreference({action:'save',uid,enabled:false}); }
+      catch { commissionWarning = ' · Commission OFF सेव नहीं हुआ। Client List से बंद करें।'; }
+    }
+    $('createClientName').value = '';
+    $('createCommissionEnabled').checked = true;
     $('createClientId').value = '';
     $('createClientPassword').value = '';
     selected = uid;
     try {
       await refresh();
-      status('Client ' + id + ' और उसका Zero Balance Wallet बन गया');
+      showAdminScreen('clients');
+      status('Client ' + id + ' और उसका Zero Balance Wallet बन गया' + commissionWarning, !!commissionWarning);
     } catch {
       status('Client ' + id + ' बन गया। Wallet List Refresh करके देखो।');
     }
@@ -476,6 +596,7 @@ $('provisionBtn').onclick = async () => {
 };
 async function loadWallet(){requireAdmin();const uid=selected;if(!uid){$('balances').innerHTML='<div class="stat">मूल Coins<strong>—</strong></div><div class="stat">Commission Coins<strong>—</strong></div>'; $('history').textContent='Client चुनें';return}const snap=await getDoc(doc(db,'walletClients',uid));if(uid!==selected)return;if(!snap.exists())throw Error('Wallet नहीं मिला');const w=snap.data();const directoryClient=directoryClients.find(client=>client.uid===snap.id);if(directoryClient){Object.assign(directoryClient,w);renderClientList()}$('balances').innerHTML='<div class="stat">मूल Coins<strong>'+number(w.principalCoins)+'</strong></div><div class="stat">Commission Coins<strong>'+number(w.commissionCoins)+'</strong></div><div class="stat">Total Coins<strong>'+number(w.principalCoins+w.commissionCoins)+'</strong></div><div class="stat">कमीशन दर<strong>सेटिंग देखें</strong></div>';
 }
+const loadAdminLedgerActivity = httpsCallable(getFunctions(app, 'asia-south1'), 'getFunRoundActivity');
 let walletHistoryCursor = null;
 async function loadWalletHistory(reset) {
   requireAdmin();
@@ -495,9 +616,13 @@ async function loadWalletHistory(reset) {
       const entry = record.data();
       const item = document.createElement('div');
       item.className = 'item';
-      item.textContent = entry.type + ' • ' + number(entry.amount) + ' Coins • ' +
+      const sign = entry.type?.endsWith('_deduct') ? '−' : '+';
+      item.textContent = ledgerTransactionTitle(entry) + ' · ' + sign + number(entry.amount) + ' Coins · ' +
         (entry.createdAt?.toDate?.().toLocaleString('en-IN', {timeZone:'Asia/Kolkata'}) || 'Pending');
-      $('history').append(item);
+      $('history').append(roundLedgerDetails({...entry,id:record.id}, item, async roundId => {
+        const {data} = await loadAdminLedgerActivity({roundId});
+        return data.entries.filter(row => row.uid === uid);
+      }));
     }
     walletHistoryCursor = records.docs.at(-1) ?? walletHistoryCursor;
     button.classList.toggle('hidden', records.size < 25);

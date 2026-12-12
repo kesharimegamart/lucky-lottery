@@ -43,6 +43,15 @@ function dailyCredit(principal, date, carry, basisPoints = 600) {
   };
 }
 
+function commissionEnabledForDate(changes, date) {
+  let enabled = true;
+  for (const change of changes || []) {
+    if (change.date > date) break;
+    enabled = change.enabled;
+  }
+  return enabled;
+}
+
 async function settleWallet(db, walletRef, startDate, today, serverTimestamp, schedule = []) {
   const stateRef = walletRef.collection('commissionState').doc('daily');
 
@@ -62,6 +71,12 @@ async function settleWallet(db, walletRef, startDate, today, serverTimestamp, sc
 
       const cutoff = midnight(date) + DAY_MS;
       const nextDate = istDate(cutoff);
+      const preferences = await tx.get(db.collection('walletCommissionPreferences').doc(walletRef.id));
+      const carryForward = (current?.carry ?? 0) * (current?.carryVersion === 2 ? 1 : 200);
+      if (!commissionEnabledForDate(preferences.get('changes'), date)) {
+        tx.set(stateRef, {startDate, nextDate, carry:carryForward, carryVersion:2});
+        return true;
+      }
       const history = walletRef.collection('transactions');
       const creditRef = history.doc('daily_commission_' + date);
 
@@ -82,7 +97,6 @@ async function settleWallet(db, walletRef, startDate, today, serverTimestamp, sc
         if (type === 'principal_deduct') principal += wholeCoins(entry.get('amount'));
       }
 
-      const carryForward = (current?.carry ?? 0) * (current?.carryVersion === 2 ? 1 : 200);
       const {amount, carry} = dailyCredit(
         Number(principal), date, carryForward, rateForDate(schedule, date)
       );
@@ -152,7 +166,7 @@ async function main() {
   if (failed) throw Error(failed + ' wallet(s) failed settlement.');
 }
 
-module.exports = {rateForDate, dailyCredit, istDate, midnight, settleWallet};
+module.exports = {commissionEnabledForDate, rateForDate, dailyCredit, istDate, midnight, settleWallet};
 
 if (require.main === module) {
   main().catch(error => {

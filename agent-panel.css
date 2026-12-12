@@ -16,3 +16,25 @@
 .agent-panel dialog::backdrop {background:#142b43a8}
 .agent-panel dialog label {display:block; margin:10px 0}
 .agent-panel dialog li {margin-bottom:7px}
+
+.agent-filters {display:grid; grid-template-columns:minmax(0,1fr) minmax(105px,32%); gap:8px}
+.agent-filters input:only-child {grid-column:1/-1}
+.agent-directory {gap:0; border:1px solid #cbd8e4; border-radius:9px; overflow:hidden}
+.agent-directory-header,.agent-directory .agent-row summary {
+  display:grid; grid-template-columns:minmax(0,1.2fr) minmax(50px,.75fr) minmax(64px,.9fr) minmax(40px,.55fr);
+  gap:6px; align-items:center; padding:8px; text-align:left
+}
+.agent-directory-header {background:#e7eef5; color:#263e56; font-weight:700; font-size:12px}
+.agent-directory .agent-row {border:0; border-top:1px solid #dce5ed; border-radius:0; padding:0}
+.agent-directory .agent-row summary {min-height:48px; font-size:13px; line-height:1.2}
+.agent-directory .agent-row summary::after {content:none}
+.agent-directory summary>strong:first-child::before {content:'▸ '; color:#265580}
+.agent-directory .agent-row[open] summary>strong:first-child::before {content:'▾ '}
+.agent-directory summary strong:nth-child(n+3) {text-align:right; font-variant-numeric:tabular-nums}
+.agent-directory-header span:nth-child(n+3) {text-align:right}
+.agent-directory summary span {justify-self:start}
+.agent-directory .agent-row>.agent-actions,.agent-linked-clients,.agent-directory>p {margin:8px}
+.agent-linked-clients table {width:100%; border-collapse:collapse; font-size:13px; text-align:left}
+.agent-linked-clients th,.agent-linked-clients td {padding:7px 5px; border-bottom:1px solid #dce5ed; overflow-wrap:anywhere}
+.agent-linked-clients th {background:#f0f5fa}
+.agent-linked-clients td small {display:block; color:#4c6173}

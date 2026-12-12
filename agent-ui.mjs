@@ -31,7 +31,47 @@ export function mountAgentPanel(app, root, admin) {
   search.setAttribute('aria-label', search.placeholder);
   const status = element('p');
   status.setAttribute('role', 'status');
-  const list = element('div', '', 'agent-list');
+  const list = element('div', '', admin ? 'agent-list agent-directory' : 'agent-list');
+  const filter = element('select');
+  filter.setAttribute('aria-label', 'Agent status');
+  for (const [value, label] of [['all', 'All statuses'], ['active', 'Active'], ['locked', 'Locked']]) {
+    const option = element('option', label);
+    option.value = value;
+    filter.append(option);
+  }
+  const filters = element('div', '', 'agent-filters');
+  filters.append(search);
+  if (admin) filters.append(filter);
+
+  async function loadClients(agentUid, panel) {
+    panel.replaceChildren(element('p', 'Loading clients…'));
+    try {
+      const { clients } = await request({ action: 'clients', agentUid });
+      if (!clients.length) {
+        panel.replaceChildren(element('p', 'No clients yet'));
+        return;
+      }
+      const table = element('table');
+      const header = table.createTHead().insertRow();
+      for (const label of ['Client / ID', 'Mool Coins', 'Status']) {
+        const cell = element('th', label);
+        cell.scope = 'col';
+        header.append(cell);
+      }
+      const body = table.createTBody();
+      for (const client of clients) {
+        const row = body.insertRow();
+        row.insertCell().append(element('strong', client.name), element('small', client.code));
+        row.insertCell().textContent = coins(client.principalCoins);
+        row.insertCell().append(element('span', client.active && !panel.dataset.agentLocked ? 'Active' : 'Locked',
+          client.active && !panel.dataset.agentLocked ? 'agent-active' : 'agent-locked'));
+      }
+      panel.replaceChildren(table);
+    } catch (error) {
+      panel.replaceChildren(element('p', error.message),
+        button('Retry', () => loadClients(agentUid, panel)));
+    }
+  }
   const dialog = element('dialog');
   const body = element('div');
   const close = button('Close', () => dialog.close());
@@ -89,7 +129,14 @@ export function mountAgentPanel(app, root, admin) {
   function render() {
     const needle = search.value.trim().toLowerCase();
     list.replaceChildren();
+    if (admin) {
+      const headers = element('div', '', 'agent-directory-header');
+      for (const label of ['Agent / ID', 'Status', 'Mool Coins', 'Clients']) headers.append(element('span', label));
+      list.append(headers);
+    }
+    let visible = 0;
     for (const account of accounts) {
+      if (admin && filter.value !== 'all' && account.active !== (filter.value === 'active')) continue;
       if (!(account.name + ' ' + account.code).toLowerCase().includes(needle)) continue;
       const card = element('details', '', 'agent-row');
       card.open = openUid === account.uid;
@@ -97,30 +144,29 @@ export function mountAgentPanel(app, root, admin) {
       const name = element('strong', account.name);
       name.append(element('small', account.code));
       const balance = element('strong', coins(account.principalCoins));
-      balance.append(element('small', 'Mool Coins'));
+      if (!admin) balance.append(element('small', 'Mool Coins'));
       summary.append(name, element('span', account.active ? 'Active' : 'Locked', account.active ? 'agent-active' : 'agent-locked'), balance);
       if (admin) {
         const count = element('strong', String(account.clients));
-        count.append(element('small', 'Clients'));
         summary.append(count);
       }
+      const clientsPanel = element('div', '', 'agent-linked-clients');
+      if (!account.active) clientsPanel.dataset.agentLocked = 'true';
+      let loaded = false;
+      const showClients = () => {
+        if (admin && !loaded) {
+          loaded = true;
+          void loadClients(account.uid, clientsPanel);
+        }
+      };
       card.ontoggle = () => {
-        if (card.open) openUid = account.uid;
-        else if (openUid === account.uid) openUid = undefined;
+        if (card.open) {
+          openUid = account.uid;
+          showClients();
+        } else if (openUid === account.uid) openUid = undefined;
       };
       const target = admin ? { agentUid: account.uid } : { clientUid: account.uid };
       const actions = element('div', '', 'agent-actions');
-      if (admin) {
-        actions.append(button('Clients', async () => {
-          try {
-            const { clients } = await request({ action: 'clients', ...target });
-            const rows = element('ol');
-            for (const client of clients) rows.append(element('li',
-              client.name + ' · ' + client.code + ' · ' + coins(client.principalCoins) + ' Coins'));
-            show(account.name + ' · Clients', clients.length ? rows : element('p', 'No clients yet'));
-          } catch (error) { status.textContent = error.message; }
-        }));
-      }
       for (const [direction, label] of [['deposit', 'Add Coins'], ['withdraw', 'Withdraw']]) {
         actions.append(button(label, () => {
           const requestId = crypto.randomUUID();
@@ -139,9 +185,12 @@ export function mountAgentPanel(app, root, admin) {
         )),
       );
       card.append(summary, actions);
+      if (admin) card.append(clientsPanel);
+      if (card.open) showClients();
       list.append(card);
+      visible++;
     }
-    if (!list.children.length) list.append(element('p', 'No matching accounts'));
+    if (!visible) list.append(element('p', accounts.length ? 'No matching accounts' : admin ? 'No Agents yet' : 'No Clients yet'));
   }
 
   async function history(target, name) {
@@ -205,13 +254,13 @@ export function mountAgentPanel(app, root, admin) {
     }
   }
 
-  search.oninput = render;
+  search.oninput = filter.onchange = render;
   const heading = element('div', '', 'directory-heading');
   heading.append(title, button(admin ? '+ Add Agent' : '+ Add Client', () =>
     form(admin ? 'Create Agent' : 'Create Client', accountFields, values =>
       request({ action: admin ? 'createAgent' : 'createClient', ...values }))));
   dialog.append(close, body);
-  root.append(heading, search, status, list, dialog);
+  root.append(heading, filters, status, list, dialog);
   if (admin) root.append(control);
   return refresh;
 }

@@ -146,6 +146,19 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 .directory-table .client-commission-toggle{min-height:34px;padding:3px 6px;margin:0;background:#17663c;color:#fff;font-size:11px}
 .directory-table .client-commission-toggle.is-off{background:#536173}
 .new-commission input{width:auto}
+.wallet-round-line,.wallet-transaction-line{border:1px solid #d7e3ed;border-radius:7px;margin:5px 0;overflow:hidden}
+.wallet-round-line summary,.wallet-transaction-line{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:8px;color:#25405c;font-size:13px;min-height:38px}
+.wallet-round-line summary{cursor:pointer;background:#f1f6fb;list-style:none}
+.wallet-round-line summary::-webkit-details-marker{display:none}
+.wallet-round-line summary>strong:before{content:'▸ ';color:#40668c}
+.wallet-round-line[open] summary>strong:before{content:'▾ '}
+.wallet-round-line summary span,.wallet-transaction-line strong{font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wallet-transaction-line small{margin-left:7px;color:#597087;font-size:11px}
+.wallet-round-body{padding:4px 7px;color:#243b51;font-size:12px}
+.wallet-round-body table{border-collapse:collapse;width:100%;text-align:left}
+.wallet-round-body th,.wallet-round-body td{padding:5px 3px;border-bottom:1px solid #e3eaf2}
+.wallet-round-body td small{display:block}
+.wallet-round-body p{margin:6px 0;font-weight:700}
 </style></head><body><main class="wrap"><header class="brand admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header>
 <section class="card" id="login"><h2>Admin Login</h2><label for="email">Admin Email</label><input autocomplete="username" id="email" placeholder="Email डालें" type="email"/><label for="password">Password</label><input autocomplete="current-password" id="password" placeholder="Password डालें" type="password"/><div style="margin-top:17px"><button id="loginBtn" style="width:100%">Login करें</button></div></section>
 <section class="hidden" id="panel"><div class="admin-page-heading"><h2>Wallet &amp; Commission</h2><button class="secondary" id="logoutBtn">Logout</button></div>
@@ -197,7 +210,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 
 </section>
 <p aria-live="polite" class="muted" id="status" role="status"></p><p class="foot">केवल Virtual Fun Coins • कोई वास्तविक पैसा, जमा या नकद निकासी नहीं</p></main><script type="module">
-import {roundLedgerDetails,ledgerTransactionTitle} from './round-history.mjs?v=ledger-detail-1';
+import {ledgerEntryOutcome,ledgerTransactionTitle} from './round-history.mjs?v=ledger-detail-1';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
 import {initializeApp,deleteApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword,deleteUser,initializeAuth,inMemoryPersistence,updateProfile} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
@@ -597,13 +610,79 @@ $('provisionBtn').onclick = async () => {
 async function loadWallet(){requireAdmin();const uid=selected;if(!uid){$('balances').innerHTML='<div class="stat">मूल Coins<strong>—</strong></div><div class="stat">Commission Coins<strong>—</strong></div>'; $('history').textContent='Client चुनें';return}const snap=await getDoc(doc(db,'walletClients',uid));if(uid!==selected)return;if(!snap.exists())throw Error('Wallet नहीं मिला');const w=snap.data();const directoryClient=directoryClients.find(client=>client.uid===snap.id);if(directoryClient){Object.assign(directoryClient,w);renderClientList()}$('balances').innerHTML='<div class="stat">मूल Coins<strong>'+number(w.principalCoins)+'</strong></div><div class="stat">Commission Coins<strong>'+number(w.commissionCoins)+'</strong></div><div class="stat">Total Coins<strong>'+number(w.principalCoins+w.commissionCoins)+'</strong></div><div class="stat">कमीशन दर<strong>सेटिंग देखें</strong></div>';
 }
 const loadAdminLedgerActivity = httpsCallable(getFunctions(app, 'asia-south1'), 'getFunRoundActivity');
+const shownWalletRounds = new Set();
+
+function adminWalletRoundRow(roundId, uid) {
+  const item = document.createElement('details');
+  item.className = 'wallet-round-line';
+  const summary = document.createElement('summary');
+  const [day, slot] = roundId.split('_');
+  const title = document.createElement('strong');
+  const totals = document.createElement('span');
+  const body = document.createElement('div');
+  title.textContent = (slot || '').replace('-', ':') + ' · ' + day.split('-').reverse().join('/');
+  totals.textContent = 'राउंड देखें';
+  summary.append(title,totals);
+  body.className = 'wallet-round-body';
+  item.append(summary,body);
+  let loaded = false;
+  item.ontoggle = async () => {
+    if (!item.open || loaded) return;
+    loaded = true;
+    body.textContent = 'राउंड लोड हो रहा है…';
+    try {
+      const {data} = await loadAdminLedgerActivity({roundId});
+      if (uid !== selected) return;
+      const entries = data.entries.filter(entry => entry.uid === uid);
+      if (!entries.length) {
+        body.textContent = 'इस राउंड की अलग एंट्री उपलब्ध नहीं है।';
+        return;
+      }
+      const debit = entries.reduce((sum,entry)=>sum+entry.cost,0);
+      const credit = entries.reduce((sum,entry)=>sum+(entry.creditedCoins ?? 0),0);
+      totals.textContent = '−' + number(debit) + ' · +' + number(credit);
+      const table = document.createElement('table');
+      const header = table.createTHead().insertRow();
+      for (const label of ['एंट्री','Qty','लगे','रिज़ल्ट']) {
+        const cell = document.createElement('th');
+        cell.scope = 'col';
+        cell.textContent = label;
+        header.append(cell);
+      }
+      const rows = table.createTBody();
+      for (const entry of entries) {
+        const row = rows.insertRow();
+        const selection = row.insertCell();
+        selection.textContent = entry.category[0].toUpperCase() + entry.category.slice(1) + (entry.pick ? ' · ' + entry.pick : '');
+        if (entry.pick && entry.position && !['single:3','double:23','triple:123'].includes(entry.category+':'+entry.position)) {
+          const position = document.createElement('small');
+          position.textContent = 'अंक ' + entry.position;
+          selection.append(position);
+        }
+        row.insertCell().textContent = number(entry.quantity ?? 1);
+        row.insertCell().textContent = number(entry.cost);
+        row.insertCell().textContent = ledgerEntryOutcome(entry);
+      }
+      const footer = document.createElement('p');
+      const net = credit - debit;
+      footer.textContent = (entries.some(entry=>entry.status==='pending') ? 'रिज़ल्ट बाकी' :
+        'शुद्ध हिसाब ' + (net < 0 ? '−' : net > 0 ? '+' : '') + number(Math.abs(net)) + ' Coins');
+      body.replaceChildren(table,footer);
+    } catch {
+      loaded = false;
+      body.textContent = 'हिसाब लोड नहीं हुआ। लाइन फिर खोलें।';
+    }
+  };
+  return item;
+}
+
 let walletHistoryCursor = null;
 async function loadWalletHistory(reset) {
   requireAdmin();
   const uid = selected;
   const button = $('loadOlderWallet');
   if (!uid) return;
-  if (reset) walletHistoryCursor = null;
+  if (reset) { walletHistoryCursor = null; shownWalletRounds.clear(); }
   button.disabled = true;
   try {
     const clauses = [orderBy('createdAt', 'desc'), limit(25)];
@@ -614,15 +693,24 @@ async function loadWalletHistory(reset) {
     if (reset && records.empty) $('history').textContent = 'अभी कोई Transaction नहीं';
     for (const record of records.docs) {
       const entry = record.data();
+      if (entry.roundId) {
+        if (!shownWalletRounds.has(entry.roundId)) {
+          shownWalletRounds.add(entry.roundId);
+          $('history').append(adminWalletRoundRow(entry.roundId, uid));
+        }
+        continue;
+      }
       const item = document.createElement('div');
-      item.className = 'item';
-      const sign = entry.type?.endsWith('_deduct') ? '−' : '+';
-      item.textContent = ledgerTransactionTitle(entry) + ' · ' + sign + number(entry.amount) + ' Coins · ' +
-        (entry.createdAt?.toDate?.().toLocaleString('en-IN', {timeZone:'Asia/Kolkata'}) || 'Pending');
-      $('history').append(roundLedgerDetails({...entry,id:record.id}, item, async roundId => {
-        const {data} = await loadAdminLedgerActivity({roundId});
-        return data.entries.filter(row => row.uid === uid);
-      }));
+      item.className = 'wallet-transaction-line';
+      const label = document.createElement('span');
+      const date = document.createElement('small');
+      const amount = document.createElement('strong');
+      label.textContent = ledgerTransactionTitle(entry);
+      date.textContent = entry.createdAt?.toDate?.().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short'}) || 'Pending';
+      amount.textContent = (entry.type?.endsWith('_deduct') ? '−' : '+') + number(entry.amount);
+      label.append(date);
+      item.append(label,amount);
+      $('history').append(item);
     }
     walletHistoryCursor = records.docs.at(-1) ?? walletHistoryCursor;
     button.classList.toggle('hidden', records.size < 25);

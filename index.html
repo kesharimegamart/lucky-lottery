@@ -534,10 +534,10 @@ main.wrap{padding:8px 10px calc(77px + env(safe-area-inset-bottom,0px));gap:8px;
 <section class="recent-panel" aria-label="आज के अंतिम पाँच रिजल्ट"><div class="recent-head"><strong>📊 Last 5 Results</strong><a href="#today-results">पूरा रिजल्ट देखें ›</a></div><div class="recent-list" id="recentResults"><div class="recent-empty">रिजल्ट लोड हो रहे हैं…</div></div></section>
 
 <a id="homeCricket" hidden href="./client.html#cricketView">
-<div class="light"></div><div class="tag"><i></i><span>6 स्लॉट · FUN COINS</span></div>
+<div class="light"></div><div class="tag"><i></i><span>6 स्लॉट</span></div>
 <div class="crtitle">CRICKET</div>
 <div class="crmatch"></div>
-<div class="crsub">नंबर चुनें और<br>Fun Coins लगाएँ</div>
+<div class="crsub">अपना नंबर चुनें</div>
 <span class="cta"><span>स्लॉट देखें</span> <b>→</b></span><canvas aria-hidden="true" width="740" height="370"></canvas></a>
 
 <script>
@@ -645,7 +645,7 @@ function paintCricket(match=null){
   const board=match?.board || {};
   const open=Object.keys(board).filter(key=>board[key].state==='open');
   const done=match && Object.values(board).length && Object.values(board).every(s=>['result','cancelled'].includes(s.state));
-  let status='6 स्लॉट · FUN COINS';
+  let status='6 स्लॉट';
   if(open.length===1){
     const [innings,overs]=open[0].split('-');
     status='OPEN · '+(innings==='1'?'पहली':'दूसरी')+' पारी · '+overs+' ओवर';
@@ -654,7 +654,7 @@ function paintCricket(match=null){
   banner.classList.toggle('taking-entries',open.length>0);
   banner.querySelector('.tag span').textContent=status;
   banner.querySelector('.crmatch').textContent=match?.name || '';
-  banner.querySelector('.crsub').innerHTML=match&&!open.length?'स्लॉट और रिज़ल्ट देखें':'नंबर चुनें और<br>Fun Coins लगाएँ';
+  banner.querySelector('.crsub').innerHTML=match&&!open.length?'स्लॉट और रिज़ल्ट देखें':'अपना नंबर चुनें';
   banner.querySelector('.cta span').textContent=open.length?'एंट्री करें':done?'रिज़ल्ट देखें':'स्लॉट देखें';
 }
 async function updateCricketBanner(){

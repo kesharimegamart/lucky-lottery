@@ -1,7 +1,7 @@
 const slots = ['1-6','1-10','1-15','1-20','2-6','2-10'];
 const states = {ready:'Closed',open:'Open',locked:'Locked',settling:'Settling',refunding:'Refunding',cancelled:'Cancelled',result:'Result'};
 const markets = {single:'Single Digit',parity:'Odd / Even',double:'Double Digit'};
-const prices = {single:'990',double:'5,000',parity:'199'};
+const prices = {single:990,double:5000,parity:199};
 const finished = s=>['result','cancelled'].includes(s);
 function title(key) {
   const [innings,overs]=key.split('-');
@@ -34,14 +34,16 @@ function el(parent,tag,text,cls) {
   parent.append(node);
   return node;
 }
-export function mountCricket(host,call,admin) {
+export function mountCricket(host,call,admin,account) {
   const root=host.attachShadow({mode:'open'});
   el(root,'style',css);
   const header=el(root,'header');
-  el(header,'h3',admin?'Cricket · Manual':'Cricket · Fun Coins');
+  el(header,'h3',admin?'Cricket · Manual':'मैच और स्लॉट');
   const notice=el(root,'output');
   notice.setAttribute('aria-live','polite');
   const content=el(root,'div');
+  let amount='100';
+  const fmt=n=>n.toLocaleString('en-IN');
   const requests=new Map();
   let game,entries=[],selected='',market='single',value='',busy=false,session=0,active=false,queued=false;
   const scores=new Map();
@@ -62,20 +64,42 @@ export function mountCricket(host,call,admin) {
     let success='';
     try {
       if(command) {
-        await call(command);
-        if(version!==session) return;
-        success=command.action==='enter'?'एंट्री सेव हुई · 100 Coins कटे।':'अपडेट सेव हुआ।';
         if(command.action==='enter') {
-          const key=[command.matchId,command.slot,command.market,command.pick].join(':');
-          requests.delete(key);
-          try {sessionStorage.removeItem(key)} catch {}
-          value='';
+          const {count,uid,...entry}=command;
+          const key=['cricket',uid,entry.matchId,entry.slot,entry.market,entry.pick].join(':');
+          let saved=0;
+          for(let i=0;i<count;i++){
+            if(version!==session || account().uid!==uid) return;
+            let requestId=requests.get(key);
+            try {requestId ||= sessionStorage.getItem(key)} catch {}
+            requestId ||= crypto.randomUUID();
+            requests.set(key,requestId);
+            try {sessionStorage.setItem(key,requestId)} catch {}
+            notice.textContent='सेव हो रहा है · '+(i+1)+' / '+count;
+            try {
+              await call({...entry,requestId});
+            } catch(err) {
+              if(version!==session) return;
+              success=saved+' / '+count+' एंट्री की पुष्टि हुई। '+(err.message||'नेटवर्क की दिक्कत')+' · दोबारा भेजने से पहले हिस्ट्री देखें।';
+              break;
+            }
+            requests.delete(key);
+            try {sessionStorage.removeItem(key)} catch {}
+            saved++;
+          }
+          if(version!==session) return;
+          if(saved===count) success=saved+' एंट्री सेव हुई · '+fmt(saved*100)+' Coins।';
+          value='';amount='100';render();
+        } else {
+          await call(command);
+          if(version!==session) return;
+          success='अपडेट सेव हुआ।';
         }
       }
       const {data}=await call({action:'view'});
       if(version!==session) return;
       const changed=JSON.stringify([game,entries])!==JSON.stringify([data.match,data.entries]);
-      if(game?.id!==data.match?.id) {selected='';scores.clear();value='';market='single'}
+      if(game?.id!==data.match?.id) {selected='';scores.clear();value='';amount='100';market='single'}
       game=data.match; entries=data.entries;
       if(!auto || changed) render();
       if(!auto || notice.dataset.error) notice.textContent=success;
@@ -129,25 +153,43 @@ export function mountCricket(host,call,admin) {
     choices.forEach(k=>pick.add(new Option(k.toUpperCase(),k)));
     pick.value=value;
     pick.onchange=()=>{value=pick.value};
+    el(card,'strong','कितने Coins लगाएँ?');
+    const quick=el(card,'div',null,'actions');
+    const input=el(card,'input');
+    input.inputMode='numeric';input.maxLength=16;input.style.marginTop='8px';
+    input.setAttribute('aria-label','Coins');input.value=amount;
+    const help=el(card,'small','100 के गुणक में भरें');
     const row=el(card,'div',null,'row');
-    el(row,'b','100 → '+prices[market]);
-    button(row,'एंट्री करें',()=>{
+    row.style.margin='10px 0';row.style.flexWrap='wrap';
+    const cost=el(row,'strong'),reward=el(row,'b');
+    const valid=()=>/^\d+$/.test(amount)&&Number(amount)>0&&Number(amount)%100===0&&Number.isSafeInteger(Number(amount)/100*prices[market]);
+    function update(){
+      amount=input.value;
+      for(const btn of quick.children) {
+        const checked=Number(btn.dataset.n)===Number(amount);
+        btn.className=checked?'primary':'';
+        btn.setAttribute('aria-pressed',String(checked));
+      }
+      cost.textContent=valid()?fmt(Number(amount))+' कटेंगे':'';
+      reward.textContent=valid()?'जीत पर '+fmt(Number(amount)/100*prices[market]):'';
+      help.textContent=valid()?fmt(Number(amount)/100)+' एंट्री × 100 · या खुद भरें':'100, 200, 300… जैसे 100 के गुणक में भरें';
+    }
+    for(const n of [100,500,1000]) button(quick,fmt(n),()=>{input.value=String(n);update()}).dataset.n=n;
+    input.oninput=update;update();
+    button(el(card,'div',null,'actions'),'एंट्री करें',()=>{
       if(!value) {pick.focus();notice.textContent='पहले अपना विकल्प चुनें।';return}
-      if(!confirm(game.name+' · '+title(key)+'\n'+markets[market]+' · '+value.toUpperCase()+'\n100 Fun Coins की एंट्री करें?')) return;
-      const signature=[game.id,key,market,value].join(':');
-      let requestId=requests.get(signature);
-      try {requestId ||= sessionStorage.getItem(signature)} catch {}
-      requestId ||= crypto.randomUUID();
-      requests.set(signature,requestId);
-      try {sessionStorage.setItem(signature,requestId)} catch {}
-      run({action:'enter',matchId:game.id,slot:key,market,pick:value,requestId});
+      if(!valid()) {input.focus();return}
+      const {uid,balance}=account(),count=Number(amount)/100;
+      if(!uid||!Number.isFinite(balance)||balance<Number(amount)){help.textContent='मूल Coins पर्याप्त नहीं हैं।';return}
+      if(!confirm(game.name+' · '+title(key)+'\n'+markets[market]+' · '+value.toUpperCase()+'\n'+count+' × 100 = '+fmt(Number(amount))+' Coins · जीत पर '+fmt(count*prices[market])+(count>1?'\nएंट्री एक-एक करके सेव होंगी। स्लॉट लॉक होने पर सिर्फ सेव हुई एंट्री के Coins कटेंगे।':'')+'\nपक्का करें?')) return;
+      run({action:'enter',matchId:game.id,slot:key,market,pick:value,count,uid});
     },'primary');
   }
   function render() {
     content.replaceChildren();
     if(game) {
       el(content,'h3',game.name);
-      el(content,'small','100 Fun Coins प्रति एंट्री · Single 990 · Odd / Even 199');
+      el(content,'small','हर 100 पर Single 990 · Odd / Even 199');
       el(content,'small','Double 5,000 सिर्फ पहली पारी के 20 ओवर में।');
       if(admin) el(content,'p','हर स्लॉट को बताए गए ओवर पर खुद Lock करें।');
       for(const key of slots) {
@@ -162,8 +204,9 @@ export function mountCricket(host,call,admin) {
         if(state==='refunding') el(card,'small','रद्द · Coins वापस हो रहे हैं।');
         if(admin&&!finished(state)) manage(card,key,state);
         if(!admin&&state==='open') {
+          if(!selected && slots.filter(k=>game.board[k].state==='open').length===1) selected=key;
           if(selected===key) entryForm(card,key);
-          else button(el(card,'div',null,'actions'),'विकल्प चुनें',()=>{selected=key;market='single';value='';render()});
+          else button(el(card,'div',null,'actions'),'विकल्प चुनें',()=>{selected=key;amount='100';market='single';value='';render()});
         }
       }
     } else el(content,'p','अभी कोई मैच नहीं है।');
@@ -180,7 +223,7 @@ export function mountCricket(host,call,admin) {
     }
     if(!admin) {
       el(content,'h3','मेरी क्रिकेट एंट्री');
-      el(content,'small','पिछली 50 एंट्री · केवल Virtual Fun Coins');
+      el(content,'small','पिछली 50 एंट्री');
       if(!entries.length) el(content,'p','अभी कोई एंट्री नहीं।');
       for(const e of entries) {
         const box=el(content,'article');

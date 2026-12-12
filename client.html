@@ -184,7 +184,7 @@
 .ledger-content small{display:block;margin-top:3px}
 </style><script>
 const walletParams=new URL(location.href).searchParams;
-window.freshWallet=walletParams.get('login')==='new';
+
 const googleSDK=walletParams.get('sdk')!=='local'||!HTMLScriptElement.supports?.('importmap');
 const sdkSource=googleSDK?'https://www.gstatic.com/firebasejs/13.2.0/':'./vendor/firebase-13.2.0/';
 if(!googleSDK){
@@ -203,13 +203,13 @@ for(const file of ['app','auth','firestore','functions']){
 <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 </head><body><header class="wallet-pin" id="walletPin" hidden>
-<a href="./index.html">Lucky Lottery</a>
+<a href="./index.html?v=wallet1212r9">Lucky Lottery</a>
 <div class="wallet-pin-meta">
 <div class="pin-identity"><strong class="pin-client-name" id="pinClient"></strong>
 <button type="button" id="pinSetName" hidden>नाम सेट करें</button></div>
 <span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Mool: <b id="pinMool">—</b> · Exp: <b id="pinExposure">—</b></span>
 </div>
-</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">Client Wallet</p><noscript>JavaScript चालू करें।</noscript>
+</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html?v=wallet1212r9">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">Client Wallet</p><noscript>JavaScript चालू करें।</noscript>
 <style>
 #loginBtn{position:relative;width:100%;min-height:46px}
 #loginBtn[aria-busy=true]{opacity:1;cursor:progress}
@@ -221,7 +221,7 @@ for(const file of ['app','auth','firestore','functions']){
 <section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted"></p></section><script>
 (()=>{
   const button=document.getElementById('loginBtn');
-  let timer,spin,stage;
+  let timer,spin,stage,submitted=false,queued=false;
   function retry(){
     if(!stage)return;
     clearTimeout(spin);
@@ -233,20 +233,38 @@ for(const file of ['app','auth','firestore','functions']){
   window.loginStage=next=>{
     clearTimeout(timer);clearTimeout(spin);
     stage=next;
+    if(next==='submit')submitted=true;
+    if(!next)submitted=false;
     delete button.dataset.retry;
     button.textContent='Login करें';
-    button.disabled=!!stage;
+    button.disabled=queued&&!!stage || (!!stage && stage!=='session' && stage!=='files');
+    if(next==='access')queued=false;
     button.removeAttribute('aria-busy');
-    if(!stage)return;
-    spin=setTimeout(()=>button.setAttribute('aria-busy','true'),stage==='submit'?0:320);
+    if(!stage){
+      if(queued){queued=false;queueMicrotask(()=>button.click())}
+      return;
+    }
+    if(submitted||queued)spin=setTimeout(()=>button.setAttribute('aria-busy','true'),100);
     timer=setTimeout(retry,stage==='submit'||stage==='access'?18000:12000);
   };
   button.addEventListener('click',e=>{
-    if(!button.dataset.retry)return;
+    if(!button.dataset.retry){
+      if(stage==='files'||stage==='session'){
+        e.stopImmediatePropagation();
+        if(!document.getElementById('clientId').value.trim()||!document.getElementById('password').value){
+          document.getElementById('loginStatus').textContent='Client ID और Password डालें।';
+          return;
+        }
+        queued=true;
+        button.disabled=true;
+        button.setAttribute('aria-busy','true');
+      }
+      return;
+    }
     e.stopImmediatePropagation();
     const url=new URL(location.href);
     if(stage==='files')url.searchParams.set('sdk',googleSDK?'local':'google');
-    if(stage==='session')url.searchParams.set('login','new');
+    if(stage==='session')url.searchParams.set('sdk','local');
     url.searchParams.set('v',Date.now());
     location.replace(url);
   },true);
@@ -281,7 +299,7 @@ for(const file of ['app','auth','firestore','functions']){
 <div id="cricketHost"></div></details>
 <form class="card" id="clientRoundEntry" novalidate>
 <h2>मेरी एंट्री और हिसाब</h2>
-<nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="#walletHistory" id="openWalletHistory">History</a><a href="./client.html?v=wallet1212r8">Wallet</a></nav>
+<nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="#walletHistory" id="openWalletHistory">History</a><a href="./client.html?v=wallet1212r9">Wallet</a></nav>
 <input type="hidden" name="day"><time class="round-date" data-round-date></time>
 <div class="slot-controls">
 <label>आज का राउंड <select name="slot"></select></label>
@@ -315,7 +333,7 @@ for(const file of ['app','auth','firestore','functions']){
 </details></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary><div class="fun-terms-body"><ol class="client-terms-list"><li>For fun only.</li><li>Coins are virtual.</li><li>Coins have no cash value.</li><li>No real-money payments.</li><li>No cash withdrawals.</li><li>No real prizes.</li><li>Sign in to enter.</li><li>Keep your password private.</li><li>Change your password in Wallet.</li><li>Locked accounts cannot enter.</li><li>Mool and Commission balances are separate.</li><li>Only Admin adjusts Wallet balances manually.</li><li>Entries use Mool Coins.</li><li>Choose a slot for today.</li><li>Entries close five minutes early.</li><li>Add only queues a selection.</li><li>Confirm submits your order.</li><li>Coins are deducted on confirmation.</li><li>Insufficient balance blocks confirmation.</li><li>Confirmed entries cannot be edited or deleted.</li><li>Repeat entries are allowed while open.</li><li>Exposure shows today’s pending entry costs.</li><li>Single matches the last digit.</li><li>Double matches the last two digits.</li><li>Triple matches all three digits.</li><li>Results may be manual, random, or target-based.</li><li>Unlocked rounds refund entry Coins.</li><li>Daily growth is an estimate.</li></ol></div></details></footer></main><script>
 </script><script type="module" id="walletModule">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
-import {initializeAuth,inMemoryPersistence,getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,EmailAuthProvider,reauthenticateWithCredential,updatePassword,updateProfile} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,EmailAuthProvider,reauthenticateWithCredential,updatePassword,updateProfile} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {getFirestore,doc,getDoc,getDocFromServer,collection,getDocs,query,orderBy,limit,startAfter,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 const firebaseConfig = {
   apiKey: "AIzaSyBrhG_hJeFqtXOro0HI7C9OLdjd2T4ahsY",
@@ -331,7 +349,7 @@ import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.
 
 window.loginStage('session');
 
-const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=window.freshWallet?initializeAuth(app,{persistence:inMemoryPersistence}):getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
+const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
 const loginButton = $('loginBtn');

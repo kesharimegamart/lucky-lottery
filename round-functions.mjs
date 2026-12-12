@@ -53,7 +53,7 @@ export const roundCategoryLocks = onCall(options, request => {
 async function linkedAgentAccess(uid) {
   const { owners, agents } = agentRefs(db);
   const owner = await owners.doc(uid).get();
-  const allowed = !owner.exists || (await agents.doc(owner.get('agentUid'))).get('active') === true;
+  const allowed = !owner.exists || (await agents.doc(owner.get('agentUid')).get()).get('active') === true;
   return { allowed, linked: owner.exists };
 }
 

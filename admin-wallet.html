@@ -184,7 +184,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 </style><link rel="stylesheet" href="./agent-panel.css"><script>
 const walletParams=new URL(location.href).searchParams;
 window.freshWallet=walletParams.get('login')==='new';
-const googleSDK=walletParams.get('sdk')==='google'||!HTMLScriptElement.supports?.('importmap');
+const googleSDK=walletParams.get('sdk')!=='local'||!HTMLScriptElement.supports?.('importmap');
 const sdkSource=googleSDK?'https://www.gstatic.com/firebasejs/13.2.0/':'./vendor/firebase-13.2.0/';
 if(!googleSDK){
   const map=document.createElement('script');
@@ -243,6 +243,14 @@ for(const file of ['app','auth','firestore','functions']){
     url.searchParams.set('v',Date.now());
     location.replace(url);
   },true);
+  // A blocked Google module should not leave the page waiting for Auth.
+  window.addEventListener('error',event=>{
+    if(stage!=='files'||!googleSDK||!HTMLScriptElement.supports?.('importmap')||
+       event.target?.id!=='walletModule'||!navigator.onLine)return;
+    const url=new URL(location.href);
+    url.searchParams.set('sdk','local');
+    location.replace(url);
+  },true);
   window.loginStage('files');
 })();
 </script>
@@ -297,12 +305,12 @@ for(const file of ['app','auth','firestore','functions']){
 <section class="card" id="walletHistoryPanel"><h2>Transaction History</h2><p class="muted">चुने गए Client की सभी एंट्री</p><div class="muted" id="history">Client List से Wallet खोलें</div><button type="button" id="loadOlderWallet" class="secondary hidden">पुरानी एंट्री देखें</button></section></dialog>
 
 </section>
-<p aria-live="polite" class="muted" id="status" role="status"></p><p class="foot">केवल Virtual Fun Coins • कोई वास्तविक पैसा, जमा या नकद निकासी नहीं</p></main><script type="module">
+<p aria-live="polite" class="muted" id="status" role="status"></p><p class="foot">केवल Virtual Fun Coins • कोई वास्तविक पैसा, जमा या नकद निकासी नहीं</p></main><script type="module" id="walletModule">
 import {ledgerEntryOutcome,ledgerTransactionTitle} from './round-history.mjs?v=ledger-detail-1';
 
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
 import {initializeApp,deleteApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
-import {indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword,deleteUser,initializeAuth,inMemoryPersistence,updateProfile} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword,deleteUser,initializeAuth,inMemoryPersistence,updateProfile} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {onSnapshot,getFirestore,collection,doc,getDoc,getDocs,query,orderBy,limit,startAfter,runTransaction,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 const firebaseConfig = {
   apiKey: "AIzaSyBrhG_hJeFqtXOro0HI7C9OLdjd2T4ahsY",
@@ -315,8 +323,8 @@ const firebaseConfig = {
 };
 const ADMIN_UID='G88cofmUeuMxAU8zXVOeoKyjx8n1';
 window.loginStage('session');
-const walletPersistence=window.freshWallet?inMemoryPersistence:[indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence];
-const app=initializeApp(firebaseConfig);const auth=initializeAuth(app,{persistence:walletPersistence}),db=getFirestore(app);const $=id=>document.getElementById(id);let selected='';let busy=false;
+
+const app=initializeApp(firebaseConfig);const auth=window.freshWallet?initializeAuth(app,{persistence:inMemoryPersistence}):getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);let selected='';let busy=false;
 function status(msg,error=false){for(const id of ['status','walletDialogStatus']){$(id).textContent=msg;$(id).className=error?'error':'ok'}}
 function admin(){return auth.currentUser?.uid===ADMIN_UID}
 function requireAdmin(){if(!admin())throw Error('Admin access required')}

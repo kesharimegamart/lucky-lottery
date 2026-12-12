@@ -40,6 +40,28 @@
 #walletDetails::backdrop{background:#000a}
 #walletDetails .card{margin:12px 0 0}
 #walletDialogTitle{margin:0;color:var(--gold)}
+
+#panel .admin-console-tabs [aria-current="page"]{background:#e7efff;color:#1745a1;box-shadow:inset 0 -3px #1d54c4}
+#walletView .client-directory{border-radius:12px}
+#walletView .directory-heading{padding-block:9px}
+#walletView .directory-heading h2{font-size:20px}
+#walletView .directory-filters{grid-template-columns:minmax(0,1fr) minmax(102px,34%);gap:8px;padding-block:8px}
+#walletView .field-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#walletView .directory-filters :is(input,select){min-width:0;padding:8px;min-height:42px}
+#walletView .directory-table .client-column{width:35%}
+#walletView .directory-table .state-column{width:19%;text-align:center}
+#walletView .directory-table .daily-column{width:25%;white-space:normal;text-align:center}
+#walletView .directory-table :is(th,td){padding:6px 5px}
+#walletView .directory-table td:nth-child(3){text-align:center}
+#walletView .directory-table .client-id-button{min-height:42px}
+#walletView .client-commission-toggle{width:54px;max-width:100%;min-height:36px;border-radius:99px;background:#1749b0;color:#fff}
+#walletView .client-commission-toggle.is-off{background:#536173}
+#walletView .client-details-cell{padding:9px;background:#ecf3ff}
+@media(max-width:375px){
+  #walletView .directory-heading h2{font-size:16px}
+  #walletView .directory-actions button{padding-inline:5px;font-size:11px}
+  #walletView .directory-table :is(th,td){padding-inline:3px}
+}
 </style><style>
 /* Consistent administration design system; presentation only. */
 :root{color-scheme:light;--bg:#f3f5f8;--panel:#fff;--panel2:#f8fafc;--gold:#173b64;--muted:#5e6c7d;--line:#dce3eb}
@@ -189,12 +211,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 <p class="muted" id="commissionMessage" role="status"></p>
 </details>
 <section class="card client-directory" aria-labelledby="directoryTitle">
-<div class="directory-heading"><h2 id="directoryTitle">Client List</h2><div class="directory-actions"><button id="openClientForm" type="button">+ New Client</button><button class="secondary" id="refreshBtn" type="button">Refresh</button></div></div>
-<div class="directory-filters"><div><label for="clientSearch">Client खोजें</label><input id="clientSearch" type="search" placeholder="Client ID या नाम"/></div><div><label for="clientStatusFilter">स्थिति</label><select id="clientStatusFilter"><option value="all">सभी</option><option value="active">Active</option><option value="inactive">Locked</option></select></div></div>
+<div class="directory-heading"><h2 id="directoryTitle">Clients</h2><div class="directory-actions"><button id="openClientForm" type="button">+ New Client</button><button class="secondary" id="refreshBtn" type="button">Refresh</button></div></div>
+<div class="directory-filters"><div><label for="clientSearch" class="field-label">Client खोजें</label><input id="clientSearch" type="search" placeholder="Search name or ID"/></div><div><label for="clientStatusFilter" class="field-label">स्थिति</label><select id="clientStatusFilter"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Locked</option></select></div></div>
 <p id="directoryCount" class="muted" role="status"></p>
 <div class="directory-table" role="region" aria-label="Client Wallet सूची"><table><thead><tr>
-<th scope="col" class="client-column">Client</th><th scope="col" class="coin-value">Mool</th>
-<th scope="col" class="coin-value">Commission</th><th scope="col" class="state-column">Status</th><th scope="col">Daily<br>Commission</th>
+<th scope="col" class="client-column">Client / ID</th><th scope="col" class="coin-value">Mool</th>
+<th scope="col" class="state-column">Status</th><th scope="col" class="daily-column" aria-label="Daily Commission">Daily Comm.</th>
 </tr></thead><tbody id="clientRows"></tbody></table></div>
 </section>
 </div><section class="card client-form" id="clientForm" hidden><h2>Add Client</h2><label for="createClientName">Name</label><input id="createClientName" autocomplete="off" maxlength="40"><label for="createClientId">Client ID</label><input id="createClientId" autocomplete="off" maxlength="32" placeholder="जैसे CL001"/>
@@ -370,7 +392,7 @@ function renderClientList() {
   const search = $('clientSearch').value.trim().toUpperCase();
   const filter = $('clientStatusFilter').value;
   const clients = directoryClients.filter(client => {
-    const matches = [client.label, client.name, client.uid]
+    const matches = [client.label, client.name, client.uid, client.agent]
       .some(value => typeof value === 'string' && value.toUpperCase().includes(search));
     return matches && (filter === 'all' || client.active === (filter === 'active'));
   });
@@ -379,7 +401,7 @@ function renderClientList() {
   body.replaceChildren();
   if (!clients.length) {
     const cell = body.insertRow().insertCell();
-    cell.colSpan = 5;
+    cell.colSpan = 4;
     cell.textContent = 'कोई Client नहीं मिला।';
     return;
   }
@@ -393,11 +415,11 @@ function renderClientList() {
     identity.type = 'button';
     identity.className = 'client-id-button';
     identity.textContent = client.name || client.label;
-    if (client.name && client.name !== client.label) {
-      const id = document.createElement('small');
-      id.textContent = client.label;
-      identity.append(id);
-    }
+    const meta = document.createElement('small');
+    const affiliation = client.agent === null ? 'Direct' : client.agent || '';
+    meta.textContent = [client.name && client.name !== client.label ? client.label : '', affiliation]
+      .filter(Boolean).join(' · ');
+    if (meta.textContent) identity.append(meta);
     identity.setAttribute('aria-controls', details.id);
     identity.setAttribute('aria-expanded', String(!details.hidden));
     identity.onclick = () => {
@@ -410,11 +432,9 @@ function renderClientList() {
       }
     };
     row.insertCell().append(identity);
-    for (const balance of [client.principalCoins, client.commissionCoins]) {
-      const cell = row.insertCell();
-      cell.className = 'coin-value';
-      cell.textContent = number(balance);
-    }
+    const balance = row.insertCell();
+    balance.className = 'coin-value';
+    balance.textContent = number(client.principalCoins);
     const state = document.createElement('span');
     state.textContent = client.active ? 'Active' : 'Locked';
     state.className = 'client-status ' + (client.active ? 'client-active' : 'client-inactive');
@@ -430,13 +450,13 @@ function renderClientList() {
     row.insertCell().append(commission);
 
     const detail = details.insertCell();
-    detail.colSpan = 5;
+    detail.colSpan = 4;
     detail.className = 'client-details-cell';
     const summary = document.createElement('div');
     summary.className = 'client-detail-summary';
     const total = document.createElement('strong');
     total.textContent = number(Number(client.principalCoins || 0) + Number(client.commissionCoins || 0));
-    summary.append('Client ID ' + client.label + ' · Total Coins ', total);
+    summary.append('Commission Coins ' + number(client.commissionCoins) + ' · Total Coins ', total);
     detail.append(summary);
 
     const controls = document.createElement('div');
@@ -530,6 +550,7 @@ async function refresh() {
       const profile = byUid.get(client.uid);
       client.commissionEnabled = profile?.enabled !== false;
       if (profile?.name) client.name = profile.name;
+      client.agent = profile?.agent;
     }
     preferencesReady = true;
   } catch (error) {

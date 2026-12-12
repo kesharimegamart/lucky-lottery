@@ -313,6 +313,20 @@ main.wrap{position:relative;z-index:1}
   .market-quote-link small{font-size:9px}
 }
 
+
+@keyframes category-edge-glow {
+  0%, 100% {outline-color:transparent}
+  50% {outline-color:#fff2c783}
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is(a.range-card,.summary-boxes .summary-cell) {
+    outline:2px solid transparent;
+    outline-offset:-3px;
+    animation:category-edge-glow 4.8s ease-in-out infinite;
+  }
+  :is(a.range-card,.summary-boxes .summary-cell):nth-child(even) {animation-delay:-2.4s}
+  a.range-card:focus-visible {animation:none;outline-color:#fff2c7;outline-offset:2px}
+}
 </style><style>
   main.wrap{row-gap:8px;padding-bottom:18px}
   .wrap .result-ticker{order:-100;margin:0;padding:6px 9px}

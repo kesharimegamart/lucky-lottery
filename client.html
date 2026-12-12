@@ -166,11 +166,17 @@ body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{di
 .fun-footer .fun-terms>summary{font-size:10px;padding:4px 0}
 .fun-footer .fun-terms-body{text-align:left;font-size:11px;padding:5px 8px}
 .client-terms-list{margin:3px 0;padding-left:21px;line-height:1.45}.client-terms-list li{padding:2px 0}
+.wallet-pin-meta .pin-client-name{display:block;max-width:min(48vw,240px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff2cf;font-size:14px}
+#clientNameSetup[hidden]{display:none}
+#clientNameSetup{margin:8px 0}
+#clientNameSetup form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+#clientNameSetup form input,#clientNameSetup form button{min-height:44px;margin:4px 0 0}
+#clientNameSetup form p{grid-column:1/-1;margin:0;font-size:12px}
 </style></head><body><header class="wallet-pin" id="walletPin" hidden>
 <a href="./index.html">Lucky Lottery</a>
 <div class="wallet-pin-meta">
-<span>Mool Coins: <b id="pinMool">—</b></span>
-<span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Exp: <b id="pinExposure">—</b> · <span id="pinClient" style="display:inline">Client</span></span>
+<strong class="pin-client-name" id="pinClient">Client</strong>
+<span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Mool: <b id="pinMool">—</b> · Exp: <b id="pinExposure">—</b></span>
 </div>
 </header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">CLIENT FUN COIN WALLET • केवल मनोरंजन के Virtual Coins</p><section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted">Login सेवा लोड हो रही है…</p><p class="muted">Client ID और Password Admin से प्राप्त करें।</p></section><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
 <form id="passwordChangeForm">
@@ -182,6 +188,11 @@ body.round-page #passwordChangeForm,body.round-page #passwordChangeForm label{di
 <input id="confirmClientPassword" type="password" autocomplete="new-password" minlength="8" required>
 <button id="changeClientPasswordBtn" type="submit">पासवर्ड सेव करें</button>
 <p id="passwordChangeStatus" role="status"></p>
+</form></details><details class="card" id="clientNameSetup" hidden><summary>अपना नाम सेट करें</summary>
+<form id="clientNameForm">
+<label>नाम <input name="displayName" autocomplete="name" maxlength="40" required></label>
+<button type="submit">सेव करें</button>
+<p id="clientNameStatus" role="status"></p>
 </form></details><form class="card" id="clientRoundEntry" novalidate>
 <h2>Fun Coin Entry</h2>
 <nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="#walletHistory" id="openWalletHistory">History</a><a href="./client.html">Wallet</a></nav>
@@ -224,7 +235,7 @@ setTimeout(() => {
 }, 12000);
 </script><script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,EmailAuthProvider,reauthenticateWithCredential,updatePassword} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,EmailAuthProvider,reauthenticateWithCredential,updatePassword,updateProfile} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {getFirestore,doc,getDoc,getDocFromServer,collection,getDocs,query,orderBy,limit,startAfter,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 const firebaseConfig = {
   apiKey: "AIzaSyBrhG_hJeFqtXOro0HI7C9OLdjd2T4ahsY",
@@ -273,7 +284,7 @@ loginButton.onclick = async () => {
     try { localStorage.setItem('luckyClientId:' + signedInClient.user.uid, id); } catch {}
     if (auth.currentUser?.uid === signedInClient.user.uid) {
       const name = $('pinClient').dataset.clientName;
-      $('pinClient').textContent = name && name !== id ? name + ' · ' + id : id;
+      $('pinClient').textContent = name || id;
     }
     $('password').value = '';
     loginProgress('');
@@ -285,6 +296,35 @@ loginButton.onclick = async () => {
   } finally {
     clearTimeout(lookupTimer);
     loginButton.disabled = false;
+  }
+};
+function showWalletIdentity(user, walletName = '') {
+  const name = String(walletName || user.displayName || '').trim();
+  let clientId = '';
+  try { clientId = localStorage.getItem('luckyClientId:' + user.uid) || sessionStorage.getItem('luckyClientId:' + user.uid) || ''; } catch {}
+  $('pinClient').dataset.clientName = name;
+  $('pinClient').textContent = name || clientId || 'Client';
+  $('who').textContent = name && clientId && name !== clientId ? name + ' · ' + clientId : name || clientId || 'Client Wallet';
+  $('clientNameSetup').hidden = Boolean(name);
+}
+const nameForm = $('clientNameForm');
+nameForm.onsubmit = async event => {
+  event.preventDefault();
+  const user = auth.currentUser;
+  const name = nameForm.elements.displayName.value.trim().replace(/\s+/g, ' ');
+  if (!user || !name || name.length > 40) return;
+  const submit = nameForm.querySelector('button');
+  submit.disabled = true;
+  $('clientNameStatus').textContent = '';
+  try {
+    await updateProfile(user, { displayName: name });
+    if (auth.currentUser?.uid !== user.uid) return;
+    showWalletIdentity(user);
+    nameForm.reset();
+  } catch {
+    $('clientNameStatus').textContent = 'नाम सेव नहीं हुआ। फिर कोशिश करें।';
+  } finally {
+    submit.disabled = false;
   }
 };
 const passwordForm = $('passwordChangeForm');
@@ -434,6 +474,7 @@ onAuthStateChanged(auth, async user => {
   $('login').classList.toggle('hidden', !!user);
   $('panel').classList.add('hidden');
   $('walletPin').hidden = true;
+  $('clientNameSetup').hidden = true;
   if (!user) {
     passwordForm.reset();
     $('passwordChangeStatus').textContent = '';
@@ -446,14 +487,8 @@ onAuthStateChanged(auth, async user => {
     if (!snap.exists()) throw Error('आपका Wallet अभी नहीं बनाया गया');
     const wallet = snap.data();
     if (!wallet.active) throw Error('आपका Wallet लॉक है। Admin से संपर्क करें।');
-    $('who').textContent = (typeof wallet.name === 'string' && wallet.name.trim()) || user.displayName || 'Client Wallet';
+    showWalletIdentity(user, wallet.name);
     $('principal').textContent = fmt(wallet.principalCoins);
-    const clientName = String(wallet.name || user.displayName || '').trim();
-    let clientId = '';
-    try { clientId = localStorage.getItem('luckyClientId:' + user.uid) || sessionStorage.getItem('luckyClientId:' + user.uid) || ''; } catch {}
-    $('pinClient').dataset.clientName = clientName;
-    $('pinClient').textContent = clientName && clientId && clientName !== clientId ? clientName + ' · ' + clientId :
-      clientName || clientId || 'Client';
     $('pinMool').textContent = fmt(wallet.principalCoins);
     $('pinExposure').textContent = '—';
     $('walletPin').hidden = false;

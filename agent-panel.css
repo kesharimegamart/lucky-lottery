@@ -1,0 +1,18 @@
+.agent-list {display:grid; gap:8px}
+.agent-row {border:1px solid #cad6e2; border-radius:10px; padding:9px}
+.agent-row summary {display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; cursor:pointer; min-height:42px}
+.agent-row summary::after {content:'▾'; margin-left:auto}
+.agent-row[open] summary::after {content:'▴'}
+.agent-row summary strong {overflow-wrap:anywhere}
+.agent-row summary small {display:block; color:#4c6173}
+.agent-active,.agent-locked {font-size:.82em; padding:3px 6px; border-radius:6px}
+.agent-active {color:#075433; background:#e6f5ed}
+.agent-locked {color:#89242a; background:#fce9ea}
+.agent-actions {display:grid; grid-template-columns:repeat(auto-fit,minmax(91px,1fr)); gap:6px; margin-top:8px}
+.agent-actions button {min-height:44px; overflow-wrap:anywhere}
+.agent-actions button[aria-pressed="true"] {background:#89242a}
+.agent-locks {margin-top:16px}
+.agent-panel dialog {width:min(90vw,420px); max-height:80vh; border:1px solid #cad6e2; border-radius:12px; color:inherit}
+.agent-panel dialog::backdrop {background:#142b43a8}
+.agent-panel dialog label {display:block; margin:10px 0}
+.agent-panel dialog li {margin-bottom:7px}

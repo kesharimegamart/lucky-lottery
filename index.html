@@ -498,6 +498,33 @@ main.wrap{padding:8px 10px calc(77px + env(safe-area-inset-bottom,0px));gap:8px;
 .header-line:has(.home-wallet-user:not([hidden])) .brand{font-size:clamp(15px,4.8vw,22px)}
 .home-wallet-user button{background:#4d2720;color:#ffe4a6;border:1px solid #98714c;border-radius:6px;padding:5px 6px;font-size:10px;min-height:30px}
 .wrap>.fun-footer{text-align:right;margin:4px 0}.fun-footer .fun-terms{margin:0}.fun-footer .fun-terms>summary{font-size:10px;padding:4px 0}.fun-footer .fun-terms-body{text-align:left;font-size:11px}
+</style><style>
+#homeCricket{order:-99;position:relative;display:block;isolation:isolate;border-radius:15px;overflow:hidden;text-align:left;padding:13px 14px 14px;text-decoration:none;color:white;background:#042b22 url(./cricket-batter.webp) right center/cover no-repeat;border:1.5px solid #ffd87a;box-shadow:0 3px 15px #10050580;font-family:system-ui}
+#homeCricket:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#002d27e6, #00271cc4 38%,transparent 70%),linear-gradient(0deg,#00140ec9,transparent 37%);}
+#homeCricket .tag{font-size:10px;letter-spacing:1px;font-weight:800;display:flex;gap:7px;align-items:center;color:#b1ffcf}
+#homeCricket .tag i{background:#55ff9a;width:7px;height:7px;border-radius:50%;box-shadow:0 0 10px #52ff94;animation:cricketPulse 1.6s ease-in-out infinite}
+@keyframes cricketPulse{50%{box-shadow:0 0 0 5px #57f19940,0 0 12px #6aff8c}}
+#homeCricket .crtitle{font:bold italic 33px/1.1 'DejaVu Sans',sans-serif;letter-spacing:-1.4px;margin:5px 0 1px;color:#ffdd78;background:linear-gradient(#fff7c6 15%,#ffcd55 85%);background-clip:text;-webkit-text-fill-color:transparent}
+#homeCricket .crmatch{font-size:13px;font-weight:700;color:white}
+#homeCricket .crsub{margin:9px 0 10px;font-size:14px;line-height:1.42;color:#fff8dc;font-weight:700}
+#homeCricket .cta{display:inline-flex;gap:14px;align-items:center;position:relative;overflow:hidden;font-size:14px;padding:7px 14px;border-radius:9px;background:linear-gradient(#ffe994,#ffbe36);color:#341903;font-weight:800;box-shadow:0 2px 0 #ab630b}
+#homeCricket .cta:after{content:'';position:absolute;top:-5px;bottom:-5px;left:-40%;width:30%;background:linear-gradient(90deg,transparent,#fff8,transparent);transform:skewX(-27deg);animation:cricketSweep 3.2s infinite}
+@keyframes cricketSweep{0%,30%{left:-40%}70%,100%{left:130%}}
+#homeCricket .light{position:absolute;right:0;top:0;z-index:-1;width:50%;height:42%;background:radial-gradient(ellipse at 60% 12%,#ffe097bd,transparent 67%);mix-blend-mode:screen;animation:cricketShine 3.2s ease-in-out infinite}
+@keyframes cricketShine{0%,100%{opacity:.1}50%{opacity:.85}}
+#homeCricket canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+#homeCricket[hidden]{display:none}
+#homeCricket .tag,#homeCricket .crmatch{max-width:63%;overflow-wrap:anywhere;text-shadow:0 1px 4px #00140e}
+#homeCricket .tag{letter-spacing:.5px;min-height:16px}
+#homeCricket .tag i{flex-shrink:0}
+#homeCricket:not(.taking-entries) .tag i{animation:none;box-shadow:none;background:#ffd571}
+#homeCricket:not(.taking-entries) .tag{color:#ffe9b0}
+#homeCricket .crsub{font-size:clamp(13px,3.7vw,17px);max-width:60%}
+#homeCricket .cta{min-height:40px}
+#homeCricket:focus-visible{outline:3px solid white;outline-offset:2px}
+@media(min-width:520px){#homeCricket{padding:18px 22px;background-position:right 27%}#homeCricket .crmatch{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#homeCricket *,#homeCricket .cta:after{animation:none!important}}
 </style></head>
 <body><div class="lucky-bg-balls" aria-hidden="true"><span class="lucky-bg-ball" style="--x:5%;--y:13%;--size:66px;--light:#ff9cc6;--dark:#b80f50;--dur:7.4s;--delay:-2s">4</span><span class="lucky-bg-ball" style="--x:79%;--y:19%;--size:58px;--light:#9cddff;--dark:#1354b4;--dur:8.7s;--delay:-5s">7</span><span class="lucky-bg-ball" style="--x:12%;--y:38%;--size:53px;--light:#f8e588;--dark:#d87b09;--dur:9.2s;--delay:-3s">2</span><span class="lucky-bg-ball" style="--x:83%;--y:47%;--size:70px;--light:#b9f4ab;--dark:#267d36;--dur:7.8s;--delay:-6s">9</span><span class="lucky-bg-ball" style="--x:4%;--y:66%;--size:60px;--light:#d5aaff;--dark:#7137ba;--dur:10s;--delay:-4s">5</span><span class="lucky-bg-ball" style="--x:77%;--y:78%;--size:56px;--light:#ffb5a5;--dark:#d23824;--dur:8.1s;--delay:-1s">1</span><span class="lucky-bg-ball" style="--x:32%;--y:90%;--size:48px;--light:#a5f5f0;--dark:#087e86;--dur:9.6s;--delay:-7s">8</span><span class="lucky-bg-ball" style="--x:63%;--y:7%;--size:43px;--light:#ffe1a6;--dark:#a86b0a;--dur:10.4s;--delay:-3s">3</span></div><header><div class="header-line"><button type="button" class="header-control" id="headerMenu" aria-label="मेनू खोलें" aria-expanded="false">☰</button><div class="brand">Lucky Lottery</div><div class="header-right"><button type="button" class="header-control" id="headerBell" aria-label="रिजल्ट बेल चालू या बंद करें">🔕</button><a class="header-login" hidden href="./client.html" aria-label="Client Login और Wallet">Login</a><div class="home-wallet-user" id="homeWalletUser" hidden>
 <a href="./client.html" aria-label="Client Wallet"><strong id="homeClientLabel">Client</strong><small id="homeClientCoins">Mool —</small></a>
@@ -505,7 +532,41 @@ main.wrap{padding:8px 10px calc(77px + env(safe-area-inset-bottom,0px));gap:8px;
 <main class="wrap">
 <div class="result-ticker"><span class="ticker-label">📢 LIVE RESULTS</span><div class="ticker-window"><span class="ticker-content" id="resultTicker">आज के रिजल्ट लोड हो रहे हैं…</span></div></div>
 <section class="recent-panel" aria-label="आज के अंतिम पाँच रिजल्ट"><div class="recent-head"><strong>📊 Last 5 Results</strong><a href="#today-results">पूरा रिजल्ट देखें ›</a></div><div class="recent-list" id="recentResults"><div class="recent-empty">रिजल्ट लोड हो रहे हैं…</div></div></section>
-<a id="homeCricket" href="./client.html#cricketView" style="display:none;align-items:center;justify-content:space-between;margin:10px 0;padding:13px 15px;color:#ffedc3;border:1px solid #ba8a45;border-radius:14px;background:linear-gradient(110deg,#124837,#102f2c);text-decoration:none"><strong>🏏 Cricket</strong><span>6 स्लॉट · Fun Coins ›</span></a>
+
+<a id="homeCricket" hidden href="./client.html#cricketView">
+<div class="light"></div><div class="tag"><i></i><span>6 स्लॉट · FUN COINS</span></div>
+<div class="crtitle">CRICKET</div>
+<div class="crmatch"></div>
+<div class="crsub">नंबर चुनें और<br>Fun Coins लगाएँ</div>
+<span class="cta"><span>स्लॉट देखें</span> <b>→</b></span><canvas aria-hidden="true" width="740" height="370"></canvas></a>
+
+<script>
+(()=>{
+ const canvas=document.querySelector('#homeCricket canvas');
+ const c=canvas.getContext('2d');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let visible=false, frame, last=-100;
+ function draw(t){
+ c.clearRect(0,0,740,370);
+  for(let k=0;k<36;k++){let u=(k*.371+t)%1; c.fillStyle='rgba(255,226,110,'+Math.sin(u*Math.PI)*.8+')';c.beginPath();c.arc(380+(k*71)%390-u*69,375-260*u,1+k%3*.45,0,7);c.fill()}
+ const x=400+315*t, y=294-280*t+322*t*t;
+ c.save();c.globalAlpha=Math.min(1,t*9,(1-t)*9);c.translate(x,y);c.scale(.67+t*.8,.67+t*.8);c.rotate(t*9);
+ let g=c.createRadialGradient(-10,-11,1,0,0,25);g.addColorStop(0,'#ff9880');g.addColorStop(.38,'#ed2824');g.addColorStop(.84,'#9e070f');g.addColorStop(1,'#510612');c.fillStyle=g;c.strokeStyle='#ffb989';c.lineWidth=1;c.beginPath();c.arc(0,0,24,0,7);c.fill();c.stroke();c.clip();c.strokeStyle='#fff0c9';c.setLineDash([2,2]);c.lineWidth=1.5;for(let j of [-3,0,3]){c.beginPath();c.moveTo(-9+j,-24);c.quadraticCurveTo(12+j,0,-9+j,24);c.stroke()}c.restore();
+ }
+ function tick(now){
+   if(now-last>=33){draw(now%3200/3200);last=now}
+   frame=requestAnimationFrame(tick);
+ }
+ function sync(){
+   cancelAnimationFrame(frame);
+   if(reduced.matches) draw(.26);
+   else if(visible && !document.hidden) frame=requestAnimationFrame(tick);
+ }
+ new IntersectionObserver(([item])=>{visible=item.isIntersecting;sync()}).observe(canvas);
+ document.addEventListener('visibilitychange',sync);
+ reduced.addEventListener('change',sync);
+})();
+</script>
 <section class="color-ranges" id="colorRanges" aria-label="Colour categories"><h2>COLOUR CATEGORIES <span class="virtual-rate-unit">Virtual Points</span></h2><div class="color-range-grid"><a class="range-card range-red-card" data-color="red" href="./client.html?view=round&amp;pick=red#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>RED</strong><small>001–500</small><span class="virtual-rate">110 → 200</span></a><a class="range-card range-green-card" data-color="green" href="./client.html?view=round&amp;pick=green#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>GREEN</strong><small>501–999 + 000</small><span class="virtual-rate">110 → 200</span></a></div></section>
 <section class="number-ranges" id="numberRanges" aria-label="Number categories"><h2>NUMBER CATEGORIES <span class="virtual-rate-unit">Virtual Points</span></h2><div class="number-range-grid"><a class="range-card range-small" data-range="SMALL" href="./client.html?view=round&amp;pick=small#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>SMALL</strong><small>001–250</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a><a class="range-card range-medium" data-range="MEDIUM" href="./client.html?view=round&amp;pick=medium#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>MEDIUM</strong><small>251–500</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a><a class="range-card range-big" data-range="BIG" href="./client.html?view=round&amp;pick=big#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>BIG</strong><small>501–750</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a><a class="range-card range-bigger" data-range="BIGGER" href="./client.html?view=round&amp;pick=bigger#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>BIGGER</strong><small>751–999<br>+ 000</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a></div></section>
 <section class="number-ranges" aria-label="Exact number categories">
@@ -577,14 +638,49 @@ const firebaseConfig = {
 };
 const app=initializeApp(firebaseConfig), db=getFirestore(app);
 const clientApp = initializeApp(firebaseConfig, 'lucky-lottery-client');
-onSnapshot(doc(db,'settings','cricketNotice'), snap => {
-  document.getElementById('homeCricket').style.display=snap.exists()?'flex':'none';
-},()=>{});
 const homeAuth = getAuth(clientApp);
+const banner=document.getElementById('homeCricket');
+let cricketVersion=0, noticeFresh=false;
+function paintCricket(match=null){
+  const board=match?.board || {};
+  const open=Object.keys(board).filter(key=>board[key].state==='open');
+  const done=match && Object.values(board).length && Object.values(board).every(s=>['result','cancelled'].includes(s.state));
+  let status='6 स्लॉट · FUN COINS';
+  if(open.length===1){
+    const [innings,overs]=open[0].split('-');
+    status='OPEN · '+(innings==='1'?'पहली':'दूसरी')+' पारी · '+overs+' ओवर';
+  } else if(open.length) status='ENTRY OPEN · '+open.length+' स्लॉट';
+  else if(match) status=done?'मैच समाप्त':'अभी एंट्री बंद है';
+  banner.classList.toggle('taking-entries',open.length>0);
+  banner.querySelector('.tag span').textContent=status;
+  banner.querySelector('.crmatch').textContent=match?.name || '';
+  banner.querySelector('.crsub').innerHTML=match&&!open.length?'स्लॉट और रिज़ल्ट देखें':'नंबर चुनें और<br>Fun Coins लगाएँ';
+  banner.querySelector('.cta span').textContent=open.length?'एंट्री करें':done?'रिज़ल्ट देखें':'स्लॉट देखें';
+}
+async function updateCricketBanner(){
+  const version=++cricketVersion;
+  paintCricket();
+  if(!noticeFresh || !homeAuth.currentUser || document.hidden || !navigator.onLine) return;
+  try{
+    const {getFunctions,httpsCallable}=await import('https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js');
+    if(version!==cricketVersion) return;
+    const read=httpsCallable(getFunctions(clientApp,'asia-south1'),'manualCricket');
+    const {data}=await read({action:'view'});
+    if(version===cricketVersion) paintCricket(data.match);
+  }catch{ /* Keep the neutral link when the account cannot load the match. */ }
+}
+onSnapshot(doc(db,'settings','cricketNotice'),{includeMetadataChanges:true},snap=>{
+  banner.hidden=!snap.exists();
+  noticeFresh=snap.exists()&&!snap.metadata.fromCache;
+  updateCricketBanner();
+},()=>{noticeFresh=false;updateCricketBanner()});
+for(const event of ['online','offline']) window.addEventListener(event,updateCricketBanner);
+document.addEventListener('visibilitychange',updateCricketBanner);
 const homeWallet = document.getElementById('homeWalletUser');
 const homeLogin = document.querySelector('.header-login');
 let stopHomeWallet;
 onAuthStateChanged(homeAuth, user => {
+  updateCricketBanner();
   stopHomeWallet?.();
   homeWallet.hidden = true;
   homeLogin.hidden = Boolean(user);

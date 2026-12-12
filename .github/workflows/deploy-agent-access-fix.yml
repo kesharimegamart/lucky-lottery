@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   deploy:
-    if: github.event.before == 'e383cbe282da5996c3070fed5b9936b20979c097'
+    if: github.event.before == 'faa3f35e3dd8d65637697558995fcf533c342c45'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -15,18 +15,16 @@ jobs:
         with:
           ref: e383cbe282da5996c3070fed5b9936b20979c097
           persist-credentials: false
+          path: source
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --ignore-scripts --no-package-lock && npm install --prefix "$RUNNER_TEMP/cli" firebase-tools@15
+      - working-directory: source
+        run: npm install --ignore-scripts --no-package-lock && npm install --prefix "$RUNNER_TEMP/cli" firebase-tools@15
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: lucky-lottery-1d174
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - name: Deploy two corrected functions
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          set -eu
-          umask 077
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-auth.json"
-          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
-          unset FIREBASE_SERVICE_ACCOUNT
-          "$RUNNER_TEMP/cli/node_modules/.bin/firebase" deploy --non-interactive --project lucky-lottery-1d174 --only functions:agentClientAccess,functions:getMyFunRoundEntries
+        working-directory: source
+        run: '"$RUNNER_TEMP/cli/node_modules/.bin/firebase" deploy --non-interactive --project lucky-lottery-1d174 --only functions:agentClientAccess,functions:getMyFunRoundEntries'

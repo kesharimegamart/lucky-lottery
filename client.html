@@ -203,13 +203,13 @@ for(const file of ['app','auth','firestore','functions']){
 <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 </head><body><header class="wallet-pin" id="walletPin" hidden>
-<a href="./index.html?v=wallet1212r9">Lucky Lottery</a>
+<a href="./index.html?v=wallet1212r10">Lucky Lottery</a>
 <div class="wallet-pin-meta">
 <div class="pin-identity"><strong class="pin-client-name" id="pinClient"></strong>
 <button type="button" id="pinSetName" hidden>नाम सेट करें</button></div>
 <span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Mool: <b id="pinMool">—</b> · Exp: <b id="pinExposure">—</b></span>
 </div>
-</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html?v=wallet1212r9">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">Client Wallet</p><noscript>JavaScript चालू करें।</noscript>
+</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html?v=wallet1212r10">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">Client Wallet</p><noscript>JavaScript चालू करें।</noscript>
 <style>
 #loginBtn{position:relative;width:100%;min-height:46px}
 #loginBtn[aria-busy=true]{opacity:1;cursor:progress}
@@ -295,11 +295,11 @@ for(const file of ['app','auth','firestore','functions']){
 <p id="clientNameStatus" role="status"></p>
 </form></details>
 <details class="card" id="cricketView" hidden style="scroll-margin-top:70px">
-<summary style="cursor:pointer;font-weight:800;color:#ffe199;padding:6px 0">🏏 Cricket · 6 स्लॉट</summary>
+<summary style="cursor:pointer;font-weight:800;color:#ffe199;padding:6px 0">🏏 Cricket</summary>
 <div id="cricketHost"></div></details>
 <form class="card" id="clientRoundEntry" novalidate>
 <h2>मेरी एंट्री और हिसाब</h2>
-<nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="#walletHistory" id="openWalletHistory">History</a><a href="./client.html?v=wallet1212r9">Wallet</a></nav>
+<nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="#walletHistory" id="openWalletHistory">History</a><a href="./client.html?v=wallet1212r10">Wallet</a></nav>
 <input type="hidden" name="day"><time class="round-date" data-round-date></time>
 <div class="slot-controls">
 <label>आज का राउंड <select name="slot"></select></label>
@@ -495,7 +495,7 @@ function loadClientLedgerRound(roundId) {
 function makeHistoryRow(t) {
   const type = typeof t.type === 'string' ? t.type : '';
   const known = Object.prototype.hasOwnProperty.call(historyTypes,type);
-  const roundTitles = {round_entry: 'Round Entry', round_win: 'Round Win', round_refund: 'Round Refund', 'Agent deposit': 'Agent Deposit', 'Agent withdrawal': 'Agent Withdrawal'};
+  const roundTitles = {cricket_adjustment:'Cricket · स्कोर सुधार',round_entry: 'Round Entry', round_win: 'Round Win', round_refund: 'Round Refund', 'Agent deposit': 'Agent Deposit', 'Agent withdrawal': 'Agent Withdrawal'};
   const meta = known ? {...historyTypes[type]} : {title:type.replace(/_/g,' ') || 'Transaction',direction:'neutral'};
   if (Object.hasOwn(roundTitles, t.reason)) meta.title = roundTitles[t.reason];
   if(t.cricket) meta.title='Cricket · '+meta.title+' · '+t.cricket;
@@ -597,7 +597,7 @@ onSnapshot(doc(db,'settings','cricketNotice'),snap=>{
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
-    const {mountCricket}=await import('./cricket-ui.mjs?v=4');
+    const {mountCricket}=await import('./cricket-ui.mjs?v=6');
     if (!($('cricketView').open && !$('panel').classList.contains('hidden'))) return;
     cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),false,()=>({uid:auth.currentUser?.uid,balance:Number($('principal').textContent.replaceAll(',',''))}));
     cricketPanel(true);

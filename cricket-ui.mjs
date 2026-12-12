@@ -58,6 +58,28 @@ output{display:block;color:var(--accent);font-weight:600;margin:6px 0;overflow-w
 .lines summary:before{content:'＋ ';color:#337cc2}.lines[open] summary:before{content:'− '}
 .lines .row,.lines small{font-size:12px;padding:2px 0;flex-wrap:wrap;overflow-wrap:anywhere}
 .lines .row{border-top:1px dashed var(--line)}
+header{margin:0 0 6px;gap:5px}header h3{font-size:16px;flex:1;margin:0}
+button,header button{font-size:12px;min-height:35px;padding:5px 9px;border-radius:7px}
+article,section,.match{margin:6px 0;padding:8px;border-radius:9px}
+article strong,.match summary{font-size:13px}article span{font-size:11px;padding:3px 7px}
+output{font-size:12px}output:empty{display:none}
+.actions{margin-top:6px}.strip{margin:4px 0}.strip button{min-height:34px}
+.tabs{display:flex;gap:4px;margin:7px 0}.tabs button{flex:1;white-space:nowrap;padding:4px;font-size:12px}
+.fixture{margin:5px 0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.fixture.chosen{border-color:var(--accent)}
+.tools .editor{flex-basis:100%}
+.fixtureTitle{display:flex;align-items:center;text-align:left;gap:6px;width:100%;border:none;border-radius:0;background:var(--soft);padding:8px}
+.fixtureTitle strong{font-size:13px;line-height:1.35;display:block;overflow-wrap:anywhere}
+.fixtureTitle small{font-size:11px;font-weight:500;margin-top:2px;overflow-wrap:anywhere}
+.fixtureTitle>div{flex:1}.fixtureTitle>i{font-style:normal;font-size:10px;border-radius:10px;padding:3px 6px;color:#fff;background:#546880}
+.fixtureTitle>i.live{background:#097453}.fixtureTitle>i.paused{background:#904900}
+.body{padding:5px 7px}.body article{margin-bottom:2px}
+.tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:4px 0 7px}
+.tools button{flex:auto;padding:4px 7px;min-height:32px}
+.editor input{margin:3px 0;padding:5px 8px;font-size:14px;min-height:36px}
+.editor label{font-size:12px;display:block;color:var(--muted)}
+.audit{font-size:12px;margin:5px 0}.audit summary{font-size:12px}
+.audit small{padding:4px 0}.alert{color:#a12739;font-weight:bold}
 `;
 function el(parent,tag,text,cls) {
   const node=document.createElement(tag);
@@ -70,7 +92,7 @@ export function mountCricket(host,call,admin,account) {
   const root=host.attachShadow({mode:'open'});
   el(root,'style',css);
   const header=el(root,'header');
-  const heading=el(header,'h3',admin?'Cricket · Manual':'');
+  const heading=el(header,'h3',admin?'Cricket':'मैच');
   const notice=el(root,'output');
   notice.setAttribute('aria-live','polite');
   const content=el(root,'div');
@@ -85,9 +107,16 @@ export function mountCricket(host,call,admin,account) {
     b.type='button'; b.onclick=()=>{if(!busy) fn()};
     return b;
   }
-  const refresh=button(header,admin?'Refresh':'↻',()=>run());
+  const refresh=button(header,'↻',()=>run());
   refresh.setAttribute('aria-label','Refresh');
-  if(!admin) refresh.style.cssText='flex:0 0 42px;font-size:20px;padding:0';
+  refresh.style.cssText='flex:0 0 36px;font-size:18px;padding:0';
+  const add=admin?button(header,'+ Add Match',()=>{
+    const open=content.querySelector(':scope > .editor');
+    if(open){open.remove();return}
+    fixtureForm(content,null);content.prepend(content.lastElementChild);
+    content.firstElementChild.querySelector('input').focus();
+  },'primary'):null;
+  if(add)add.hidden=true;
   async function run(command,auto=false) {
     if (!active) return;
     if (busy) { if(auto) queued=true; return; }
@@ -122,10 +151,19 @@ export function mountCricket(host,call,admin,account) {
       }
       const {data}=await call({action:'view'});
       if(version!==session) return;
-      const changed=singleReceipt!==!!data.singleReceipt || JSON.stringify([game,entries])!==JSON.stringify([data.match,data.entries]);
-      singleReceipt=!!data.singleReceipt;
-      if(game?.id!==data.match?.id) {selected='';scores.clear();value='';amount='100';market='single'}
-      if(!auto || changed) {game=data.match; entries=data.entries; cursor=data.cursor;}
+      const next=data.matches||(data.match?[data.match]:[]);
+      const changed=JSON.stringify([games,entries])!==JSON.stringify([next,data.entries]);
+      singleReceipt=!!data.singleReceipt;multi=Array.isArray(data.matches);
+      if(!auto||changed){
+        games=next;entries=data.entries;cursor=data.cursor;
+        if(command?.action==='schedule')opened=command.requestId;
+        if(deepLink&&!admin)opened=new URL(location.href).searchParams.get('match')||'';
+        deepLink=false;
+        const target=games.find(m=>m.id===opened);
+        if(target)tab=target.phase;
+        else if(!tab)tab=data.match?.phase||'scheduled';
+        selectMatch(multi?target:data.match);
+      }
       if(!auto || changed) render();
       if(!auto || notice.dataset.error) notice.textContent=success;
       notice.dataset.error='';
@@ -156,7 +194,7 @@ export function mountCricket(host,call,admin,account) {
       button(controls,'Result',()=>{
         if(!/^\d{1,4}$/.test(input.value)) {notice.textContent='कुल रन अंक में डालें।';input.focus();return}
         const score=Number(input.value);
-        if(confirm(game.name+' · '+title(key)+'\n'+outcome(key,score)+'\nरिज़ल्ट पक्का करें? बाद में बदलाव नहीं होगा।')) send('result',{score});
+        if(confirm(game.name+' · '+title(key)+'\n'+outcome(key,score)+'\nरिज़ल्ट पक्का करें? वॉलेट का हिसाब शुरू होगा।')) send('result',{score});
       },'primary');
     }
     if(['ready','open','locked'].includes(state)) button(controls,'Cancel',()=>{
@@ -343,43 +381,149 @@ export function mountCricket(host,call,admin,account) {
     }
     panel.ontoggle=()=>{if(panel.open){list.replaceChildren();load()}};
   }
-  let controlSlot='1-6';
-  function render() {
-    content.replaceChildren();
-    if(!admin) heading.textContent=game?.name || '';
-    if(admin && singleReceipt) adminReports(content);
-    if(game) {
-      if(admin) el(content,'h3',game.name);
-      if(admin) el(content,'small','हर 100 पर Single 990 · Odd / Even 199');
-      if(admin) el(content,'small','Double 5,000 सिर्फ पहली पारी के 20 ओवर में।');
-      const cards=el(content,'div');
-      if(admin){
-        slotStrip(content,game.id,controlSlot,k=>{
+  let games=[],multi=false,tab='',opened='',controlSlot='1-6',deepLink=true;
+  function selectMatch(m){
+    if(game?.id!==m?.id){
+      scores.clear();selected='';value='';amount='100';market='single';
+      controlSlot=m?slots.find(k=>m.board[k].state==='open')||'1-6':'1-6';
+    }
+    game=m;
+  }
+  function fixtureForm(parent,m){
+    const box=el(parent,'section',null,'editor');
+    function field(label,value,type='text'){
+      const line=el(box,'label',label);
+      const input=el(line,'input');
+      input.type=type;input.maxLength=40;input.value=value||'';
+      return input;
+    }
+    const league=field('लीग',m?.league),home=field('टीम A',m?.home),away=field('टीम B',m?.away);
+    const start=field('तारीख और समय · IST',m?.start?new Date(m.start+19800000).toISOString().slice(0,16):'','datetime-local');
+    const controls=el(box,'div',null,'actions');
+    const requestId=crypto.randomUUID();
+    button(controls,'सेव करें',()=>{
+      const time=Date.parse(start.value+':00+05:30');
+      for(const input of [league,home,away,start])if(!input.value.trim()){input.focus();return}
+      if(!Number.isFinite(time)){start.focus();return}
+      run({action:m?'editMatch':'schedule',matchId:m?.id||null,version:m?.version||0,requestId,
+        league:league.value,home:home.value,away:away.value,start:time});
+    },'primary');
+    button(controls,'बंद करें',()=>box.remove());
+    league.focus();
+  }
+  function matchTools(parent,m){
+    const tools=el(parent,'div',null,'tools');
+    const send=action=>run({action,version:m.version||0,matchId:m.id});
+    if(slots.every(k=>m.board[k].state==='ready'))button(tools,'Edit Match',()=>{
+      if(!parent.querySelector('.editor'))fixtureForm(tools,m);
+    });
+    if(m.paused||slots.some(k=>m.board[k].state==='open'))button(tools,m.paused?'Resume':'Pause',()=>{
+      if(confirm(m.name+(m.paused?' · खुले स्लॉट में एंट्री फिर शुरू करें?':' · सभी नई एंट्री रोकें?')))send(m.paused?'activateMatch':'pauseMatch');
+    });
+    button(tools,'Cancel Match',()=>{
+      if(confirm(m.name+'\nसभी अधूरे स्लॉट रद्द करके Coins लौटाएँ? घोषित नतीजे बने रहेंगे।'))send('cancelMatch');
+    },'warn');
+  }
+  function correction(card,m,key,slot){
+    const edit=el(card,'div',null,'actions');
+    button(edit,'Edit Result',()=>{
+      edit.replaceChildren();
+      const input=el(edit,'input');
+      input.type='text';input.inputMode='numeric';input.maxLength=4;input.value=slot.score;
+      input.setAttribute('aria-label','सही स्कोर');
+      input.focus();input.select();
+      button(edit,'सेव करें',()=>{
+        const score=Number(input.value);
+        if(!/^\d{1,4}$/.test(input.value)||score===slot.score){input.focus();return}
+        if(confirm(m.name+' · '+title(key)+'\n'+slot.score+' → '+outcome(key,score)+'\nइस स्लॉट के सभी वॉलेट का अंतर समायोजित होगा। पक्का करें?')){
+          run({action:'correct',matchId:m.id,slot:key,revision:slot.revision||0,previous:slot.score,score,requestId:crypto.randomUUID()});
+        }
+      },'primary');
+      button(edit,'वापस',render);
+    });
+    if(slot.revision){
+      const history=el(card,'details',null,'audit');
+      el(history,'summary','सुधार और बकाया ('+slot.revision+')');
+      const area=el(history,'div');
+      history.ontoggle=async()=>{
+        if(!history.open)return;
+        area.textContent='लोड हो रहा है…';
+        try{
+          const {data}=await call({action:'audit',matchId:m.id,slot:key});
+          area.replaceChildren();
+          for(const r of data.pending)el(area,'div',r.code+' · बकाया '+fmt(r.due),'alert');
+          for(const r of data.changes)el(area,'small',r.previous+' → '+r.score+' · '+new Date(r.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}));
+        }catch(err){area.textContent=err.message}
+      };
+    }
+  }
+  function directory(){
+    const tabs=el(content,'div',null,'tabs');
+    for(const [id,label] of [['live','Live'],['scheduled','Upcoming'],['completed','Completed']]){
+      const count=games.filter(m=>m.phase===id).length;
+      button(tabs,label+' '+count,()=>{tab=id;opened='';selectMatch(null);render()},tab===id?'primary':'');
+    }
+    const list=games.filter(m=>m.phase===tab);
+    if(!list.length)el(content,'small','कोई मैच नहीं');
+    for(const m of list){
+      const show=m.id===opened;
+      const box=el(content,'div',null,show?'fixture chosen':'fixture');
+      const btn=button(box,'',()=>{opened=show?'':m.id;selectMatch(show?null:m);render()},'fixtureTitle');
+      btn.setAttribute('aria-expanded',String(show));
+      const info=el(btn,'div');
+      const pieces=m.name.split('|');
+      el(info,'strong',m.home?m.home+' vs '+m.away:pieces[0].trim());
+      el(info,'small',[m.league,...pieces.slice(1)].filter(Boolean).join(' · '));
+      const openCount=slots.filter(k=>m.board[k].state==='open').length;
+      const cancelled=slots.every(k=>m.board[k].state==='cancelled');
+      el(btn,'i',cancelled?'Cancelled':m.phase==='completed'?'Final':m.paused?'Paused':openCount?openCount+' Open':m.phase==='live'?'Live':'Scheduled',m.paused?'paused':m.phase);
+      el(btn,'span',show?'▴':'▾');
+      if(show){
+        const body=el(box,'div',null,'body');
+        if(admin&&m.phase!=='completed')matchTools(body,m);
+        slotCards(body);
+      }
+    }
+  }
+  function slotCards(parent){
+      const cards=el(parent,'div');
+      {
+        slotStrip(parent,game.id,controlSlot,k=>{
+          if(!admin){controlSlot=k;selected=k;market='single';value='';amount='100';render();return}
           controlSlot=k;
           for(const card of cards.children)card.hidden=card.dataset.slot!==k;
         },false);
-        content.append(cards);
+        parent.append(cards);
       }
       for(const key of slots) {
         const {state,score}=game.board[key];
         const card=el(cards,'article');
-        if(admin){card.dataset.slot=key;card.hidden=key!==controlSlot;}
+        card.dataset.slot=key;card.hidden=key!==controlSlot;
         const row=el(card,'div',null,'row');
         el(row,'strong',title(key));
-        el(row,'span',states[state],state);
+        el(row,'span',game.paused&&state==='open'?'Paused':states[state],game.paused&&state==='open'?'locked':state);
         if(admin && ['ready','open'].includes(state)) el(card,'small',(Number(key.split('-')[1])-2)+' ओवर पर Manual Lock');
         if(score!=null) el(card,'p',outcome(key,score));
         if(state==='cancelled') el(card,'small','रद्द · सभी एंट्री के Coins वापस।');
         if(state==='refunding') el(card,'small','रद्द · Coins वापस हो रहे हैं।');
-        if(admin&&!finished(state)) manage(card,key,state);
-        if(!admin&&state==='open') {
-          if(!selected && slots.filter(k=>game.board[k].state==='open').length===1) selected=key;
-          if(selected===key) entryForm(card,key);
-          else button(el(card,'div',null,'actions'),'विकल्प चुनें',()=>{selected=key;amount='100';market='single';value='';render()});
+        if(admin&&multi&&state==='result')correction(card,game,key,game.board[key]);
+        if(admin&&!finished(state)&&!(game.paused&&state==='ready')) manage(card,key,state);
+        if(!admin&&state==='open'&&!game.paused&&controlSlot===key) {
+          entryForm(card,key);
         }
       }
-    } else el(content,'p','अभी कोई मैच नहीं है।');
-    if(admin && (!game||slots.every(k=>finished(game.board[k].state)))) {
+  }
+  function render() {
+    content.replaceChildren();
+    if(add)add.hidden=!multi;
+    if(!admin)heading.textContent=multi?'मैच':game?.name||'';
+    if(multi)directory();
+    else if(game){
+      if(admin)el(content,'strong',game.name).style.fontSize='14px';
+      slotCards(content);
+    }else el(content,'small','अभी कोई मैच नहीं है।');
+    if(admin && singleReceipt)adminReports(content);
+    if(!multi&&admin && (!game||slots.every(k=>finished(game.board[k].state)))) {
       const box=el(content,'section');
       el(box,'h3','नया मैच');
       const input=el(box,'input');
@@ -430,6 +574,7 @@ export function mountCricket(host,call,admin,account) {
   return show=>{
     if(show==='refresh') {run(null,true);return}
     if(!admin) heading.textContent='';
+    games=[];multi=false;tab='';opened='';deepLink=true;if(add)add.hidden=true;
     expanded.clear();cursor=null;session++;active=show;busy=false;queued=false;
     content.replaceChildren();notice.textContent='';game=null;entries=[];scores.clear();selected='';value='';
     if(show) run();

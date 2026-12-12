@@ -273,7 +273,7 @@ for(const file of ['app','auth','firestore','functions']){
 <p class="dashboard-next">Next round <strong id="dashNextRound">—</strong></p>
 <div class="dashboard-links"><button type="button" data-admin-screen="clients">Client List</button><button type="button" data-admin-screen="add">Add Client</button><a href="./admin.html">Round Activity</a></div>
 </section>
-<section class="card" id="cricketView" hidden><div id="cricketHost" admin></div></section>
+<section class="card" id="cricketView" hidden style="padding:10px"><div id="cricketHost" admin></div></section>
 <section class="card agent-panel" id="agentsView" hidden></section>
 <div id="walletView" hidden>
 <details class="card" id="commissionSettings"><summary>Commission Settings</summary>
@@ -434,7 +434,7 @@ onSnapshot(doc(db,'settings','cricketNotice'),()=>cricketPanel?.('refresh'),()=>
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
-    const {mountCricket}=await import('./cricket-ui.mjs?v=5');
+    const {mountCricket}=await import('./cricket-ui.mjs?v=6');
     if (!(admin() && !$('cricketView').hidden)) return;
     cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),true);
     cricketPanel(true);
@@ -824,7 +824,7 @@ async function loadWalletHistory(reset) {
       const label = document.createElement('span');
       const date = document.createElement('small');
       const amount = document.createElement('strong');
-      label.textContent = entry.cricket ? 'Cricket · '+entry.cricket+' · '+({round_entry:'Entry',round_win:'Win',round_refund:'Refund'}[entry.reason]||'') : ledgerTransactionTitle(entry);
+      label.textContent = entry.cricket ? 'Cricket · '+entry.cricket+' · '+({cricket_adjustment:'स्कोर सुधार',round_entry:'Entry',round_win:'Win',round_refund:'Refund'}[entry.reason]||'') : ledgerTransactionTitle(entry);
       date.textContent = entry.createdAt?.toDate?.().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short'}) || 'Pending';
       amount.textContent = (entry.type?.endsWith('_deduct') ? '−' : '+') + number(entry.amount);
       label.append(date);

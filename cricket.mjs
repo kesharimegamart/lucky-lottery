@@ -43,14 +43,92 @@ function post(tx, wallet, key, delta, reason, entry, now) {
     amount:Math.abs(delta), reason, cricket:label(entry.name,entry.slot,entry.pick), matchId:entry.matchId});
 }
 
+function fixture(data){
+  const text=(v,n)=>typeof v==='string'&&v.trim().length<=n?v.trim():'';
+  const league=text(data.league,40), home=text(data.home,40), away=text(data.away,40);
+  const start=data.start;
+  ensure(league&&home&&away&&home.toLowerCase()!==away.toLowerCase(),'लीग और दोनों टीम के नाम भरें।');
+  ensure(Number.isSafeInteger(start)&&start>0&&start<4102444800000,'तारीख और समय जाँचें।');
+  const time=new Date(start).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
+  return {league,home,away,start,name:home+' vs '+away+' | '+time};
+}
+function done(game){return slots.every(k=>terminal(game.board[k].state))}
+function listed(game,admin){
+  const result={...game};
+  delete result.createdBy;
+  result.board=Object.fromEntries(slots.map(key=>{
+    const {admin:actor,...value}=game.board[key];
+    return [key,value];
+  }));
+  result.phase=done(game)?'completed':game.paused?'scheduled':slots.every(k=>game.board[k].state==='ready')?'scheduled':'live';
+  if(!admin)delete result.updatedBy;
+  return result;
+}
+
+// A final slot no longer accepts entries. Read its receipts and recheck the
+// revision in the same transaction as every wallet, receipt and audit write.
+async function correctResult(db,match,actor,data){
+  const {slot,score,requestId}=data;
+  validId(requestId);
+  ensure(Number.isInteger(score)&&score>=0&&score<=9999,'स्कोर जाँचें।');
+  const users=await db.collection('cricketUsers').listDocuments();
+  const audit=match.collection('corrections').doc(requestId);
+  return db.runTransaction(async tx=>{
+    const [game,prior]=await tx.getAll(match,audit);
+    if(prior.exists){
+      ensure(prior.get('slot')===slot&&prior.get('score')===score,'Request already used');
+      return {ok:true};
+    }
+    const old=game.get('board')?.[slot];
+    ensure(old?.state==='result'&&old.score===data.previous&&score!==old.score&&
+      (old.revision||0)===data.revision,'रिज़ल्ट बदल गया है या स्कोर वही है। Refresh करें।');
+    const plans=[];
+    for(const user of users){
+      const list=await tx.get(personal(db,user.id).where('matchId','==',match.id));
+      const rows=list.docs.filter(d=>d.get('slot')===slot);
+      if(!rows.length)continue;
+      const dueRef=match.collection('adjustments-'+slot).doc(user.id);
+      const [wallet,dueDoc,owner]=await tx.getAll(walletRef(db,user.id),dueRef,db.collection('walletAgentOwners').doc(user.id));
+      const code=owner.get('code')||(await tx.get(db.collection('walletLoginIds').where('uid','==',user.id).limit(1))).docs[0]?.id||user.id;
+      const before=dueDoc.get('due')||0;
+      let diff=0;
+      for(const row of rows){
+        ensure(['won','lost'].includes(row.get('status'))&&row.get('score')===old.score,'रसीद का स्कोर जाँचें।');
+        diff+=credit(row.data(),score)-row.get('credited');
+      }
+      const balance=wallet.get('principalCoins');
+      ensure(Number.isSafeInteger(diff)&&Number.isSafeInteger(balance)&&balance>=0,'Wallet उपलब्ध नहीं है।');
+      const delta=Math.max(-balance,diff>0?Math.max(0,diff-before):diff);
+      const due=delta-diff+before;
+      ensure(Number.isSafeInteger(due)&&due>=0,'Invalid adjustment');
+      plans.push({rows,wallet,code,delta,due,dueRef,before,diff});
+    }
+    const now=new Date(),revision=(old.revision||0)+1;
+    for(const {rows,wallet,code,delta,due,dueRef,before,diff} of plans){
+      if(delta)post(tx,wallet,'cricket_fix_'+match.id+'_'+requestId,delta,'cricket_adjustment',
+        {matchId:match.id,name:game.get('name'),slot,pick:old.score+' → '+score},now);
+      if(before||due)tx.set(dueRef,{due,code,revision,updatedAt:now});
+      tx.create(audit.collection('wallets').doc(wallet.id),{code,delta,due,before,diff});
+      for(const row of rows){
+        const credited=credit(row.data(),score);
+        tx.update(row.ref,{score,credited,status:credited?'won':'lost',revision,correctedAt:now});
+      }
+    }
+    tx.create(audit,{slot,actor,previous:old.score,score,revision,time:now.getTime(),clients:plans.length});
+    tx.update(match,{['board.'+slot]:{...old,revision,score,admin:actor,declaredAt:now.getTime()}});
+    notify(db,tx);
+    return {ok:true};
+  });
+}
+
 export async function cricketAction(db, uid, admin, data) {
   const {action, matchId, slot, market, pick, score, requestId} = data;
   const games = db.collection('cricketMatches');
   const current = db.collection('cricketConfig').doc('current');
   if (action === 'view' || action === 'history') {
-    const id = (await current.get()).get('id');
-    const match = id ? (await games.doc(id).get()).data() : null;
-    if (admin) return {match, entries:[],singleReceipt:true};
+    const matches=action==='view'?(await games.orderBy('createdAt','desc').get()).docs.map(d=>listed(d.data(),admin)):[];
+    const match=matches.find(m=>m.phase==='live')||matches.find(m=>m.phase==='scheduled')||matches[0]||null;
+    if (admin) return {matches,match,entries:[],singleReceipt:true};
     await db.runTransaction(async tx => {
       await checkEntryAccess(db,tx,uid,[]);
       ensure((await tx.get(walletRef(db,uid))).get('active') === true,'Wallet लॉक है।','permission-denied');
@@ -63,13 +141,54 @@ export async function cricketAction(db, uid, admin, data) {
       query=query.startAfter(cursor);
     }
     const history = await query.limit(51).get();
-    return {match, singleReceipt:true, cursor:history.size>50?history.docs[49].id:null, entries:history.docs.slice(0,50).map(doc => {
+    return {matches, match, singleReceipt:true, cursor:history.size>50?history.docs[49].id:null, entries:history.docs.slice(0,50).map(doc => {
       const {name,matchId,market,cost,slot,pick,status,credited,createdAt,score} = doc.data();
       return {id:doc.id,name,matchId,market,cost,slot,pick,status,credited,score,time:createdAt.toMillis()};
     })};
   }
   const entering = action === 'enter' || action === 'enterAmount';
   if (!entering) ensure(admin, 'Admin access required','permission-denied');
+  if(action==='audit'){
+    validId(matchId);ensure(slots.includes(slot),'Invalid slot');
+    const ref=games.doc(matchId);
+    const [changes,balances]=await Promise.all([ref.collection('corrections').where('slot','==',slot).get(),ref.collection('adjustments-'+slot).get()]);
+    return {changes:changes.docs.map(d=>d.data()).sort((a,b)=>b.revision-a.revision),
+      pending:balances.docs.filter(d=>d.get('due')>0).map(d=>({code:d.get('code'),due:d.get('due')}))};
+  }
+  if(action==='schedule'){
+    validId(requestId);
+    const fields=fixture(data);
+    return db.runTransaction(async tx=>{
+      const ref=games.doc(requestId);
+      if((await tx.get(ref)).exists)return {ok:true};
+      const board=Object.fromEntries(slots.map(k=>[k,{state:'ready'}]));
+      tx.create(ref,{...fields,id:requestId,board,version:0,createdAt:Date.now(),createdBy:uid});
+      tx.set(current,{id:requestId});notify(db,tx);return {ok:true};
+    });
+  }
+  if(['editMatch','pauseMatch','activateMatch','cancelMatch'].includes(action)){
+    validId(matchId);
+    const ref=games.doc(matchId);
+    return db.runTransaction(async tx=>{
+      const game=(await tx.get(ref)).data();
+      ensure(game&&!done(game)&&(game.version||0)===data.version,'मैच बदल गया है। Refresh करें।');
+      const patch={version:data.version+1,updatedBy:uid};
+      if(action==='editMatch'){
+        ensure(slots.every(k=>game.board[k].state==='ready'),'पहला स्लॉट खोलने से पहले ही टीमें बदलें।');
+        Object.assign(patch,fixture(data));
+      }else if(action==='cancelMatch'){
+        ensure(!slots.some(k=>['settling','refunding'].includes(game.board[k].state)),'पहले हिसाब पूरा होने दें।');
+        for(const key of slots){
+          const old=game.board[key];
+          if(terminal(old.state))continue;
+          patch['board.'+key]={...old,state:'refunding',score:null,admin:uid,declaredAt:Date.now()};
+          tx.create(jobRef(db,matchId,key),{matchId,slot:key,score:null,done:false});
+        }
+        patch.paused=true;
+      }else patch.paused=action==='pauseMatch';
+      tx.update(ref,patch);notify(db,tx);return {ok:true};
+    });
+  }
   if (action === 'reports') {
     let query=games.orderBy('createdAt','desc');
     if(data.cursor){
@@ -122,6 +241,7 @@ export async function cricketAction(db, uid, admin, data) {
   validId(matchId);
   ensure(slots.includes(slot), 'Invalid slot');
   const match = games.doc(matchId);
+  if(action==='correct')return correctResult(db,match,uid,data);
   if (entering) {
     const cost = action==='enterAmount' ? data.cost : 100;
     ensure(Number.isSafeInteger(cost) && cost>=100 && cost%100===0,'100 के गुणक में भरें।','invalid-argument');
@@ -138,7 +258,7 @@ export async function cricketAction(db, uid, admin, data) {
         ensure(old.matchId===matchId && old.slot===slot && old.market===market && old.pick===pick && old.cost===cost,'Request already used');
         return {ok:true};
       }
-      ensure(game.get('board')?.[slot]?.state === 'open','स्लॉट बंद है।');
+      ensure(!game.get('paused') && game.get('board')?.[slot]?.state === 'open','स्लॉट बंद है।');
       ensure(wallet.get('active') === true,'Wallet लॉक है।','permission-denied');
       await checkEntryAccess(db,tx,uid,[market === 'parity' ? pick : market]);
       const now = new Date();
@@ -157,6 +277,7 @@ export async function cricketAction(db, uid, admin, data) {
     ensure(old && old.state === data.expected, 'स्थिति बदल गई है। Refresh करें।');
     const next = {...old};
     if (action === 'open' && old.state === 'ready') {
+      ensure(!game.get('paused'),'मैच बंद है।');
       next.state='open'; next.openedAt=Date.now();
     } else if (action === 'lock' && old.state === 'open') {
       next.state='locked'; next.lockedAt=Date.now();
@@ -170,7 +291,7 @@ export async function cricketAction(db, uid, admin, data) {
       tx.create(jobRef(db,matchId,slot), {matchId,slot,score:next.score,done:false});
     }
     next.admin = uid;
-    notify(db,tx); tx.update(match,{['board.'+slot]:next});
+    notify(db,tx); tx.update(match,{['board.'+slot]:next,version:(game.get('version')||0)+1});
     return {ok:true};
   });
 }

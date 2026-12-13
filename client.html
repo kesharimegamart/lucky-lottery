@@ -202,6 +202,17 @@ for(const file of ['app','auth','firestore','functions']){
 </script><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<style>
+.fun-footer .fun-terms>summary{font-size:12px;padding:6px 0}
+.fun-footer .fun-terms-body.rules13{padding:8px 10px;font:13px/1.5 system-ui,sans-serif;text-align:left;letter-spacing:normal;color:#f2dfcc;background:#281213}
+.rules13 strong{color:#ffe29f;font-size:14px}
+.rules13 details{border-top:1px solid #89644780;margin:0;padding:0}
+.rules13 details>summary{cursor:pointer;padding:8px 0;color:#ffe29f;font-weight:650}
+.rules13 ol{margin:0 0 6px;padding-left:24px}
+.rules13 li{padding:2px 0}
+.rules13 li::marker{color:#ffdb8b}
+.rules13 p{margin:3px 0 7px}
+</style>
 </head><body><header class="wallet-pin" id="walletPin" hidden>
 <a href="./index.html?v=wallet1213r1">Lucky Lottery</a>
 <div class="wallet-pin-meta">
@@ -330,7 +341,48 @@ for(const file of ['app','auth','firestore','functions']){
 <span id="clientHistoryPage"></span>
 <button type="button" id="loadOlderClient" disabled>अगला →</button>
 </nav>
-</details></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary><div class="fun-terms-body"><ol class="client-terms-list"><li>For fun only.</li><li>Coins are virtual.</li><li>Coins have no cash value.</li><li>No real-money payments.</li><li>No cash withdrawals.</li><li>No real prizes.</li><li>Sign in to enter.</li><li>Keep your password private.</li><li>Change your password in Wallet.</li><li>Locked accounts cannot enter.</li><li>Mool and Commission balances are separate.</li><li>Only Admin adjusts Wallet balances manually.</li><li>Entries use Mool Coins.</li><li>Choose a slot for today.</li><li>Entries close five minutes early.</li><li>Add only queues a selection.</li><li>Confirm submits your order.</li><li>Coins are deducted on confirmation.</li><li>Insufficient balance blocks confirmation.</li><li>Confirmed entries cannot be edited or deleted.</li><li>Repeat entries are allowed while open.</li><li>Exposure shows today’s pending entry costs.</li><li>Single matches the last digit.</li><li>Double matches the last two digits.</li><li>Triple matches all three digits.</li><li>Results may be manual, random, or target-based.</li><li>Unlocked rounds refund entry Coins.</li><li>Daily growth is an estimate.</li></ol></div></details></footer></main><script>
+</details></section><p id="status" role="status"></p><footer class="fun-footer"><details class="fun-terms"><summary>Terms &amp; Conditions</summary>
+<div class="fun-terms-body rules13" lang="hi">
+<strong>क्रिकेट के नियम</strong>
+<p>सिर्फ मनोरंजन के लिए। Coins वर्चुअल हैं। इनकी नकद कीमत नहीं है। असली पैसे से भुगतान, निकासी या वास्तविक इनाम नहीं मिलता।</p>
+<details><summary>मैच और स्लॉट</summary>
+<ol>
+<li>T20 में पहली पारी के 6, 10, 15, 20 और दूसरी के 6, 10 ओवर के स्लॉट हैं।</li>
+<li>ODI में पहली पारी के 10, 20, 30, 40, 50 और दूसरी के 10, 20 ओवर के स्लॉट हैं।</li>
+<li>Custom मैच में दिखाए गए ओवर लागू होंगे।</li>
+<li>पहली पारी का आखिरी तय स्लॉट “लंबी” है।</li>
+<li>एंट्री सिर्फ Open स्लॉट में होगी। Pause या Lock होने पर नई एंट्री बंद रहेगी।</li>
+<li>Admin को स्लॉट दो ओवर पहले लॉक करना है। जैसे 10 ओवर का स्लॉट 8 ओवर पर।</li>
+</ol></details>
+<details><summary>एंट्री और रेट</summary>
+<ol start="7">
+<li>मैच, पारी, ओवर और अपना चुनाव जाँचकर एंट्री करें।</li>
+<li>कम से कम 100 मूल Coins लगते हैं। रकम 100 के गुणक में चुनें।</li>
+<li>एंट्री सेव होने पर पूरे Coins एक बार में कटते हैं। बैलेंस कम हो तो एंट्री नहीं होती।</li>
+<li>Single Digit में कुल रन का आखिरी अंक (0–9) सही होने पर 100 के 990 मिलते हैं।</li>
+<li>Odd यानी विषम, Even यानी सम। सही चुनाव पर 100 के 199 मिलते हैं। शून्य सम है।</li>
+<li>Double Digit सिर्फ लंबी में है। आखिरी दो अंक (00–99) सही हों तो 100 के 5,000 मिलते हैं।</li>
+<li>रेट में कुल मिलने वाले Coins दिखते हैं। 100 लगाकर 990 मिले तो फायदा 890 है।</li>
+</ol></details>
+<details><summary>रिज़ल्ट और हिसाब</summary>
+<ol start="14">
+<li>Admin चुनी गई पारी में उस ओवर तक के कुल रन दर्ज करता है। हर स्लॉट का हिसाब अलग होता है।</li>
+<li>एक स्लॉट में एक ही विकल्प पर कई एंट्री का जोड़ दिखता है। समय देखने के लिए लाइन खोलें।</li>
+<li>Pending का हिसाब बाकी है। सेटल होने पर मिले Coins में से लगाए Coins घटाकर फायदा या नुकसान दिखता है।</li>
+<li>बारिश या कम ओवर होने पर Admin प्रभावित स्लॉट रद्द कर सकता है। रद्द स्लॉट की एंट्री के Coins वापस मिलते हैं।</li>
+<li>स्कोर सुधरने पर उसी स्लॉट का हिसाब दोबारा होता है। अंतर के अनुसार वॉलेट में Coins जुड़ या कट सकते हैं।</li>
+</ol></details>
+<details><summary>लॉटरी के नियम</summary>
+<p>आज का स्लॉट चुनें। एंट्री पाँच मिनट पहले बंद होती है। Add से चुनाव सूची में जुड़ता है। Confirm पर एंट्री सेव होती है और मूल Coins कटते हैं। बैलेंस पर्याप्त होना चाहिए।</p>
+<p>सेव की गई एंट्री बदल या हटा नहीं सकते। स्लॉट खुला हो तो दोबारा एंट्री कर सकते हैं। Single में आखिरी अंक, Double में आखिरी दो और Triple में तीनों अंक मिलने चाहिए।</p>
+<p>रिज़ल्ट Admin तय कर सकता है, रैंडम हो सकता है या कंपनी के लक्ष्य के अनुसार चुना जा सकता है। समय पर रिज़ल्ट लॉक न होने पर एंट्री के Coins लौटते हैं।</p>
+</details>
+<details><summary>अकाउंट और वॉलेट</summary>
+<p>एंट्री के लिए लॉगिन करें। लॉक खाते से एंट्री नहीं होती। पासवर्ड किसी को न दें। इसे Wallet में बदल सकते हैं।</p>
+<p>मूल और कमीशन Coins अलग हैं। Admin बैलेंस बदल सकता है। एजेंट अपने क्लाइंट को मूल Coins ट्रांसफर कर सकता है और वापस ले सकता है। Exp में आज की लंबित लॉटरी एंट्री के Coins दिखते हैं। रोज़ की ग्रोथ अनुमान है।</p>
+</details>
+</div></details>
+</footer></main><script>
 </script><script type="module" id="walletModule">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,EmailAuthProvider,reauthenticateWithCredential,updatePassword,updateProfile} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';

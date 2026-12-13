@@ -201,7 +201,7 @@ for(const file of ['app','auth','firestore','functions']){
 </script><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-</head><body><main class="wrap"><header class="brand admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header>
+<link rel="stylesheet" href="./admin-console.css?v=desk13"></head><body class="desk"><main class="wrap"><header class="admin-brand"><svg class="mark" aria-hidden="true" viewBox="0 0 40 40" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none"><path d="M4 10l9 8 7-13 7 13 9-8-5 19H9zM10 34h20"/><path d="M20 16l3 5-3 4-3-4z" fill="currentColor" stroke="none"/></svg><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><button class="secondary" id="logoutBtn">Logout</button></header>
 <noscript>JavaScript चालू करें।</noscript>
 <style>
 #loginBtn{position:relative;width:100%;min-height:46px}
@@ -254,29 +254,34 @@ for(const file of ['app','auth','firestore','functions']){
   window.loginStage('files');
 })();
 </script>
-<section class="hidden" id="panel"><div class="admin-page-heading"><h2>Wallet &amp; Commission</h2><button class="secondary" id="logoutBtn">Logout</button></div>
-<nav class="admin-nav admin-console-tabs" aria-label="Admin">
-<button type="button" data-admin-screen="dashboard">Dashboard</button>
-<button type="button" data-admin-screen="clients">Clients</button>
-<button type="button" data-admin-screen="agents">Agents</button>
-<button type="button" data-admin-screen="cricket">Cricket</button>
-<a class="admin-nav-link" href="./admin.html">Rounds</a>
-</nav>
-<section class="card admin-dashboard" id="dashboardView">
-<div class="directory-heading"><h2>Dashboard</h2><time id="dashboardDate"></time></div>
-<div class="dashboard-stats">
-<div><small>Clients</small><strong id="dashClients">—</strong></div>
-<div><small>Active</small><strong id="dashActive">—</strong></div>
-<div><small>Locked</small><strong id="dashLocked">—</strong></div>
-<div><small>Commission OFF</small><strong id="dashOff">—</strong></div>
+<section class="hidden" id="panel">
+<nav class="admin-console-tabs" aria-label="Admin"><button type="button" data-admin-screen="dashboard"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Dashboard</button><button type="button" data-admin-screen="clients"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 21v-2a6 6 0 0 1 12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 7m1 3q4 1 3 7"/></svg>Clients</button><button type="button" data-admin-screen="agents"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7h18v14H3zM9 7V3h6v4M3 12q9 4 18 0M12 13v3"/></svg>Agents</button><button type="button" data-admin-screen="cricket"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 18 7 13M6 12 16 2l5 5-10 10zM21 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>Cricket</button><a href="./admin.html?v=desk13"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2"/></svg>Rounds</a><button type="button" data-admin-screen="reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3v18h18M8 16v-5m5 5V4m5 12V8"/></svg>Reports</button></nav>
+<section id="dashboardView" class="dash-layout">
+<div><section class="card"><div class="bar"><h2>Dashboard</h2><time id="dashboardDate"></time><button class="mini" id="dashRefresh">↻ Refresh</button></div>
+<div class="metrics">
+<button data-filter="all"><strong id="dashClients">—</strong><small>Clients</small></button>
+<button data-filter="active"><strong id="dashActive">—</strong><small>Active</small></button>
+<button data-filter="inactive"><strong id="dashLocked">—</strong><small>Locked</small></button>
+<button data-filter="off"><strong id="dashOff">—</strong><small>Comm. Off</small></button>
 </div>
-<p class="dashboard-next">Next round <strong id="dashNextRound">—</strong></p>
-<div class="dashboard-links"><button type="button" data-admin-screen="clients">Client List</button><button type="button" data-admin-screen="add">Add Client</button><a href="./admin.html">Round Activity</a></div>
+<div class="funds"><div><small>मूल Coins</small><strong id="sumMool">—</strong></div><div><small>कमीशन</small><strong id="sumComm">—</strong></div><div><small>कुल Coins</small><strong id="sumAll">—</strong></div></div>
+<div class="toolsRow"><button data-admin-screen="add">+ Client</button><button class="mini" data-admin-screen="agents">Agents</button><button class="mini" id="goRate">कमीशन दर</button></div>
 </section>
+<a class="next" href="./admin.html?v=desk13">अगला राउंड <strong id="dashNextRound">—</strong><b>राउंड खोलें ›</b></a>
+</div>
+<section class="card"><div class="bar"><h2>Cricket · मैच</h2><button class="mini" data-admin-screen="cricket">मैच मैनेज करें ›</button></div>
+<div id="matchList" class="boardList" aria-live="polite">मैच लोड हो रहे हैं…</div></section>
+</section>
+<section id="reportsView" hidden>
+<div class="card"><div class="bar"><h2>Reports</h2><button class="mini" id="reportsRefresh">↻ Refresh</button></div>
+<div class="toolsRow"><button id="goMatches">मैच रिपोर्ट</button><a class="mini" href="./admin.html?v=desk13#entries">राउंड के सौदे</a><button class="mini" data-admin-screen="cricket">Cricket</button></div></div>
+<div class="card"><div class="bar"><h2>क्लाइंट बैलेंस</h2><small>नाम दबाकर हिस्ट्री देखें</small></div>
+<input id="reportFilter" aria-label="रिपोर्ट खोजें" type="search" placeholder="नाम, ID या एजेंट खोजें">
+<table class="deskTable"><thead><tr><th>Client / ID</th><th>मूल</th><th>कमीशन</th><th>कुल</th></tr></thead><tbody id="reportRows"></tbody><tfoot id="reportSum"></tfoot></table></div></section>
 <section class="card" id="cricketView" hidden style="padding:10px"><div id="cricketHost" admin></div></section>
 <section class="card agent-panel" id="agentsView" hidden></section>
 <div id="walletView" hidden>
-<details class="card" id="commissionSettings"><summary>Commission Settings</summary>
+<details class="card" id="commissionSettings"><summary>कमीशन की दर</summary>
 <p class="muted" id="commissionCurrent"></p>
 <label for="commissionRate">मासिक दर (%)</label><input id="commissionRate" type="number" min="0" max="100" step="0.01" inputmode="decimal"/>
 <label for="commissionDate">किस तारीख से लागू करें (IST)</label><input id="commissionDate" type="date"/>
@@ -285,18 +290,18 @@ for(const file of ['app','auth','firestore','functions']){
 </details>
 <section class="card client-directory" aria-labelledby="directoryTitle">
 <div class="directory-heading"><h2 id="directoryTitle">Clients</h2><div class="directory-actions"><button id="openClientForm" type="button">+ New Client</button><button class="secondary" id="refreshBtn" type="button">Refresh</button></div></div>
-<div class="directory-filters"><div><label for="clientSearch" class="field-label">Client खोजें</label><input id="clientSearch" type="search" placeholder="Search name or ID"/></div><div><label for="clientStatusFilter" class="field-label">स्थिति</label><select id="clientStatusFilter"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Locked</option></select></div></div>
+<div class="directory-filters"><div><label for="clientSearch" class="field-label">Client खोजें</label><input id="clientSearch" type="search" placeholder="नाम, ID या एजेंट"/></div><div><label for="clientStatusFilter" class="field-label">स्थिति</label><select id="clientStatusFilter"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Locked</option><option value="off">Comm. Off</option></select></div></div>
 <p id="directoryCount" class="muted" role="status"></p>
 <div class="directory-table" role="region" aria-label="Client Wallet सूची"><table><thead><tr>
 <th scope="col" class="client-column">Client / ID</th><th scope="col" class="coin-value">Mool</th>
-<th scope="col" class="state-column">Status</th><th scope="col" class="daily-column" aria-label="Daily Commission">Daily Comm.</th>
+<th scope="col" class="state-column">Status</th><th scope="col" class="daily-column" aria-label="Daily Commission">Comm.</th>
 </tr></thead><tbody id="clientRows"></tbody></table></div>
 </section>
-</div><section class="card client-form" id="clientForm" hidden><h2>Add Client</h2><label for="createClientName">Name</label><input id="createClientName" autocomplete="off" maxlength="40"><label for="createClientId">Client ID</label><input id="createClientId" autocomplete="off" maxlength="32" placeholder="जैसे CL001"/>
+</div><section class="card client-form" id="clientForm" hidden><div class="bar"><h2>Add Client</h2><button class="mini" data-admin-screen="clients">‹ Clients</button></div><label for="createClientName">Name</label><input id="createClientName" autocomplete="off" maxlength="40"><label for="createClientId">Client ID</label><input id="createClientId" autocomplete="off" maxlength="32" placeholder="जैसे CL001"/>
 <label for="createClientPassword">Client Password</label><input id="createClientPassword" type="password" autocomplete="new-password" minlength="8"/>
 <label class="new-commission"><input type="checkbox" id="createCommissionEnabled" checked> Daily Commission</label>
-<button id="provisionBtn" style="width:100%;margin-top:13px">Client Login और Wallet बनाएँ</button>
-<p class="muted">पहले से बने Firebase खाते के लिए नीचे उसका UID डालें।</p><label for="newUid">Client Firebase UID</label><input autocomplete="off" id="newUid" placeholder="Firebase Authentication UID"/><button id="createBtn" style="width:100%;margin-top:13px">+ Zero Balance Wallet बनाएँ</button></section>
+<button id="provisionBtn" style="width:100%;margin-top:13px">क्लाइंट ID और वॉलेट बनाएँ</button>
+<details><summary>पुरानी Firebase ID का वॉलेट</summary><label for="newUid">Client Firebase UID</label><input autocomplete="off" id="newUid" placeholder="Firebase Authentication UID"/><button id="createBtn" style="width:100%;margin-top:13px">+ Zero Balance Wallet बनाएँ</button></details></section>
 <dialog id="walletDetails" aria-labelledby="walletDialogTitle">
 <div class="row"><h2 id="walletDialogTitle"></h2><button type="button" id="closeWalletDialog" class="secondary">बंद करें</button></div>
 <p id="walletDialogStatus" class="muted" role="status"></p>
@@ -330,7 +335,7 @@ function admin(){return auth.currentUser?.uid===ADMIN_UID}
 function requireAdmin(){if(!admin())throw Error('Admin access required')}
 function setBusy(v){busy=v;for(const id of ['saveBtn','createBtn','refreshBtn','provisionBtn'])$(id).disabled=v}
 function number(n){return Number(n||0).toLocaleString('en-IN')}
-onAuthStateChanged(auth,u=>{$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){status('');refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
+onAuthStateChanged(auth,u=>{$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){status('');loadMatches();if(!$('agentsView').hidden)void refreshAgents();refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
 $('loginBtn').onclick=async()=>{window.loginStage('submit');status('');try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){status(e.message,true)}finally{window.loginStage()}};
 $('logoutBtn').onclick=()=>signOut(auth);
 let directoryClients = [];
@@ -430,7 +435,7 @@ async function refreshAgents(){
 }
 
 let cricketPanel;
-onSnapshot(doc(db,'settings','cricketNotice'),()=>cricketPanel?.('refresh'),()=>{});
+onSnapshot(doc(db,'settings','cricketNotice'),()=>{cricketPanel?.('refresh');if(admin()&&!$('dashboardView').hidden)loadMatches()},()=>{});
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
@@ -440,28 +445,135 @@ async function showCricket(visible) {
     cricketPanel(true);
   } catch { $('cricketHost').textContent='Cricket लोड नहीं हुआ। पेज दोबारा खोलें।'; }
 }
-function showAdminScreen(view) {
+const screens=['dashboard','clients','add','agents','cricket','reports'];
+function screenFromURL(){const key=location.hash.slice(1);return screens.includes(key)?key:'dashboard'}
+function showAdminScreen(view,remember=true) {
+  if(remember&&screenFromURL()!==view)history.pushState(null,'','#'+view);
+  if(remember)window.scrollTo(0,0);
+  if(view==='dashboard'&&admin()&&!$('panel').classList.contains('hidden'))loadMatches();
+
   showCricket(view === 'cricket' && admin());
-  for (const [name, id] of [['dashboard','dashboardView'],['clients','walletView'],['add','clientForm'],['agents','agentsView'],['cricket','cricketView']]) {
+  for (const [name, id] of [['dashboard','dashboardView'],['reports','reportsView'],['clients','walletView'],['add','clientForm'],['agents','agentsView'],['cricket','cricketView']]) {
     $(id).hidden = name !== view;
   }
-  if (view === 'agents' && admin()) void refreshAgents();
+  if (view === 'agents' && admin() && !$('panel').classList.contains('hidden')) void refreshAgents();
   for (const button of document.querySelectorAll('.admin-console-tabs [data-admin-screen]')) {
-    if (button.dataset.adminScreen === view) button.setAttribute('aria-current','page');
+    if (button.dataset.adminScreen === (view==='add'?'clients':view)) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   }
 }
 for (const button of document.querySelectorAll('[data-admin-screen]')) {
   button.onclick = () => showAdminScreen(button.dataset.adminScreen);
 }
-showAdminScreen(['clients','add'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard');
 
-function renderDashboard() {
+function deskNode(parent,tag,text,cls){
+  const node=document.createElement(tag);
+  if(cls)node.className=cls;
+  node.textContent=text??'';parent.append(node);return node;
+}
+function totals(rows){
+  return rows.reduce(([m,c],r)=>[m+Number(r.principalCoins||0),c+Number(r.commissionCoins||0)],[0,0]);
+}
+function renderReport(){
+  const query=$('reportFilter').value.trim().toLowerCase();
+  const list=directoryClients.filter(c=>[c.label,c.name,c.agent].some(v=>String(v||'').toLowerCase().includes(query)));
+  const body=$('reportRows'),foot=$('reportSum');body.replaceChildren();foot.replaceChildren();
+  function amounts(row,items){
+    const [m,c]=totals(items);
+    for(const value of [m,c,m+c])row.insertCell().textContent=number(value);
+  }
+  for(const c of list){
+    const row=body.insertRow(),name=deskNode(row.insertCell(),'button',c.name||c.label);
+    if(c.name&&c.name!==c.label)deskNode(name,'small',c.label);
+    name.onclick=()=>openWalletAction(c,'history','History');
+    amounts(row,[c]);
+  }
+  const total=foot.insertRow();
+  total.insertCell().textContent='कुल ('+list.length+')';amounts(total,list);
+}
+$('reportFilter').oninput=renderReport;
+for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{
+  $('clientSearch').value='';$('clientStatusFilter').value=b.dataset.filter;
+  expandedClientUid='';renderClientList();showAdminScreen('clients');
+};
+$('goRate').onclick=()=>{showAdminScreen('clients');commissionSettings.open=true};
+$('goMatches').onclick=()=>{showAdminScreen('dashboard');$('matchList').parentElement.scrollIntoView({block:'center'})};
+for(const id of ['dashRefresh','reportsRefresh'])$(id).onclick=async()=>{
+  $(id).disabled=true;
+  try{if(id==='dashRefresh')void loadMatches();await refresh()}
+  catch(e){status(e.message,true)}finally{$(id).disabled=false}
+};
+const matchRead=httpsCallable(getFunctions(app,'asia-south1'),'manualCricket');
+let matchRequest=0;
+showAdminScreen(screenFromURL(),false);
+window.addEventListener('popstate',()=>showAdminScreen(screenFromURL(),false));
+async function loadMatches(){
+  const root=$('matchList'),token=++matchRequest;
+  try{
+    const {data}=await matchRead({action:'view'});
+    if(!admin()||token!==matchRequest)return;
+    const matches=data.matches||(data.match?[data.match]:[]);
+    const order={live:0,scheduled:1,completed:2};
+    const expanded=new Set([...root.querySelectorAll('details[open]')].map(d=>d.dataset.match));
+    root.replaceChildren();
+    for(const m of matches.sort((a,b)=>order[a.phase]-order[b.phase])){
+      const slots=Object.entries(m.board).filter(([,s])=>!s.archived).sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true}));
+      if(!slots.length)continue;
+      const card=deskNode(root,'details');card.dataset.match=m.id;
+      const head=deskNode(card,'summary'),[title,...time]=m.name.split('|');
+      const label=deskNode(head,'span',title.trim());
+      deskNode(label,'small',[m.league,...time].filter(Boolean).join(' · '));
+      const count=slots.filter(([,s])=>s.state==='open').length;
+      const state=m.paused?'Paused':count?count+' Open':slots.every(([,s])=>s.state==='cancelled')?'Cancelled':({live:'Live',scheduled:'Upcoming',completed:'Final'}[m.phase]||'Match');
+      deskNode(head,'em',state,m.phase);
+      const area=deskNode(card,'div');
+      card.ontoggle=async()=>{
+        if(!card.open||area.dataset.loaded)return;
+        area.dataset.loaded='1';
+        area.textContent='सौदे लोड हो रहे हैं…';
+        try{
+          const {data:{entries}}=await matchRead({action:'report',matchId:m.id});
+          if(!admin()||!card.isConnected)return;
+          area.replaceChildren();
+          const table=deskNode(area,'table',null,'deskTable'),header=table.createTHead().insertRow();
+          for(const h of ['पारी · ओवर','एंट्री','Coins','स्थिति'])deskNode(header,'th',h);
+          const body=table.createTBody();
+          const sum=rows=>rows.reduce((v,r)=>v+Number(r.cost||0),0);
+          const visible=entries.filter(e=>slots.some(([k])=>k===e.slot));
+          for(const [key,s] of slots){
+            const row=body.insertRow(),items=visible.filter(e=>e.slot===key);
+            const [side,ov]=key.split('-');
+            row.insertCell().textContent=(side==='1'?'1st':'2nd')+' · '+ov;
+            row.insertCell().textContent=number(items.length);
+            row.insertCell().textContent=number(sum(items));
+            row.insertCell().textContent=s.state==='result'?s.score+' रन':s.state==='open'&&m.paused?'Paused':({ready:'Closed',open:'Open',cancelled:'Cancel',locked:'Locked'}[s.state]||s.state);
+          }
+          const total=table.createTFoot().insertRow();
+          for(const value of ['कुल',number(visible.length),number(sum(visible)),''])total.insertCell().textContent=value;
+          const open=deskNode(area,'button','Cricket खोलें ›','mini');
+          open.onclick=()=>showAdminScreen('cricket');
+        }catch{delete area.dataset.loaded;area.textContent='रिपोर्ट नहीं मिली। दोबारा खोलें।'}
+      };
+      card.open=expanded.has(m.id);
+    }
+    if(!root.children.length)root.textContent='अभी कोई मैच नहीं है।';
+  }catch{if(token===matchRequest)root.textContent='मैच नहीं मिले। Refresh करें।'}
+}
+
+
+function updateClock(){
   const local = new Date(Date.now() + 330 * 60000);
   $('dashboardDate').textContent = local.toLocaleDateString('en-IN', {timeZone:'UTC', day:'numeric', month:'short'});
   const minute = local.getUTCHours() * 60 + local.getUTCMinutes();
   const next = Math.max(600, (Math.floor(minute / 30) + 1) * 30);
-  $('dashNextRound').textContent = next <= 1260 ? String(Math.floor(next/60)).padStart(2,'0') + ':' + String(next%60).padStart(2,'0') : 'Tomorrow · 10:00';
+  $('dashNextRound').textContent = next <= 1260 ? String(Math.floor(next/60)).padStart(2,'0') + ':' + String(next%60).padStart(2,'0') : 'कल · 10:00';
+}
+updateClock();setInterval(updateClock,30000);
+function renderDashboard() {
+  const [m,c]=totals(directoryClients);
+  $('sumMool').textContent=number(m);$('sumComm').textContent=number(c);$('sumAll').textContent=number(m+c);
+  renderReport();
+  updateClock();
   $('dashClients').textContent = number(directoryClients.length);
   $('dashActive').textContent = number(directoryClients.filter(x=>x.active).length);
   $('dashLocked').textContent = number(directoryClients.filter(x=>!x.active).length);
@@ -488,9 +600,9 @@ function renderClientList() {
   const clients = directoryClients.filter(client => {
     const matches = [client.label, client.name, client.uid, client.agent]
       .some(value => typeof value === 'string' && value.toUpperCase().includes(search));
-    return matches && (filter === 'all' || client.active === (filter === 'active'));
+    return matches && (filter === 'all' || (filter==='off'?preferencesReady&&client.commissionEnabled===false:client.active === (filter === 'active')));
   });
-  $('directoryCount').textContent = clients.length + ' / ' + directoryClients.length + ' Clients';
+  $('directoryCount').textContent = filter==='off'&&!preferencesReady?'कमीशन स्थिति उपलब्ध नहीं है।':clients.length + ' / ' + directoryClients.length + ' Clients · नाम दबाकर वॉलेट खोलें';
   const body = $('clientRows');
   body.replaceChildren();
   if (!clients.length) {
@@ -652,7 +764,7 @@ async function refresh() {
   }
   if (!directoryClients.some(client => client.uid === selected)) selected = '';
   renderClientList();
-  status(wallets.size + ' Wallet मिले' + listWarning, !!listWarning);
+  status(listWarning?listWarning.replace(/^ • /,''):'', !!listWarning);
 }
 $('refreshBtn').onclick=()=>refresh().catch(e=>status(e.message,true));
 $('createBtn').onclick=async()=>{if(busy)return;const uid=$('newUid').value.trim();if(!/^[A-Za-z0-9]{20,128}$/.test(uid)){status('सही Firebase Auth UID डालें',true);return}setBusy(true);try{requireAdmin();const ref=doc(db,'walletClients',uid);if((await getDoc(ref)).exists())throw Error('इस UID का Wallet पहले से है');await setDoc(ref,{principalCoins:0,commissionCoins:0,active:true,lastTransactionId:''});$('newUid').value='';status('Zero Balance Wallet बनाया गया');await refresh()}catch(e){status(e.message,true)}finally{setBusy(false)}};
@@ -839,5 +951,5 @@ async function loadWalletHistory(reset) {
 }
 $('loadOlderWallet').onclick = () => loadWalletHistory(false).catch(error => status(error.message, true));
 
-$('saveBtn').onclick=async()=>{if(busy)return;const uid=selected,type=$('action').value,amount=Number($('amount').value);if(!uid||!Number.isSafeInteger(amount)||amount<=0){status('Client चुनें और सही Coins Amount डालें',true);return}if(!confirm(uid+' के Wallet में '+type+' : '+amount+' Coins?'))return;setBusy(true);try{requireAdmin();const walletRef=doc(db,'walletClients',uid);const txRef=doc(collection(db,'walletClients',uid,'transactions'));await runTransaction(db,async tx=>{const snap=await tx.get(walletRef);if(!snap.exists())throw Error('Wallet नहीं मिला');const w=snap.data();if(!w.active)throw Error('Wallet inactive है');const field=type.startsWith('principal')?'principalCoins':'commissionCoins';const delta=type.endsWith('deduct')?-amount:amount;const next=w[field]+delta;if(!Number.isSafeInteger(next)||next<0)throw Error('अपर्याप्त Coins या सीमा से अधिक');tx.update(walletRef,{[field]:next,lastTransactionId:txRef.id});tx.set(txRef,{type,amount,createdAt:serverTimestamp()})});$('amount').value='';status('Coins और Transaction History दोनों सेव हुए');await loadWallet()}catch(e){status(e.message,true)}finally{setBusy(false)}};
+$('saveBtn').onclick=async()=>{if(busy)return;const uid=selected,type=$('action').value,amount=Number($('amount').value);if(!uid||!Number.isSafeInteger(amount)||amount<=0){status('Client चुनें और सही Coins Amount डालें',true);return}const client=directoryClients.find(c=>c.uid===uid);if(!confirm([client?.name,client?.label||uid].filter(Boolean).join(' · ')+'\n'+$('action').selectedOptions[0].textContent+' · '+number(amount)+' Coins?'))return;setBusy(true);try{requireAdmin();const walletRef=doc(db,'walletClients',uid);const txRef=doc(collection(db,'walletClients',uid,'transactions'));await runTransaction(db,async tx=>{const snap=await tx.get(walletRef);if(!snap.exists())throw Error('Wallet नहीं मिला');const w=snap.data();if(!w.active)throw Error('Wallet inactive है');const field=type.startsWith('principal')?'principalCoins':'commissionCoins';const delta=type.endsWith('deduct')?-amount:amount;const next=w[field]+delta;if(!Number.isSafeInteger(next)||next<0)throw Error('अपर्याप्त Coins या सीमा से अधिक');tx.update(walletRef,{[field]:next,lastTransactionId:txRef.id});tx.set(txRef,{type,amount,createdAt:serverTimestamp()})});$('amount').value='';status('Coins और Transaction History दोनों सेव हुए');await loadWallet()}catch(e){status(e.message,true)}finally{setBusy(false)}};
 </script></body></html>

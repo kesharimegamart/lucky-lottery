@@ -107,18 +107,13 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 #adminRoundActivity .round-targets button{min-height:44px}
 @media(max-width:540px){#adminRoundActivity .round-calculator h4{font-size:15px}#adminRoundActivity .round-tool-box>summary{font-size:13px}}
 .admin-switch.admin-console-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.admin-console-tabs a,.admin-console-tabs span{min-height:44px;padding:5px 3px;font-size:12px}
-</style></head><body>
-<header class="admin-brand"><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><span class="admin-tag">Admin only</span></header><main class="wrap">
+</style><link rel="stylesheet" href="./admin-console.css?v=desk13"></head><body class="desk">
+<main class="wrap"><header class="admin-brand"><svg class="mark" aria-hidden="true" viewBox="0 0 40 40" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none"><path d="M4 10l9 8 7-13 7 13 9-8-5 19H9zM10 34h20"/><path d="M20 16l3 5-3 4-3-4z" fill="currentColor" stroke="none"/></svg><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><button class="secondary" id="logoutBtn">Logout</button></header>
 <div id="loginPanel" class="panel hidden"><h2 style="color:#ffe34d;margin-top:0">Admin Login</h2><label>Admin Email</label><input id="email" type="email" autocomplete="username" placeholder="अपना Firebase login email डालें"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="पासवर्ड"><div class="actions"><button class="primary" id="loginBtn">Login</button><a href="./" class="admin-public-link">Public Website</a></div><div class="msg" id="loginMsg"></div></div>
-<div id="managePanel" class="panel hidden"><div class="top admin-page-heading"><h2>Results Management</h2><button class="secondary" id="logoutBtn">Logout</button></div><div class="msg" id="who"></div>
-<nav class="admin-switch admin-console-tabs" aria-label="Admin">
-<a href="./admin-wallet.html?v=wallet1212r8">Dashboard</a>
-<a href="./admin-wallet.html?v=wallet1212r8#clients">Clients</a>
-<a href="./admin-wallet.html?v=wallet1212r8#add">Add Client</a>
-<span aria-current="page">Rounds</span>
-</nav>
+<div id="managePanel" class="panel hidden">
+<nav class="admin-console-tabs" aria-label="Admin"><a href="./admin-wallet.html?v=desk13#dashboard"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Dashboard</a><a href="./admin-wallet.html?v=desk13#clients"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 21v-2a6 6 0 0 1 12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 7m1 3q4 1 3 7"/></svg>Clients</a><a href="./admin-wallet.html?v=desk13#agents"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7h18v14H3zM9 7V3h6v4M3 12q9 4 18 0M12 13v3"/></svg>Agents</a><a href="./admin-wallet.html?v=desk13#cricket"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 18 7 13M6 12 16 2l5 5-10 10zM21 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>Cricket</a><span aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2"/></svg>Rounds</span><a href="./admin-wallet.html?v=desk13#reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3v18h18M8 16v-5m5 5V4m5 12V8"/></svg>Reports</a></nav><div class="msg" id="who"></div>
 <form class="result-entry-card" id="adminRoundActivity">
-<h3>Round Activity</h3>
+<h3>Rounds · एंट्री और रिज़ल्ट</h3>
 <div class="row"><label>तारीख <input type="date" name="day" required></label>
 <label>राउंड <select name="slot"></select></label></div>
 <div class="round-primary-actions">
@@ -141,7 +136,7 @@ body>header.admin-brand{max-width:1152px;margin:12px auto 0;border-radius:12px;w
 <p data-no-number-totals hidden>इस चुनाव के लिए कोई नंबर एंट्री नहीं मिली।</p>
 </div></details>
 <details class="round-report-box" data-client-entry-box>
-<summary>Client Entry History <span data-client-line-count></span></summary>
+<summary>क्लाइंट के सौदे <span data-client-line-count></span></summary>
 <div class="round-report-body">
 <label>नाम या Client ID खोजें <input type="search" name="clientEntryFilter" placeholder="नाम या ID"></label>
 <div class="round-client-table"><table><thead><tr><th>Client</th><th>एंट्री</th><th>Qty</th><th>लगे Coins</th><th>मैच पर</th><th>रिज़ल्ट</th></tr></thead><tbody data-client-entry-rows></tbody></table></div>
@@ -203,7 +198,8 @@ const fmt=t=>{let [h,m]=t.split(':').map(Number);return `${h%12||12}:${pad(m)} $
 const $=id=>document.getElementById(id);$('time').innerHTML=times.map(t=>`<option value="${t}">${fmt(t)}</option>`).join('');$('date').value=dateKey(new Date());
 $('loginBtn').addEventListener('click',async()=>{$('loginMsg').textContent='लॉगिन हो रहा है…';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('loginMsg').textContent=''}catch(e){$('loginMsg').textContent='लॉगिन असफल: ईमेल और पासवर्ड जाँचें।';console.error(e)}});
 $('logoutBtn').addEventListener('click',()=>signOut(auth));
-onAuthStateChanged(auth,async user=>{$('loginPanel').classList.toggle('hidden',!!user);$('managePanel').classList.toggle('hidden',!user);if(user){$('who').textContent='लॉगिन: '+user.email;void loadRoundActivity();await loadMode();await renderAdmin()}});
+onAuthStateChanged(auth,async user=>{$('loginPanel').classList.toggle('hidden',!!user);$('managePanel').classList.toggle('hidden',!user);if(user){$('who').textContent='लॉगिन: '+user.email;if(location.hash==='#entries')document.querySelector('[data-client-entry-box]').open=true;
+void loadRoundActivity();await loadMode();await renderAdmin()}});
 $('date').addEventListener('change',renderAdmin);$('saveBtn').addEventListener('click',saveResult);$('modeSaveBtn').addEventListener('click',saveMode);$('generateDayBtn').addEventListener('click',generateDay);
 
 const slotDate=(date,time)=>new Date(date+'T'+time+':00+05:30');

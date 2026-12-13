@@ -203,13 +203,13 @@ for(const file of ['app','auth','firestore','functions']){
 <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 </head><body><header class="wallet-pin" id="walletPin" hidden>
-<a href="./index.html?v=wallet1212r10">Lucky Lottery</a>
+<a href="./index.html?v=wallet1213r1">Lucky Lottery</a>
 <div class="wallet-pin-meta">
 <div class="pin-identity"><strong class="pin-client-name" id="pinClient"></strong>
 <button type="button" id="pinSetName" hidden>नाम सेट करें</button></div>
 <span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Mool: <b id="pinMool">—</b> · Exp: <b id="pinExposure">—</b></span>
 </div>
-</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html?v=wallet1212r10">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">Client Wallet</p><noscript>JavaScript चालू करें।</noscript>
+</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html?v=wallet1213r1">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">Client Wallet</p><noscript>JavaScript चालू करें।</noscript>
 <style>
 #loginBtn{position:relative;width:100%;min-height:46px}
 #loginBtn[aria-busy=true]{opacity:1;cursor:progress}
@@ -299,7 +299,7 @@ for(const file of ['app','auth','firestore','functions']){
 <div id="cricketHost"></div></details>
 <form class="card" id="clientRoundEntry" novalidate>
 <h2>मेरी एंट्री और हिसाब</h2>
-<nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="#walletHistory" id="openWalletHistory">History</a><a href="./client.html?v=wallet1212r10">Wallet</a></nav>
+<nav class="entry-shortcuts" aria-label="Wallet विकल्प"><a href="#myRoundEntries">मेरी एंट्री</a><a href="#walletHistory" id="openWalletHistory">History</a><a href="./client.html?v=wallet1213r1">Wallet</a></nav>
 <input type="hidden" name="day"><time class="round-date" data-round-date></time>
 <div class="slot-controls">
 <label>आज का राउंड <select name="slot"></select></label>
@@ -597,7 +597,7 @@ onSnapshot(doc(db,'settings','cricketNotice'),snap=>{
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
-    const {mountCricket}=await import('./cricket-ui.mjs?v=6');
+    const {mountCricket}=await import('./cricket-ui.mjs?v=7');
     if (!($('cricketView').open && !$('panel').classList.contains('hidden'))) return;
     cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),false,()=>({uid:auth.currentUser?.uid,balance:Number($('principal').textContent.replaceAll(',',''))}));
     cricketPanel(true);

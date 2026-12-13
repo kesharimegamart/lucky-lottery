@@ -135,6 +135,25 @@ try {
   await send({...fix,previous:56,score:57,revision:3,requestId:randomUUID()});
   assert.equal(await balance(),1000);
   assert.equal((await send({action:'audit',slot:'1-6'})).pending.length,0);
+  const query={action:'slotOrders',slot:'1-6'};
+  assert.ok((await send(query)).entries.some(e=>e.cost===2000));
+  const mine=(await send(query,false)).entries;
+  assert.ok(mine.length&&mine.every(e=>e.slot==='1-6'&&!('code' in e)));
+  assert.equal((await cricketAction(db,'other',true,{...query,matchId:second})).entries.length,1);
+  const board=(await send({action:'view'})).matches.find(m=>m.id===id);
+  const archive={action:'archiveSlot',slot:'1-6',revision:4,expected:'result',version:board.version};
+  const scores=async()=> (await cricketAction(db,null,false,{action:'publicResults'})).results.find(r=>r.name==='A vs B').scores;
+  assert.deepEqual((await scores())[0],{slot:'1-6',score:57});
+  await assert.rejects(send(archive,false),/Admin/);
+  await assert.rejects(send({...archive,revision:3}));
+  await assert.rejects(send({...archive,matchId:second,expected:'refunding'}));
+  await send(archive);await send(archive);
+  assert.ok(!(await scores()).some(s=>s.slot==='1-6'));
+  await assert.rejects(send({...fix,revision:4,requestId:randomUUID()}));
+  await send({...archive,action:'restoreSlot',version:board.version+1});
+  assert.equal((await scores())[0].score,57);
+  assert.equal(await balance(),1000);
+  console.log('PASS archive and restore, permissions, unchanged balance and public results');
   console.log('PASS multiple matches, close, cancellation, correction, retries and shortfall');
   for(const score of [0,7,10,100,157,200]) {
     assert.equal(credit({market:'double',pick:String(score%100).padStart(2,'0'),prize:5000},score),5000);

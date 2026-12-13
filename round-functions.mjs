@@ -238,6 +238,7 @@ export const closeInactiveWallets = onSchedule({
 
 import { cricketAction, settleJob } from './cricket.mjs';
 export const manualCricket = onCall({...options, timeoutSeconds:300}, request => {
+  if(request.data?.action==='publicResults')return execute(()=>cricketAction(db,null,false,{action:'publicResults'}));
   const uid = requireUser(request);
   return execute(() => cricketAction(db, uid, uid === adminUid, request.data || {}));
 });

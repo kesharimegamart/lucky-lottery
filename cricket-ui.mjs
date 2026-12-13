@@ -1,15 +1,15 @@
-const slots = ['1-6','1-10','1-15','1-20','2-6','2-10'];
+import {slotKeys,keysOf,longOf} from './cricket-formats.mjs';
 const states = {ready:'Closed',open:'Open',locked:'Locked',settling:'Settling',refunding:'Refunding',cancelled:'Cancelled',result:'Result'};
 const markets = {single:'Single Digit',parity:'Odd / Even',double:'Double Digit'};
 const prices = {single:990,double:5000,parity:199};
 const finished = s=>['result','cancelled'].includes(s);
-function title(key) {
+function title(key,match) {
   const [innings,overs]=key.split('-');
-  return (innings==='1'?'पहली':'दूसरी')+' पारी · '+overs+' ओवर'+(key==='1-20'?' / लंबी':'');
+  return (innings==='1'?'पहली':'दूसरी')+' पारी · '+overs+' ओवर'+(key===longOf(match)?' / लंबी':'');
 }
-function outcome(key,score) {
+function outcome(key,score,match) {
   const digits=String(score).padStart(2,'0');
-  return score+' रन · Single '+digits.slice(-1)+(key==='1-20'?' · Double '+digits.slice(-2):'')+(score%2?' · ODD':' · EVEN');
+  return score+' रन · Single '+digits.slice(-1)+(key===longOf(match)?' · Double '+digits.slice(-2):'')+(score%2?' · ODD':' · EVEN');
 }
 const css = `
 :host{display:block;--line:#875a4188;--accent:#ffd764;--base:#301715;--soft:#ffffff0d;--muted:#ebceba;color:#fff5dd;font:15px/1.45 system-ui,sans-serif}
@@ -95,7 +95,14 @@ output{font-size:12px}output:empty{display:none}
 .orders small{font-size:10px}
 .orders .who{min-height:32px;font-size:12px;padding:2px;background:transparent;border:0;color:var(--accent);text-align:left;overflow-wrap:anywhere}
 .orders .row{flex-wrap:wrap;margin:4px 0}
-.strip button{white-space:normal}.strip button b{display:block;font-size:10px;color:inherit}
+.strip{overflow-x:auto;overscroll-behavior-x:contain}
+.strip button{white-space:normal;flex:1 0 34px}
+.strip.dense{gap:3px}
+.strip.dense small{width:44px;font-size:11px}
+.strip.dense button{min-height:38px;font-size:12px}
+.strip.dense i{width:5px;height:5px;margin-right:2px}
+.editor select{margin:3px 0;font-weight:700}
+.editor .preview{margin:4px 0 9px;padding:7px;background:var(--soft);border:1px solid var(--line);border-radius:6px}.strip button b{display:block;font-size:10px;color:inherit}
 .audit{font-size:12px;margin:5px 0}.audit summary{font-size:12px}
 .audit small{padding:4px 0}.alert{color:#a12739;font-weight:bold}
 `;
@@ -171,7 +178,7 @@ export function mountCricket(host,call,admin,account) {
       if(version!==session) return;
       const next=data.matches||(data.match?[data.match]:[]);
       const changed=JSON.stringify([games,entries])!==JSON.stringify([next,data.entries]);
-      slotOrders=!!data.slotOrders;canArchive=!!data.canArchive;singleReceipt=!!data.singleReceipt;multi=Array.isArray(data.matches);
+      formats=!!data.formats;slotOrders=!!data.slotOrders;canArchive=!!data.canArchive;singleReceipt=!!data.singleReceipt;multi=Array.isArray(data.matches);
       if(!auto||changed){
         games=next;entries=data.entries;cursor=data.cursor;
         if(command?.action==='schedule')opened=command.requestId;
@@ -206,17 +213,17 @@ export function mountCricket(host,call,admin,account) {
     if(state==='locked') {
       const input=el(controls,'input');
       input.inputMode='numeric'; input.placeholder='कुल रन'; input.maxLength=4;
-      input.setAttribute('aria-label',title(key)+' कुल रन');
+      input.setAttribute('aria-label',title(key,game)+' कुल रन');
       input.value=scores.get(key)||'';
       input.oninput=()=>scores.set(key,input.value);
       button(controls,'Result',()=>{
         if(!/^\d{1,4}$/.test(input.value)) {notice.textContent='कुल रन अंक में डालें।';input.focus();return}
         const score=Number(input.value);
-        if(confirm(game.name+' · '+title(key)+'\n'+outcome(key,score)+'\nरिज़ल्ट पक्का करें? वॉलेट का हिसाब शुरू होगा।')) send('result',{score});
+        if(confirm(game.name+' · '+title(key,game)+'\n'+outcome(key,score,game)+'\nरिज़ल्ट पक्का करें? वॉलेट का हिसाब शुरू होगा।')) send('result',{score});
       },'primary');
     }
     if(['ready','open','locked'].includes(state)) button(controls,'Cancel',()=>{
-      if(confirm(game.name+' · '+title(key)+'\nस्लॉट Cancel करके सभी एंट्री के पूरे Coins लौटाएँ? यह अंतिम होगा।')) send('cancel');
+      if(confirm(game.name+' · '+title(key,game)+'\nस्लॉट Cancel करके सभी एंट्री के पूरे Coins लौटाएँ? यह अंतिम होगा।')) send('cancel');
     },'warn');
     if(['settling','refunding'].includes(state)) button(controls,'हिसाब फिर चलाएँ',()=>send('resume'));
   }
@@ -224,7 +231,7 @@ export function mountCricket(host,call,admin,account) {
     const grid=el(card,'div',null,'grid');
     const kind=el(grid,'select');
     kind.setAttribute('aria-label','Category');
-    for(const k of Object.keys(markets)) if(k!=='double'||key==='1-20') kind.add(new Option(markets[k],k));
+    for(const k of Object.keys(markets)) if(k!=='double'||key===longOf(game)) kind.add(new Option(markets[k],k));
     kind.value=market;
     kind.onchange=()=>{market=kind.value;value='';render()};
     const pick=el(grid,'select');
@@ -264,12 +271,14 @@ export function mountCricket(host,call,admin,account) {
       const {uid,balance}=account(),count=Number(amount)/100;
       if(count>1 && !singleReceipt){help.textContent='सर्वर अपडेट बाकी है। अभी सिर्फ 100 की एंट्री उपलब्ध है।';return}
       if(!uid||!Number.isFinite(balance)||balance<Number(amount)){help.textContent='मूल Coins पर्याप्त नहीं हैं।';return}
-      if(!confirm(game.name+' · '+title(key)+'\n'+markets[market]+' · '+value.toUpperCase()+'\n'+fmt(Number(amount))+' Coins · जीत पर '+fmt(count*prices[market])+'\nपक्का करें?')) return;
+      if(!confirm(game.name+' · '+title(key,game)+'\n'+markets[market]+' · '+value.toUpperCase()+'\n'+fmt(Number(amount))+' Coins · जीत पर '+fmt(count*prices[market])+'\nपक्का करें?')) return;
       run({action:count===1?'enter':'enterAmount',matchId:game.id,slot:key,market,pick:value,cost:Number(amount),uid});
     },'primary');
   }
   function slotStrip(parent,matchId,initial,choose,all){
     const strip=el(parent,'div'),tabs=[];
+    const match=games.find(m=>m.id===matchId);
+    const slots=keysOf(match);
     function add(row,key,label){
       const tab=button(row,'',()=>{
         for(const [k,t] of tabs) t.setAttribute('aria-pressed',String(k===key));
@@ -281,18 +290,19 @@ export function mountCricket(host,call,admin,account) {
       if(state)el(tab,'i',null,state);
       tab.append(label);
       if(!all && state==='result')el(tab,'b',game.board[key].score+' रन');
-      tab.setAttribute('aria-label',key?title(key)+(state?' · '+states[state]:''):label);
+      tab.setAttribute('aria-label',key?title(key,match)+(state?' · '+states[state]:''):label);
     }
     for(const side of ['1','2']){
       const keys=slots.filter(k=>k.startsWith(side+'-')&&(all||!game.board[k].archived));
       if(!keys.length)continue;
       const row=el(strip,'div',null,'strip');
       el(row,'small',side==='1'?'पहली पारी':'दूसरी पारी');
-      for(const key of keys) add(row,key,key.split('-')[1]+' OV');
-      if(all && side==='2') add(row,'','सभी');
+      if(keys.length>4)row.classList.add('dense');
+      for(const key of keys) add(row,key,key.split('-')[1]+(keys.length>4?'':' OV'));
+      if(all && (side==='2'||!slots.some(k=>k.startsWith('2-')))) add(row,'','सभी');
     }
   }
-  function drawDirectory(out,rows,slot){
+  function drawDirectory(out,rows,slot,matchId){
     out.replaceChildren();
     const totals=el(out,'div',null,'totals');
     function metric(name,n){const col=el(totals,'div');el(col,'small',name);el(col,'strong',fmt(n))}
@@ -312,7 +322,7 @@ export function mountCricket(host,call,admin,account) {
     }
     for(const n of [0,5,1,6,2,7,3,8,4,9])pair(grid,'single',String(n));
     for(const k of ['odd','even'])pair(grid,'parity',k);
-    if(!slot||slot==='1-20'){
+    if(!slot||rows.some(e=>e.market==='double')){
       const doubles=[...picks.keys()].filter(k=>k.startsWith('double:')).sort();
       if(doubles.length){
         const box=el(out,'details');el(box,'summary','Double Digit · '+doubles.length);
@@ -341,7 +351,7 @@ export function mountCricket(host,call,admin,account) {
         }
         for(const group of groups.values()){
           const e=group[0],detail=el(box,'details',null,'lines');
-          const label=title(e.slot)+' · '+e.pick.toUpperCase();
+          const label=title(e.slot,games.find(m=>m.id===matchId))+' · '+e.pick.toUpperCase();
           const info=el(detail,'summary',label+' · '+fmt(sum(group,'cost'))+' Coins');
           el(info,'small',markets[e.market]+' · '+group.length+' एंट्री · '+e.status+(e.score==null?'':' · '+e.score+' रन'));
           el(info,'small',(group.length>1?'आखिरी · ':'')+date.format(e.time));
@@ -390,7 +400,7 @@ export function mountCricket(host,call,admin,account) {
                 const q=term.trim().toLowerCase();
                 const rows=data.entries.filter(e=>(!slot||slot===e.slot)&&
                   (!q||[e.code,e.client,e.source,e.pick].some(x=>x.toLowerCase().includes(q))));
-                drawDirectory(out,rows,slot);
+                drawDirectory(out,rows,slot,m.id);
               }
               search.oninput=draw;draw();
             }catch(error){if(current===version)body.textContent=error.message}
@@ -402,11 +412,12 @@ export function mountCricket(host,call,admin,account) {
     }
     panel.ontoggle=()=>{if(panel.open){list.replaceChildren();load()}};
   }
-  let canArchive=false,slotOrders=false,games=[],multi=false,tab='',opened='',controlSlot='1-6',deepLink=true;
+  let formats=false,canArchive=false,slotOrders=false,games=[],multi=false,tab='',opened='',controlSlot='1-6',deepLink=true;
   function selectMatch(m){
-    if(game?.id!==m?.id){
+    if(game?.id!==m?.id||keysOf(game).join()!==keysOf(m).join()){
+      const slots=keysOf(m);
       scores.clear();value='';amount='100';market='single';
-      controlSlot=m?slots.find(k=>m.board[k].state==='open')||'1-6':'1-6';
+      controlSlot=m?slots.find(k=>m.board[k].state==='open')||slots[0]:'';
     }
     game=m;
   }
@@ -418,21 +429,50 @@ export function mountCricket(host,call,admin,account) {
       input.type=type;input.maxLength=40;input.value=value||'';
       return input;
     }
+    const label=el(box,'label','Match Format'),format=el(label,'select');
+    format.setAttribute('aria-label','Match Format');
+    for(const name of ['T20','ODI','Custom'])format.add(new Option(name,name));
+    format.value=m?.format||'T20';
+    const custom=el(box,'div');
+    const inputs=['1','2'].map(side=>{
+      const line=el(custom,'label',side==='1'?'पहली पारी · ओवर':'दूसरी पारी · ओवर');
+      const input=el(line,'input');
+      input.placeholder=side==='1'?'जैसे 5, 10, 15':'जैसे 5, 10';
+      if(m)input.value=keysOf(m).filter(k=>k.startsWith(side+'-')).map(k=>k.split('-')[1]).join(', ');
+      return input;
+    });
+    const preview=el(box,'small',null,'preview');
+    function plan(){
+      custom.hidden=format.value!=='Custom';
+      try{
+        const overs=inputs.map(input=>input.value.trim().split(/[,，\s]+/).filter(Boolean).map(v=>/^\d+$/.test(v)?Number(v):NaN));
+        const keys=slotKeys(format.value,overs);
+        if(!formats&&format.value!=='T20')throw Error('पहले Firebase में manualCricket अपडेट करें।');
+        const first=keys.filter(k=>k.startsWith('1-')).map(k=>k.slice(2));
+        const second=keys.filter(k=>k.startsWith('2-')).map(k=>k.slice(2));
+        preview.textContent=keys.length+' स्लॉट · पहली '+first.join(', ')+(second.length?' · दूसरी '+second.join(', '):'')+' · लंबी '+first.at(-1)+' ओवर';
+        preview.classList.remove('alert');
+        return {format:format.value,...(custom.hidden?{}:{overs})};
+      }catch(err){preview.textContent=err.message;preview.classList.add('alert');return null}
+    }
+    format.onchange=plan;custom.oninput=plan;plan();
     const league=field('लीग',m?.league),home=field('टीम A',m?.home),away=field('टीम B',m?.away);
     const start=field('तारीख और समय · IST',m?.start?new Date(m.start+19800000).toISOString().slice(0,16):'','datetime-local');
     const controls=el(box,'div',null,'actions');
     const requestId=crypto.randomUUID();
     button(controls,'सेव करें',()=>{
+      const config=plan();if(!config){format.focus();return}
       const time=Date.parse(start.value+':00+05:30');
       for(const input of [league,home,away,start])if(!input.value.trim()){input.focus();return}
       if(!Number.isFinite(time)){start.focus();return}
-      run({action:m?'editMatch':'schedule',matchId:m?.id||null,version:m?.version||0,requestId,
+      run({...config,action:m?'editMatch':'schedule',matchId:m?.id||null,version:m?.version||0,requestId,
         league:league.value,home:home.value,away:away.value,start:time});
     },'primary');
     button(controls,'बंद करें',()=>box.remove());
     league.focus();
   }
   function matchTools(parent,m){
+    const slots=keysOf(m);
     const tools=el(parent,'div',null,'tools');
     const send=action=>run({action,version:m.version||0,matchId:m.id});
     if(slots.every(k=>m.board[k].state==='ready'))button(tools,'Edit Match',()=>{
@@ -456,7 +496,7 @@ export function mountCricket(host,call,admin,account) {
       button(edit,'सेव करें',()=>{
         const score=Number(input.value);
         if(!/^\d{1,4}$/.test(input.value)||score===slot.score){input.focus();return}
-        if(confirm(m.name+' · '+title(key)+'\n'+slot.score+' → '+outcome(key,score)+'\nइस स्लॉट के सभी वॉलेट का अंतर समायोजित होगा। पक्का करें?')){
+        if(confirm(m.name+' · '+title(key,game)+'\n'+slot.score+' → '+outcome(key,score,game)+'\nइस स्लॉट के सभी वॉलेट का अंतर समायोजित होगा। पक्का करें?')){
           run({action:'correct',matchId:m.id,slot:key,revision:slot.revision||0,previous:slot.score,score,requestId:crypto.randomUUID()});
         }
       },'primary');
@@ -487,6 +527,7 @@ export function mountCricket(host,call,admin,account) {
     const list=games.filter(m=>m.phase===tab);
     if(!list.length)el(content,'small','कोई मैच नहीं');
     for(const m of list){
+      const slots=keysOf(m);
       const show=m.id===opened;
       const box=el(content,'div',null,show?'fixture chosen':'fixture');
       const btn=button(box,'',()=>{opened=show?'':m.id;selectMatch(show?null:m);render()},'fixtureTitle');
@@ -494,7 +535,7 @@ export function mountCricket(host,call,admin,account) {
       const info=el(btn,'div');
       const pieces=m.name.split('|');
       el(info,'strong',m.home?m.home+' vs '+m.away:pieces[0].trim());
-      el(info,'small',[m.league,...pieces.slice(1)].filter(Boolean).join(' · '));
+      el(info,'small',[m.format||'T20',m.league,...pieces.slice(1)].filter(Boolean).join(' · '));
       const openCount=slots.filter(k=>m.board[k].state==='open').length;
       const cancelled=slots.every(k=>m.board[k].state==='cancelled');
       el(btn,'i',cancelled?'Cancelled':m.phase==='completed'?'Final':m.paused?'Paused':openCount?openCount+' Open':m.phase==='live'?'Live':'Scheduled',m.paused?'paused':m.phase);
@@ -581,11 +622,12 @@ export function mountCricket(host,call,admin,account) {
   }
   function slotCards(parent){
       const m=game;
+      const slots=keysOf(m);
       const visible=slots.filter(k=>!m.board[k].archived);
       if(!visible.includes(controlSlot))controlSlot=visible[0];
       function archive(k,hide){
         const item=m.board[k];
-        if(confirm(m.name+' · '+title(k)+(hide?' को सूची से हटाएँ? हिसाब और रसीदें सुरक्षित रहेंगी।':' वापस दिखाएँ?')))
+        if(confirm(m.name+' · '+title(k,game)+(hide?' को सूची से हटाएँ? हिसाब और रसीदें सुरक्षित रहेंगी।':' वापस दिखाएँ?')))
           run({action:hide?'archiveSlot':'restoreSlot',matchId:m.id,slot:k,expected:item.state,revision:item.revision||0,version:m.version||0});
       }
       slotStrip(parent,m.id,controlSlot,k=>{
@@ -598,7 +640,7 @@ export function mountCricket(host,call,admin,account) {
         el(bin,'summary','हटाए गए स्लॉट ('+(slots.length-visible.length)+')');
         for(const k of slots.filter(k=>m.board[k].archived)){
           const line=el(bin,'div',null,'row');
-          el(line,'strong',title(k));
+          el(line,'strong',title(k,game));
           button(line,'Restore',()=>archive(k,false));
         }
       }
@@ -607,10 +649,10 @@ export function mountCricket(host,call,admin,account) {
         const card=el(cards,'article');
         card.dataset.slot=key;card.hidden=key!==controlSlot;
         const row=el(card,'div',null,'row');
-        el(row,'strong',title(key));
+        el(row,'strong',title(key,game));
         el(row,'span',game.paused&&state==='open'?'Paused':states[state],game.paused&&state==='open'?'locked':state);
         if(admin && ['ready','open'].includes(state)) el(card,'small',(Number(key.split('-')[1])-2)+' ओवर पर Manual Lock');
-        if(score!=null) el(card,'p',outcome(key,score));
+        if(score!=null) el(card,'p',outcome(key,score,game));
         if(state==='cancelled') el(card,'small','रद्द · सभी एंट्री के Coins वापस।');
         if(state==='refunding') el(card,'small','रद्द · Coins वापस हो रहे हैं।');
         if(admin&&multi&&state==='result')correction(card,game,key,game.board[key]);
@@ -642,7 +684,7 @@ export function mountCricket(host,call,admin,account) {
       slotCards(content);
     }else el(content,'small','अभी कोई मैच नहीं है।');
     if(admin && singleReceipt)adminReports(content);
-    if(!multi&&admin && (!game||slots.every(k=>finished(game.board[k].state)))) {
+    if(!multi&&admin && (!game||keysOf(game).every(k=>finished(game.board[k].state)))) {
       const box=el(content,'section');
       el(box,'h3','नया मैच');
       const input=el(box,'input');
@@ -671,10 +713,10 @@ export function mountCricket(host,call,admin,account) {
         const paid=rows.reduce((n,e)=>n+(e.credited||0),0);
         el(summary,'small',(cursor?'लोड हुई ':'')+rows.length+' एंट्री · '+fmt(total)+' Coins');
         el(box,'b','वापस मिले '+fmt(paid)+' · बाकी '+rows.filter(e=>e.status==='pending').length+' एंट्री');
-        const grouped=groupedOrders(rows).sort((a,b)=>slots.indexOf(a.slot)-slots.indexOf(b.slot));
+        const grouped=groupedOrders(rows).sort((a,b)=>a.slot.localeCompare(b.slot,'en',{numeric:true}));
         for(const e of grouped){
           const ticket=el(box,'details',null,'ticket'),line=el(ticket,'summary');
-          const choice=el(line,'span',title(e.slot));
+          const choice=el(line,'span',title(e.slot,e));
           el(choice,'small',markets[e.market]+' · '+e.pick.toUpperCase()+' × '+e.receipts.length);
           const sum=el(line,'span','−'+fmt(e.cost));
           const status={pending:'बाकी',won:'जीत +'+fmt(e.credited),lost:'हार',refunded:'रिफंड +'+fmt(e.credited)};

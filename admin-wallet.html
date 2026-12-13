@@ -447,7 +447,7 @@ onSnapshot(doc(db,'settings','cricketNotice'),()=>{cricketPanel?.('refresh');if(
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
-    const {mountCricket}=await import('./cricket-ui.mjs?v=8');
+    const {mountCricket}=await import('./cricket-ui.mjs?v=9');
     if (!(admin() && !$('cricketView').hidden)) return;
     cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),true);
     cricketPanel(true);
@@ -530,7 +530,7 @@ async function loadMatches(){
       const card=deskNode(root,'details');card.dataset.match=m.id;
       const head=deskNode(card,'summary'),[title,...time]=m.name.split('|');
       const label=deskNode(head,'span',title.trim());
-      deskNode(label,'small',[m.league,...time].filter(Boolean).join(' · '));
+      deskNode(label,'small',[m.format||'T20',m.league,...time].filter(Boolean).join(' · '));
       const count=slots.filter(([,s])=>s.state==='open').length;
       const state=m.paused?'Paused':count?count+' Open':slots.every(([,s])=>s.state==='cancelled')?'Cancelled':({live:'Live',scheduled:'Upcoming',completed:'Final'}[m.phase]||'Match');
       deskNode(head,'em',state,m.phase);

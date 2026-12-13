@@ -1,3 +1,4 @@
+import {slotKeys,keysOf,longOf,validSlot} from './cricket-formats.mjs';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { checkEntryAccess } from './agent-wallet.mjs';
 
@@ -5,7 +6,7 @@ import { checkEntryAccess } from './agent-wallet.mjs';
 function notify(db,tx) {
   tx.set(db.doc('settings/cricketNotice'),{updatedAt:new Date()});
 }
-export const slots = ['1-6','1-10','1-15','1-20','2-6','2-10'];
+export const slots = slotKeys();
 const rates = {single:990, double:5000, parity:199};
 const terminal = state => state === 'result' || state === 'cancelled';
 const ensure = (ok, message, code='failed-precondition') => {
@@ -14,10 +15,10 @@ const ensure = (ok, message, code='failed-precondition') => {
 function validId(id) {
   ensure(typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id), 'Invalid request ID', 'invalid-argument');
 }
-export function checkPick(slot, market, pick) {
-  ensure(slots.includes(slot) && typeof pick === 'string' && (
+export function checkPick(slot, market, pick, match) {
+  ensure(keysOf(match).includes(slot) && typeof pick === 'string' && (
     (market === 'single' && /^[0-9]$/.test(pick)) ||
-    (market === 'double' && slot === '1-20' && /^[0-9]{2}$/.test(pick)) ||
+    (market === 'double' && slot === longOf(match) && /^[0-9]{2}$/.test(pick)) ||
     (market === 'parity' && ['odd','even'].includes(pick))
   ), 'सही अंक या Odd / Even चुनें।', 'invalid-argument');
 }
@@ -43,18 +44,26 @@ function post(tx, wallet, key, delta, reason, entry, now) {
     amount:Math.abs(delta), reason, cricket:label(entry.name,entry.slot,entry.pick), matchId:entry.matchId});
 }
 
-function fixture(data){
+function fixture(data,previous){
+  const format=data.format??previous?.format??'T20';
+  let keys;
+  try{
+    keys=previous&&data.format==null?keysOf(previous):slotKeys(format,data.overs);
+  }catch(error){throw new HttpsError('invalid-argument',error.message)}
+  const board=Object.fromEntries(keys.map(k=>[k,{state:'ready'}]));
+  const longSlot=longOf({board});
   const text=(v,n)=>typeof v==='string'&&v.trim().length<=n?v.trim():'';
   const league=text(data.league,40), home=text(data.home,40), away=text(data.away,40);
   const start=data.start;
   ensure(league&&home&&away&&home.toLowerCase()!==away.toLowerCase(),'लीग और दोनों टीम के नाम भरें।');
   ensure(Number.isSafeInteger(start)&&start>0&&start<4102444800000,'तारीख और समय जाँचें।');
   const time=new Date(start).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
-  return {league,home,away,start,name:home+' vs '+away+' | '+time};
+  return {board,format,longSlot,league,home,away,start,name:home+' vs '+away+' | '+time};
 }
-function done(game){return slots.every(k=>terminal(game.board[k].state))}
+function done(game){return keysOf(game).every(k=>terminal(game.board[k].state))}
 function listed(game,admin){
-  const result={...game};
+  const slots=keysOf(game);
+  const result={...game,format:game.format||'T20',longSlot:longOf(game)};
   delete result.createdBy;
   result.board=Object.fromEntries(slots.map(key=>{
     const {admin:actor,...value}=game.board[key];
@@ -130,16 +139,16 @@ export async function cricketAction(db, uid, admin, data) {
     const results=[];
     for(const doc of list.docs){
       const board=doc.get('board');
-      const scores=slots.filter(k=>terminal(board[k].state)&&!board[k].archived)
+      const scores=keysOf({board}).filter(k=>terminal(board[k].state)&&!board[k].archived)
         .map(k=>({slot:k,score:board[k].state==='result'?board[k].score:null}));
-      if(scores.length)results.push({name:doc.get('name'),scores});
+      if(scores.length)results.push({name:doc.get('name'),format:doc.get('format')||'T20',longSlot:longOf({board}),scores});
     }
     return {results};
   }
   if (action === 'view' || action === 'history') {
-    const matches=action==='view'?(await games.orderBy('createdAt','desc').get()).docs.map(d=>listed(d.data(),admin)).filter(m=>admin||slots.some(k=>!m.board[k].archived)):[];
+    const matches=action==='view'?(await games.orderBy('createdAt','desc').get()).docs.map(d=>listed(d.data(),admin)).filter(m=>admin||keysOf(m).some(k=>!m.board[k].archived)):[];
     const match=matches.find(m=>m.phase==='live')||matches.find(m=>m.phase==='scheduled')||matches[0]||null;
-    if (admin) return {matches,match,entries:[],slotOrders:true,singleReceipt:true,canArchive:true};
+    if (admin) return {matches,match,entries:[],slotOrders:true,singleReceipt:true,canArchive:true,formats:true};
     await db.runTransaction(async tx => {
       await checkEntryAccess(db,tx,uid,[]);
       ensure((await tx.get(walletRef(db,uid))).get('active') === true,'Wallet लॉक है।','permission-denied');
@@ -153,12 +162,12 @@ export async function cricketAction(db, uid, admin, data) {
     }
     const history = await query.limit(51).get();
     return {matches, match, slotOrders:true,singleReceipt:true, cursor:history.size>50?history.docs[49].id:null, entries:history.docs.slice(0,50).map(doc => {
-      const {name,matchId,market,cost,slot,pick,status,credited,createdAt,score} = doc.data();
-      return {id:doc.id,name,matchId,market,cost,slot,pick,status,credited,score,time:createdAt.toMillis()};
+      const {name,matchId,market,cost,slot,pick,status,credited,createdAt,score,longSlot} = doc.data();
+      return {id:doc.id,name,matchId,longSlot:longSlot||'1-20',market,cost,slot,pick,status,credited,score,time:createdAt.toMillis()};
     })};
   }
   if(action==='slotOrders'&&!admin){
-    validId(matchId);ensure(slots.includes(slot),'Invalid slot');
+    validId(matchId);ensure(validSlot(slot),'Invalid slot');
     await db.runTransaction(async tx=>{
       await checkEntryAccess(db,tx,uid,[]);
       ensure((await tx.get(walletRef(db,uid))).get('active')===true,'Wallet लॉक है।','permission-denied');
@@ -172,7 +181,7 @@ export async function cricketAction(db, uid, admin, data) {
   const entering = action === 'enter' || action === 'enterAmount';
   if (!entering) ensure(admin, 'Admin access required','permission-denied');
   if(action==='audit'){
-    validId(matchId);ensure(slots.includes(slot),'Invalid slot');
+    validId(matchId);ensure(validSlot(slot),'Invalid slot');
     const ref=games.doc(matchId);
     const [changes,balances]=await Promise.all([ref.collection('corrections').where('slot','==',slot).get(),ref.collection('adjustments-'+slot).get()]);
     return {changes:changes.docs.map(d=>d.data()).sort((a,b)=>b.revision-a.revision),
@@ -184,8 +193,7 @@ export async function cricketAction(db, uid, admin, data) {
     return db.runTransaction(async tx=>{
       const ref=games.doc(requestId);
       if((await tx.get(ref)).exists)return {ok:true};
-      const board=Object.fromEntries(slots.map(k=>[k,{state:'ready'}]));
-      tx.create(ref,{...fields,id:requestId,board,version:0,createdAt:Date.now(),createdBy:uid});
+      tx.create(ref,{...fields,id:requestId,version:0,createdAt:Date.now(),createdBy:uid});
       tx.set(current,{id:requestId});notify(db,tx);return {ok:true};
     });
   }
@@ -195,10 +203,11 @@ export async function cricketAction(db, uid, admin, data) {
     return db.runTransaction(async tx=>{
       const game=(await tx.get(ref)).data();
       ensure(game&&!done(game)&&(game.version||0)===data.version,'मैच बदल गया है। Refresh करें।');
+      const slots=keysOf(game);
       const patch={version:data.version+1,updatedBy:uid};
       if(action==='editMatch'){
         ensure(slots.every(k=>game.board[k].state==='ready'),'पहला स्लॉट खोलने से पहले ही टीमें बदलें।');
-        Object.assign(patch,fixture(data));
+        Object.assign(patch,fixture(data,game));
       }else if(action==='cancelMatch'){
         ensure(!slots.some(k=>['settling','refunding'].includes(game.board[k].state)),'पहले हिसाब पूरा होने दें।');
         for(const key of slots){
@@ -224,7 +233,7 @@ export async function cricketAction(db, uid, admin, data) {
     return {matches:list.docs.slice(0,10).map(d=>({id:d.id,name:d.get('name')})),cursor:list.size>10?list.docs[9].id:null};
   }
   if (action === 'report'||action==='slotOrders') {
-    if(action==='slotOrders')ensure(slots.includes(slot),'Invalid slot');
+    if(action==='slotOrders')ensure(validSlot(slot),'Invalid slot');
     validId(matchId);
     ensure((await games.doc(matchId).get()).exists,'मैच नहीं मिला।');
     const users=await db.collection('cricketUsers').listDocuments();
@@ -255,7 +264,7 @@ export async function cricketAction(db, uid, admin, data) {
       ensure((previous || null) === matchId,'मैच बदल गया है। Refresh करें।');
       if (previous) {
         const old = await tx.get(games.doc(previous));
-        ensure(slots.every(key=>terminal(old.get('board')[key].state)), 'पहले पिछले मैच के सभी स्लॉट पूरे करें।');
+        ensure(done(old.data()), 'पहले पिछले मैच के सभी स्लॉट पूरे करें।');
       }
       const board = Object.fromEntries(slots.map(key=>[key,{state:'ready'}]));
       tx.create(games.doc(requestId), {id:requestId,name,board,createdAt:Date.now(),createdBy:uid});
@@ -264,7 +273,7 @@ export async function cricketAction(db, uid, admin, data) {
     });
   }
   validId(matchId);
-  ensure(slots.includes(slot), 'Invalid slot');
+  ensure(validSlot(slot), 'Invalid slot');
   const match = games.doc(matchId);
   if(action==='archiveSlot'||action==='restoreSlot'){
     const archived=action==='archiveSlot';
@@ -285,7 +294,7 @@ export async function cricketAction(db, uid, admin, data) {
     const cost = action==='enterAmount' ? data.cost : 100;
     ensure(Number.isSafeInteger(cost) && cost>=100 && cost%100===0,'100 के गुणक में भरें।','invalid-argument');
     validId(requestId);
-    checkPick(slot,market,pick);
+    ensure(Object.hasOwn(rates,market),'Invalid market');
     const prize = cost/100*rates[market];
     ensure(Number.isSafeInteger(prize),'Invalid amount','invalid-argument');
     ensure(!admin,'Client login required');
@@ -297,11 +306,12 @@ export async function cricketAction(db, uid, admin, data) {
         ensure(old.matchId===matchId && old.slot===slot && old.market===market && old.pick===pick && old.cost===cost,'Request already used');
         return {ok:true};
       }
+      checkPick(slot,market,pick,game.data());
       ensure(!game.get('paused') && game.get('board')?.[slot]?.state === 'open','स्लॉट बंद है।');
       ensure(wallet.get('active') === true,'Wallet लॉक है।','permission-denied');
       await checkEntryAccess(db,tx,uid,[market === 'parity' ? pick : market]);
       const now = new Date();
-      const row = {uid,name:game.get('name'),matchId,slot,market,pick,cost,prize,
+      const row = {uid,name:game.get('name'),longSlot:longOf(game.data()),matchId,slot,market,pick,cost,prize,
         createdAt:now, status:'pending',credited:0,score:null};
       post(tx,wallet,'cricket_in_'+requestId,-cost,'round_entry',row,now);
       tx.create(entry,row);

@@ -546,7 +546,7 @@ main.wrap{padding:8px 10px calc(77px + env(safe-area-inset-bottom,0px));gap:8px;
 <section class="recent-panel" aria-label="आज के अंतिम पाँच रिजल्ट"><div class="recent-head"><strong>📊 Last 5 Results</strong><a href="#today-results">पूरा रिजल्ट देखें ›</a></div><div class="recent-list" id="recentResults"><div class="recent-empty">रिजल्ट लोड हो रहे हैं…</div></div></section>
 
 <a id="homeCricket" hidden href="./client.html?v=wallet1213r1#cricketView">
-<div class="light"></div><div class="tag"><i></i><span>6 स्लॉट</span></div>
+<div class="light"></div><div class="tag"><i></i><span>क्रिकेट स्लॉट</span></div>
 <div class="crtitle">CRICKET</div>
 <div class="crmatch"></div>
 <div class="crsub">अपना नंबर चुनें</div>
@@ -669,7 +669,7 @@ async function loadMatchResults(){
     catch(error){
       if(!homeAuth.currentUser)throw error;
       const {data}=await read({action:'view'});
-      results=(data.matches||(data.match?[data.match]:[])).map(m=>({name:m.name,
+      results=(data.matches||(data.match?[data.match]:[])).map(m=>({name:m.name,format:m.format,longSlot:m.longSlot,
         scores:Object.entries(m.board).filter(([,s])=>!s.archived&&['result','cancelled'].includes(s.state))
           .map(([slot,s])=>({slot,score:s.state==='result'?s.score:null}))})).filter(m=>m.scores.length);
     }
@@ -678,12 +678,12 @@ async function loadMatchResults(){
     if(!results.length)area.textContent='अभी कोई रिज़ल्ट नहीं है।';
     for(const m of results){
       const box=document.createElement('details'),name=document.createElement('summary');
-      name.textContent=m.name;box.append(name);area.append(box);
+      name.textContent=(m.format?m.format+' · ':'')+m.name;box.append(name);area.append(box);
       for(const {slot,score} of m.scores){
         const [side,overs]=slot.split('-'),row=document.createElement('p'),value=document.createElement('strong');
         row.textContent=(side==='1'?'पहली':'दूसरी')+' पारी · '+overs+' ओवर';
         value.textContent=score==null?'Cancelled':score+' रन · '+(score%10)+' · '+(score%2?'Odd':'Even')+
-          (slot==='1-20'?' · Double '+String(score).padStart(2,'0').slice(-2):'');
+          (slot===(m.longSlot||'1-20')?' · Double '+String(score).padStart(2,'0').slice(-2):'');
         row.append(value);box.append(row);
       }
     }
@@ -696,14 +696,14 @@ function paintCricket(match=null){
   const board=match?.board || {};
   const open=match?.paused?[]:Object.keys(board).filter(key=>board[key].state==='open');
   const done=match && Object.values(board).length && Object.values(board).every(s=>['result','cancelled'].includes(s.state));
-  let status='6 स्लॉट';
+  let status='क्रिकेट स्लॉट';
   if(open.length===1){
     const [innings,overs]=open[0].split('-');
     status='OPEN · '+(innings==='1'?'पहली':'दूसरी')+' पारी · '+overs+' ओवर';
   } else if(open.length) status='ENTRY OPEN · '+open.length+' स्लॉट';
   else if(match) status=done?'मैच समाप्त':'अभी एंट्री बंद है';
   banner.classList.toggle('taking-entries',open.length>0);
-  banner.querySelector('.tag span').textContent=status;
+  banner.querySelector('.tag span').textContent=(match?.format?match.format+' · ':'')+status;
   banner.querySelector('.crmatch').textContent=match?.name || '';
   banner.querySelector('.crsub').innerHTML=match&&!open.length?'स्लॉट और रिज़ल्ट देखें':'अपना नंबर चुनें';
   banner.querySelector('.cta span').textContent=open.length?'एंट्री करें':done?'रिज़ल्ट देखें':'स्लॉट देखें';
@@ -732,7 +732,7 @@ async function updateCricketBanner(){
       row.href=link(m.id);
       status.className=m.phase;
       status.textContent=m.paused?'Paused':m.phase==='live'?'Live':'Upcoming';
-      row.append(status,document.createTextNode(m.name));
+      row.append(status,document.createTextNode((m.format?m.format+' · ':'')+m.name));
       fixtures.append(row);fixtures.hidden=false;
     }
   }catch{ /* Keep the neutral link when the account cannot load the match. */ }

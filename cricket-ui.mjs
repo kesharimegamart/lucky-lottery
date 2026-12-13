@@ -78,6 +78,14 @@ output{font-size:12px}output:empty{display:none}
 .tools button{flex:auto;padding:4px 7px;min-height:32px}
 .editor input{margin:3px 0;padding:5px 8px;font-size:14px;min-height:36px}
 .editor label{font-size:12px;display:block;color:var(--muted)}
+.receipts{max-height:170px;overflow:auto;padding:0 4px;font-size:11px;color:var(--muted)}
+.receipts .row{border-top:1px solid var(--line);padding:5px 0}
+.match .ticket{margin:0;border-top:1px solid var(--line)}
+.match .ticket summary{padding:8px 0;display:grid;grid-template-columns:1fr auto;gap:4px;font-size:12px}
+.ticket summary>span:last-child{text-align:right}.ticket summary:before{display:none}
+.ticket summary>span:first-child:before{content:'▸ '}.ticket[open] summary>span:first-child:before{content:'▾ '}
+.ticket .receipts{background:var(--soft)}
+.orders .who{cursor:pointer}
 .orders{margin:7px 0 0;font-size:12px}
 .orders>summary{color:var(--accent);padding:7px 0}
 .orders table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
@@ -498,6 +506,25 @@ export function mountCricket(host,call,admin,account) {
       }
     }
   }
+  function groupedOrders(rows){
+    const groups=new Map();
+    for(const e of rows){
+      const key=JSON.stringify([e.code,e.slot,e.market,e.pick,e.status,e.score]);
+      if(!groups.has(key))groups.set(key,{...e,cost:0,credited:0,receipts:[]});
+      const item=groups.get(key);
+      item.cost+=e.cost??100;item.credited+=e.credited||0;item.receipts.push(e);
+    }
+    return [...groups.values()];
+  }
+  const receiptDate=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit'});
+  function receiptList(parent,items){
+    const list=el(parent,'div',null,'receipts');
+    for(const e of items){
+      const line=el(list,'div',null,'row');
+      el(line,'span',receiptDate.format(e.time));
+      el(line,'strong','−'+fmt(e.cost??100)+(e.credited?' · +'+fmt(e.credited):''));
+    }
+  }
   function orders(parent,m,key){
     const box=el(parent,'details',null,'orders');
     el(box,'summary',admin?'स्लॉट के सौदे':'मेरे सौदे');
@@ -521,17 +548,31 @@ export function mountCricket(host,call,admin,account) {
           if(!list.length)return;
           const table=el(area,'table'),head=el(table,'tr');
           for(const label of [admin?'क्लाइंट':'समय','चुनाव','Coins','स्थिति'])el(head,'th',label);
-          for(const e of list.slice(0,limit)){
+          const groups=groupedOrders(list);
+          for(const e of groups.slice(0,limit)){
             const tr=el(table,'tr'),who=el(tr,'td');
             if(admin)button(who,e.client||e.code,()=>draw(e.code),'who');
             el(who,'small',new Date(e.time).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}));
             const pick=el(tr,'td',e.pick.toUpperCase());
             el(pick,'small',markets[e.market]);
-            el(tr,'td',fmt(e.cost));
+            const amount=el(tr,'td');
+            if(e.receipts.length===1)amount.textContent=fmt(e.cost);
+            else{
+              const link=button(amount,fmt(e.cost)+' ▾',()=>{
+                const open=detail.hidden;
+                detail.hidden=!open;
+                link.setAttribute('aria-expanded',String(open));
+                if(open&&!detail.children.length)receiptList(el(detail,'td'),e.receipts);
+                if(open)detail.firstChild.colSpan=4;
+              },'who');
+              link.setAttribute('aria-expanded','false');
+              el(amount,'small',e.receipts.length+' एंट्री');
+              const detail=el(table,'tr');detail.hidden=true;
+            }
             const state=el(tr,'td',e.status);
             if(e.credited)el(state,'small','+'+fmt(e.credited));
           }
-          if(list.length>limit)button(area,'और देखें',()=>draw(code,limit+10));
+          if(groups.length>limit)button(area,'और देखें',()=>draw(code,limit+10));
         }
         draw();
       }catch(err){area.textContent=err.message}
@@ -630,12 +671,15 @@ export function mountCricket(host,call,admin,account) {
         const paid=rows.reduce((n,e)=>n+(e.credited||0),0);
         el(summary,'small',(cursor?'लोड हुई ':'')+rows.length+' एंट्री · '+fmt(total)+' Coins');
         el(box,'b','वापस मिले '+fmt(paid)+' · बाकी '+rows.filter(e=>e.status==='pending').length+' एंट्री');
-        for(const e of rows) {
-          const item=el(box,'div',null,'receipt');
-          el(item,'strong',title(e.slot)+(e.score==null?'':' · '+e.score+' रन'));
-          const state={pending:'Pending',won:'Won +'+fmt(e.credited||0),lost:'Lost',refunded:'Refund +'+fmt(e.credited||0)};
-          el(item,'p',(markets[e.market]||'')+' '+e.pick.toUpperCase()+' · −'+fmt(e.cost??100)+' · '+state[e.status]);
-          el(item,'small',new Date(e.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}));
+        const grouped=groupedOrders(rows).sort((a,b)=>slots.indexOf(a.slot)-slots.indexOf(b.slot));
+        for(const e of grouped){
+          const ticket=el(box,'details',null,'ticket'),line=el(ticket,'summary');
+          const choice=el(line,'span',title(e.slot));
+          el(choice,'small',markets[e.market]+' · '+e.pick.toUpperCase()+' × '+e.receipts.length);
+          const sum=el(line,'span','−'+fmt(e.cost));
+          const status={pending:'बाकी',won:'जीत +'+fmt(e.credited),lost:'हार',refunded:'रिफंड +'+fmt(e.credited)};
+          el(sum,'small',(e.score==null?'':e.score+' रन · ')+(status[e.status]||e.status));
+          ticket.ontoggle=()=>{if(ticket.open&&ticket.childElementCount===1)receiptList(ticket,e.receipts)};
         }
       }
       if(cursor) button(content,'और पुरानी एंट्री देखें',async()=>{

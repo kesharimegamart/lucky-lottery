@@ -201,7 +201,15 @@ for(const file of ['app','auth','firestore','functions']){
 </script><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link rel="stylesheet" href="./admin-console.css?v=desk13"></head><body class="desk"><main class="wrap"><header class="admin-brand"><svg class="mark" aria-hidden="true" viewBox="0 0 40 40" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none"><path d="M4 10l9 8 7-13 7 13 9-8-5 19H9zM10 34h20"/><path d="M20 16l3 5-3 4-3-4z" fill="currentColor" stroke="none"/></svg><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><button class="secondary" id="logoutBtn">Logout</button></header>
+<link rel="stylesheet" href="./admin-console.css?v=desk13"><style>
+#walletDetails:has(#walletHistoryPanel:not([hidden])) .full{padding:5px;margin:6px 0}
+#walletDetails:has(#walletHistoryPanel:not([hidden])) .full :is(.step,h2,.stat:nth-child(4)){display:none}
+#walletDetails:has(#walletHistoryPanel:not([hidden])) #balances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0}
+#walletDetails:has(#walletHistoryPanel:not([hidden])) #balances .stat{border:0;padding:4px;text-align:center;font-size:11px;overflow-wrap:anywhere}
+#walletDetails:has(#walletHistoryPanel:not([hidden])) .stat strong{font-size:14px;margin:2px 0 0}
+#walletHistoryPanel{padding:7px}
+#walletHistoryPanel h2{font-size:14px;margin:3px 0 7px}
+</style></head><body class="desk"><main class="wrap"><header class="admin-brand"><svg class="mark" aria-hidden="true" viewBox="0 0 40 40" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none"><path d="M4 10l9 8 7-13 7 13 9-8-5 19H9zM10 34h20"/><path d="M20 16l3 5-3 4-3-4z" fill="currentColor" stroke="none"/></svg><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><button class="secondary" id="logoutBtn">Logout</button></header>
 <noscript>JavaScript चालू करें।</noscript>
 <style>
 #loginBtn{position:relative;width:100%;min-height:46px}
@@ -305,9 +313,9 @@ for(const file of ['app','auth','firestore','functions']){
 <dialog id="walletDetails" aria-labelledby="walletDialogTitle">
 <div class="row"><h2 id="walletDialogTitle"></h2><button type="button" id="closeWalletDialog" class="secondary">बंद करें</button></div>
 <p id="walletDialogStatus" class="muted" role="status"></p>
-<section class="card full"><div class="step">WALLET OVERVIEW</div><h2>🪙 Client Balance</h2><div id="balances"><div class="stat">मूल Coins<strong>—</strong></div><div class="stat">Commission Coins<strong>—</strong></div><div class="stat">Total Coins<strong>—</strong></div><div class="stat">Daily Growth<strong>—</strong><small>केवल अनुमान</small></div></div></section>
+<section class="card full"><div class="step">WALLET OVERVIEW</div><h2>🪙 Client Balance</h2><div id="balances"><div class="stat">मूल Coins<strong>—</strong></div><div class="stat">कमीशन<strong>—</strong></div><div class="stat">कुल Coins<strong>—</strong></div><div class="stat">Daily Growth<strong>—</strong><small>केवल अनुमान</small></div></div></section>
 <section class="card" id="walletActionPanel"><select id="action" hidden><option value="principal_add">मूल Coins जोड़ें (+)</option><option value="principal_deduct">मूल Coins निकालें (−)</option><option value="commission_add">Commission Coins जोड़ें (+)</option><option value="commission_deduct">Commission Coins निकालें (−)</option></select><label for="amount">कितने Coins?</label><input id="amount" inputmode="numeric" min="1" placeholder="जैसे 1000" step="1" type="number"/><button id="saveBtn" style="width:100%;margin-top:15px">✓ Coins और History सेव करें</button><p class="hint">सेव करने से पहले Confirmation मिलेगा। Wallet और History साथ में अपडेट होंगे।</p></section>
-<section class="card" id="walletHistoryPanel"><h2>Transaction History</h2><p class="muted">चुने गए Client की सभी एंट्री</p><div class="muted" id="history">Client List से Wallet खोलें</div><button type="button" id="loadOlderWallet" class="secondary hidden">पुरानी एंट्री देखें</button></section></dialog>
+<section class="card" id="walletHistoryPanel"><h2>Transaction History</h2><div class="muted" id="history">Client List से Wallet खोलें</div><button type="button" id="loadOlderWallet" class="secondary hidden">पुरानी एंट्री देखें</button></section></dialog>
 
 </section>
 <p aria-live="polite" class="muted" id="status" role="status"></p><p class="foot">केवल Virtual Fun Coins • कोई वास्तविक पैसा, जमा या नकद निकासी नहीं</p></main><script type="module" id="walletModule">
@@ -439,7 +447,7 @@ onSnapshot(doc(db,'settings','cricketNotice'),()=>{cricketPanel?.('refresh');if(
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
-    const {mountCricket}=await import('./cricket-ui.mjs?v=7');
+    const {mountCricket}=await import('./cricket-ui.mjs?v=8');
     if (!(admin() && !$('cricketView').hidden)) return;
     cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),true);
     cricketPanel(true);
@@ -838,10 +846,10 @@ $('provisionBtn').onclick = async () => {
     }
   }
 };
-async function loadWallet(){requireAdmin();const uid=selected;if(!uid){$('balances').innerHTML='<div class="stat">मूल Coins<strong>—</strong></div><div class="stat">Commission Coins<strong>—</strong></div>'; $('history').textContent='Client चुनें';return}const snap=await getDoc(doc(db,'walletClients',uid));if(uid!==selected)return;if(!snap.exists())throw Error('Wallet नहीं मिला');const w=snap.data();const directoryClient=directoryClients.find(client=>client.uid===snap.id);if(directoryClient){Object.assign(directoryClient,w);renderClientList()}$('balances').innerHTML='<div class="stat">मूल Coins<strong>'+number(w.principalCoins)+'</strong></div><div class="stat">Commission Coins<strong>'+number(w.commissionCoins)+'</strong></div><div class="stat">Total Coins<strong>'+number(w.principalCoins+w.commissionCoins)+'</strong></div><div class="stat">कमीशन दर<strong>सेटिंग देखें</strong></div>';
+async function loadWallet(){requireAdmin();const uid=selected;if(!uid){$('balances').innerHTML='<div class="stat">मूल Coins<strong>—</strong></div><div class="stat">कमीशन<strong>—</strong></div>'; $('history').textContent='Client चुनें';return}const snap=await getDoc(doc(db,'walletClients',uid));if(uid!==selected)return;if(!snap.exists())throw Error('Wallet नहीं मिला');const w=snap.data();const directoryClient=directoryClients.find(client=>client.uid===snap.id);if(directoryClient){Object.assign(directoryClient,w);renderClientList()}$('balances').innerHTML='<div class="stat">मूल Coins<strong>'+number(w.principalCoins)+'</strong></div><div class="stat">कमीशन<strong>'+number(w.commissionCoins)+'</strong></div><div class="stat">कुल Coins<strong>'+number(w.principalCoins+w.commissionCoins)+'</strong></div><div class="stat">कमीशन दर<strong>सेटिंग देखें</strong></div>';
 }
 const loadAdminLedgerActivity = httpsCallable(getFunctions(app, 'asia-south1'), 'getFunRoundActivity');
-const shownWalletRounds = new Set();
+let ledgerRequest=0;
 
 function adminWalletRoundRow(roundId, uid) {
   const item = document.createElement('details');
@@ -907,28 +915,41 @@ function adminWalletRoundRow(roundId, uid) {
   return item;
 }
 
-let walletHistoryCursor = null;
+let walletHistoryCursor;
 async function loadWalletHistory(reset) {
   requireAdmin();
   const uid = selected;
   const button = $('loadOlderWallet');
   if (!uid) return;
-  if (reset) { walletHistoryCursor = null; shownWalletRounds.clear(); }
+  const ticket=++ledgerRequest;
+  if (reset) walletHistoryCursor=undefined;
   button.disabled = true;
   try {
-    const clauses = [orderBy('createdAt', 'desc'), limit(25)];
-    if (walletHistoryCursor) clauses.push(startAfter(walletHistoryCursor));
-    const records = await getDocs(query(collection(db, 'walletClients', uid, 'transactions'), ...clauses));
-    if (uid !== selected) return;
-    if (reset) $('history').replaceChildren();
-    if (reset && records.empty) $('history').textContent = 'अभी कोई Transaction नहीं';
-    for (const record of records.docs) {
-      const entry = record.data();
-      if (entry.roundId) {
-        if (!shownWalletRounds.has(entry.roundId)) {
-          shownWalletRounds.add(entry.roundId);
-          $('history').append(adminWalletRoundRow(entry.roundId, uid));
-        }
+    const {walletPage,cricketLedger}=await import('./cricket-history.mjs?v=1');
+    const tx=collection(db,'walletClients',uid,'transactions');
+    const valid=()=>uid===selected&&ticket===ledgerRequest&&admin();
+    const records=await walletPage(async (after,n)=>{
+      if(!valid())return [];
+      const clauses=[orderBy('createdAt','desc'),limit(n)];
+      if(after)clauses.push(startAfter(after));
+      return (await getDocs(query(tx,...clauses))).docs;
+    },25,walletHistoryCursor,true);
+    if(!valid())return;
+    if(reset)$('history').replaceChildren();
+    if(reset&&!records.docs.length)$('history').textContent='अभी कोई Transaction नहीं';
+    for(const record of records.docs){
+      const entry=record.data();
+      if(entry.cricket&&entry.matchId){
+        $('history').append(cricketLedger(entry,async id=>{
+          if(!admin()||uid!==selected)return [];
+          const {where}=await import('https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js');
+          const snap=await getDocs(query(tx,where('matchId','==',id)));
+          return uid===selected&&admin()?snap.docs.map(d=>d.data()).filter(e=>e.cricket):[];
+        },true));
+        continue;
+      }
+      if(entry.roundId){
+        $('history').append(adminWalletRoundRow(entry.roundId,uid));
         continue;
       }
       const item = document.createElement('div');
@@ -943,10 +964,10 @@ async function loadWalletHistory(reset) {
       item.append(label,amount);
       $('history').append(item);
     }
-    walletHistoryCursor = records.docs.at(-1) ?? walletHistoryCursor;
-    button.classList.toggle('hidden', records.size < 25);
+    walletHistoryCursor = records;
+    button.classList.toggle('hidden', !records.more);
   } finally {
-    button.disabled = false;
+    if(ticket===ledgerRequest)button.disabled = false;
   }
 }
 $('loadOlderWallet').onclick = () => loadWalletHistory(false).catch(error => status(error.message, true));

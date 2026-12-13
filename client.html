@@ -527,7 +527,18 @@ function renderClientHistoryPage() {
   const page = historyPages[historyPageIndex];
   $('history').replaceChildren();
   page.docs.forEach((entry, index) => {
-    const row = makeHistoryRow(entry.data());
+    const value=entry.data();
+    if(value.cricket&&value.matchId){
+      $('history').append(page.cricketLedger(value,async id=>{
+        if(!page.valid())return [];
+        await requireAgentAccess();
+        const {where}=await import('https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js');
+        const snap=await getDocs(query(page.tx,where('matchId','==',id)));
+        return page.valid()?snap.docs.map(d=>d.data()).filter(e=>e.cricket):[];
+      }));
+      return;
+    }
+    const row = makeHistoryRow(value);
     const icon = row.querySelector('.tx-icon');
     icon.textContent = String(historyPageIndex * historyPageSize + index + 1);
     icon.classList.add('tx-index');
@@ -552,12 +563,18 @@ async function loadClientHistoryPage(index, reset = false) {
   $('history').textContent = 'History लोड हो रही है…';
   try {
     await requireAgentAccess();
-    const clauses = [orderBy('createdAt', 'desc'), limit(historyPageSize + 1)];
-    if (index > 0) clauses.push(startAfter(historyPages[index - 1].docs.at(-1)));
-    const snapshot = await getDocs(query(collection(db, 'walletClients', user.uid, 'transactions'), ...clauses));
-    if (generation !== sessionGeneration || request !== historyRequestId) return;
-    if (reset) historyPages = [];
-    historyPages[index] = {docs:snapshot.docs.slice(0, historyPageSize), more:snapshot.size > historyPageSize};
+    const {walletPage,cricketLedger}=await import('./cricket-history.mjs?v=1');
+    const valid=()=>generation===sessionGeneration&&auth.currentUser?.uid===user.uid;
+    const tx=collection(db,'walletClients',user.uid,'transactions');
+    const batch=await walletPage(async(after,n)=>{
+      if(!valid()||request!==historyRequestId)return [];
+      const clauses=[orderBy('createdAt','desc'),limit(n)];
+      if(after)clauses.push(startAfter(after));
+      return (await getDocs(query(tx,...clauses))).docs;
+    },historyPageSize,index>0?historyPages[index-1]:undefined);
+    if(!valid()||request!==historyRequestId)return;
+    if(reset)historyPages=[];
+    historyPages[index]={...batch,valid,tx,cricketLedger};
     historyPageIndex = index;
     historyStale = false;
     renderClientHistoryPage();
@@ -597,7 +614,7 @@ onSnapshot(doc(db,'settings','cricketNotice'),snap=>{
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
-    const {mountCricket}=await import('./cricket-ui.mjs?v=7');
+    const {mountCricket}=await import('./cricket-ui.mjs?v=8');
     if (!($('cricketView').open && !$('panel').classList.contains('hidden'))) return;
     cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),false,()=>({uid:auth.currentUser?.uid,balance:Number($('principal').textContent.replaceAll(',',''))}));
     cricketPanel(true);

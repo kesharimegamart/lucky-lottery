@@ -1,3 +1,4 @@
+import { gameReport } from './game-report.mjs';
 import { randomUUID } from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { categories } from './round-rules.mjs';
@@ -38,6 +39,7 @@ function accountId(value) {
 export async function manageAgentWallet(db, auth, actor, admin, data) {
   const { agents, owners, wallets } = agentRefs(db);
   const { action } = data;
+  if(action==='gameReport')return gameReport(db,actor,admin);
   if (action === 'list') {
     if (!admin) throw denied();
     const docs = (await agents.orderBy('code').get()).docs;

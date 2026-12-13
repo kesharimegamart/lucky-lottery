@@ -72,6 +72,8 @@ onAuthStateChanged(auth, async user => {
   panel.hidden = logout.hidden = true;
   login.hidden = Boolean(user);
   if (!user) return;
+  const report=document.createElement('div');
+  panel.append(report);
   const refresh = mountAgentPanel(app, panel, false);
   if (!(await refresh())) {
     if (version !== generation) return;
@@ -83,6 +85,12 @@ onAuthStateChanged(auth, async user => {
   if (version !== generation) return;
   status.textContent = '';
   panel.hidden = logout.hidden = false;
+  Promise.all([import('./game-report-ui.mjs?v=1'),import('https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js')])
+    .then(([{mountReport},{getFunctions,httpsCallable}])=>{
+      if(version!==generation)return;
+      const read=httpsCallable(getFunctions(app,'asia-south1'),'agentWallet');
+      mountReport(report,async data=>(await read(data)).data,false);
+    }).catch(()=>{report.textContent='रिपोर्ट के लिए पेज रिफ्रेश करें।'});
 });
 </script>
 </body>

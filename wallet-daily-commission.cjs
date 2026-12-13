@@ -73,7 +73,11 @@ async function settleWallet(db, walletRef, startDate, today, serverTimestamp, sc
       const nextDate = istDate(cutoff);
       const preferences = await tx.get(db.collection('walletCommissionPreferences').doc(walletRef.id));
       const carryForward = (current?.carry ?? 0) * (current?.carryVersion === 2 ? 1 : 200);
-      if (!commissionEnabledForDate(preferences.get('changes'), date)) {
+      const owner=await tx.get(db.collection('walletAgentOwners').doc(walletRef.id));
+      const agent=owner.exists?await tx.get(db.collection('walletAgents').doc(owner.get('agentUid'))):null;
+      const policy=agent?.get('commissionChanges')||[];
+      const effective=policy.some(c=>c.date<=date)?policy:preferences.get('changes');
+      if (!commissionEnabledForDate(effective, date)) {
         tx.set(stateRef, {startDate, nextDate, carry:carryForward, carryVersion:2});
         return true;
       }

@@ -4,7 +4,8 @@ import { getAuth } from 'firebase-admin/auth';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { countsAsWalletActivity, touchWalletActivity, closeInactiveWallet } from './wallet-activity.mjs';
 import { getFirestore } from 'firebase-admin/firestore';
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { checkLogin } from './session-check.mjs';
+import { onCall as firebaseCall, HttpsError } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { configureRound, lockRoundSchedule, publishRound } from './round-admin.mjs';
 import { autoLockUpcomingRound, manageDailyAutoTarget } from './round-auto.mjs';
@@ -13,6 +14,12 @@ import { placeRoundCart, placeRoundEntry, roundTimeMs } from './round-wallet.mjs
 initializeApp();
 const db = getFirestore();
 const adminUid = 'G88cofmUeuMxAU8zXVOeoKyjx8n1';
+function onCall(config,handler){
+  return firebaseCall(config,async request=>{
+    if(request.auth)await checkLogin(db,request.auth);
+    return handler(request);
+  });
+}
 const options = { region: 'asia-south1', maxInstances: 5 };
 
 function requireUser(request, admin = false) {
@@ -114,17 +121,23 @@ export const walletCommissionPreference = onCall(options, request => {
       const names = new Map(accounts.users.map(account => [account.uid,account.displayName]));
       const agentIds = [...new Set(ownership.filter(doc => doc.exists).map(doc => doc.get('agentUid')))];
       const agentDocs = agentIds.length ? await db.getAll(...agentIds.map(uid => agents.doc(uid))) : [];
-      const agentNames = new Map(agentDocs.map(doc => [doc.id, doc.get('name') || doc.get('code')]));
+      const agentMap = new Map(agentDocs.map(doc=>[doc.id,doc]));
       return { clients: snapshots.map((doc, index) => {
         const agentUid = ownership[index].get('agentUid');
-        return { uid: doc.id, enabled: doc.get('enabled') !== false, name: names.get(doc.id) || '',
-          agent: agentUid ? agentNames.get(agentUid) || 'Agent' : null };
+        return { uid: doc.id, enabled: agentMap.get(agentUid)?.get('commissionEnabled') ?? (doc.get('enabled') !== false), name: names.get(doc.id) || '',
+          agent: agentUid ? agentMap.get(agentUid)?.get('name') || 'Agent' : null };
       }) };
     }
     const uid = self ? actor : data.uid;
     if (typeof uid !== 'string' || !/^[A-Za-z0-9]{20,128}$/.test(uid)) throw new RangeError('Invalid client ID');
     const ref = preferences.doc(uid);
-    if (self) return {enabled:(await ref.get()).get('enabled') !== false};
+    const {owners,agents}=agentRefs(db);
+    const owner=await owners.doc(uid).get();
+    if(self){
+      const agent=owner.exists?await agents.doc(owner.get('agentUid')).get():null;
+      return {enabled:agent?.get('commissionEnabled')??((await ref.get()).get('enabled')!==false)};
+    }
+    if(owner.exists)throw new HttpsError('failed-precondition','Use the agent commission switch');
     if (data.action !== 'save' || typeof data.enabled !== 'boolean') throw new RangeError('Invalid commission setting');
     return db.runTransaction(async tx => {
       const [wallet, current] = await tx.getAll(db.collection('walletClients').doc(uid), ref);

@@ -31,7 +31,7 @@ export function mountAgentPanel(app, root, admin) {
   search.setAttribute('aria-label', search.placeholder);
   const status = element('p');
   status.setAttribute('role', 'status');
-  const list = element('div', '', admin ? 'agent-list agent-directory' : 'agent-list');
+  const list = element('div', '', admin ? 'agent-list agent-directory team-list' : 'agent-list agent-directory my-list');
   const filter = element('select');
   filter.setAttribute('aria-label', 'Agent status');
   for (const [value, label] of [['all', 'All statuses'], ['active', 'Active'], ['locked', 'Locked']]) {
@@ -129,9 +129,9 @@ export function mountAgentPanel(app, root, admin) {
   function render() {
     const needle = search.value.trim().toLowerCase();
     list.replaceChildren();
-    if (admin) {
+    {
       const headers = element('div', '', 'agent-directory-header');
-      for (const label of ['Agent / ID', 'Status', 'Mool Coins', 'Clients']) headers.append(element('span', label));
+      for (const label of (admin?['Agent / ID','Mool','Status','Comm.']:['Client / ID','Mool','Status'])) headers.append(element('span', label));
       list.append(headers);
     }
     let visible = 0;
@@ -144,11 +144,28 @@ export function mountAgentPanel(app, root, admin) {
       const name = element('strong', account.name);
       name.append(element('small', account.code));
       const balance = element('strong', coins(account.principalCoins));
-      if (!admin) balance.append(element('small', 'Mool Coins'));
-      summary.append(name, element('span', account.active ? 'Active' : 'Locked', account.active ? 'agent-active' : 'agent-locked'), balance);
-      if (admin) {
-        const count = element('strong', String(account.clients));
-        summary.append(count);
+      if(admin)name.lastChild.append(' · '+account.clients+' clients');
+      summary.append(name,balance,element('span',account.active?'Active':'Locked',account.active?'agent-active':'agent-locked'));
+      if(admin){
+        const current=account.commissionEnabled;
+        const label=current===undefined?'—':current===null?'Mixed':current?'ON':'OFF';
+        const toggle=button(label,event=>{
+          event.preventDefault();
+          event.stopPropagation();
+          const view=element('div'),options=element('div','','agent-actions');
+          view.append(element('p','आज से इस एजेंट के सभी मौजूदा और नए क्लाइंट का दैनिक कमीशन चुनें। पहले से जमा Coins नहीं बदलेंगे।'),options);
+          for(const enabled of [true,false]){
+            const choice=button(enabled?'ON करें':'OFF करें',()=>{
+              form(account.code+' · Commission '+(enabled?'ON':'OFF'),[],()=>request({action:'agentCommission',agentUid:account.uid,enabled}));
+            });
+            options.append(choice);
+          }
+          show(account.name+' · '+account.code,view);
+        });
+        toggle.className='team-switch '+(current===true?'yes':current===false?'no':'mixed');
+        toggle.disabled=current===undefined;
+        toggle.setAttribute('aria-label',account.code+' Commission '+label);
+        summary.append(toggle);
       }
       const clientsPanel = element('div', '', 'agent-linked-clients');
       if (!account.active) clientsPanel.dataset.agentLocked = 'true';
@@ -256,7 +273,7 @@ export function mountAgentPanel(app, root, admin) {
 
   search.oninput = filter.onchange = render;
   const heading = element('div', '', 'directory-heading');
-  heading.append(title, button(admin ? '+ Add Agent' : '+ Add Client', () =>
+  heading.append(title,button('↻',()=>refresh()), button(admin ? '+ Add Agent' : '+ Add Client', () =>
     form(admin ? 'Create Agent' : 'Create Client', accountFields, values =>
       request({ action: admin ? 'createAgent' : 'createClient', ...values }))));
   dialog.append(close, body);

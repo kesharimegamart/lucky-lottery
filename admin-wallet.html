@@ -181,7 +181,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #568ac1;outline-offset:2p
 .wallet-round-body th,.wallet-round-body td{padding:5px 3px;border-bottom:1px solid #e3eaf2}
 .wallet-round-body td small{display:block}
 .wallet-round-body p{margin:6px 0;font-weight:700}
-</style><link rel="stylesheet" href="./agent-panel.css"><script>
+</style><link rel="stylesheet" href="./agent-panel.css?v=team1"><script>
 const walletParams=new URL(location.href).searchParams;
 window.freshWallet=walletParams.get('login')==='new';
 const googleSDK=walletParams.get('sdk')!=='local'||!HTMLScriptElement.supports?.('importmap');
@@ -209,6 +209,16 @@ for(const file of ['app','auth','firestore','functions']){
 #walletDetails:has(#walletHistoryPanel:not([hidden])) .stat strong{font-size:14px;margin:2px 0 0}
 #walletHistoryPanel{padding:7px}
 #walletHistoryPanel h2{font-size:14px;margin:3px 0 7px}
+</style><style>
+.desk #walletView .directory-heading h2{font-size:15px}
+.desk #walletView .directory-heading{padding:9px 8px;flex-wrap:wrap}
+.desk #walletView .directory-table :is(th,td){padding:6px 4px}
+.desk #walletView .directory-table .client-id-button{font-size:13px;line-height:1.28;color:#134c6d}
+.desk #walletView .client-id-button small{font-weight:500;font-size:11px}
+.desk #walletView .client-detail-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.desk #walletView .client-detail-actions button{min-width:0;padding:6px 2px;font-size:11px}
+.desk #walletView .client-detail-actions .delete-wallet{color:#9f2439;background:#ffe9ec}
+.desk #walletView .coin-value{font-variant-numeric:tabular-nums;font-weight:650}
 </style></head><body class="desk"><main class="wrap"><header class="admin-brand"><svg class="mark" aria-hidden="true" viewBox="0 0 40 40" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none"><path d="M4 10l9 8 7-13 7 13 9-8-5 19H9zM10 34h20"/><path d="M20 16l3 5-3 4-3-4z" fill="currentColor" stroke="none"/></svg><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><button class="secondary" id="logoutBtn">Logout</button></header>
 <noscript>JavaScript चालू करें।</noscript>
 <style>
@@ -267,7 +277,7 @@ for(const file of ['app','auth','firestore','functions']){
 <section id="dashboardView" class="dash-layout">
 <div><section class="card"><div class="bar"><h2>Dashboard</h2><time id="dashboardDate"></time><button class="mini" id="dashRefresh">↻ Refresh</button></div>
 <div class="metrics">
-<button data-filter="all"><strong id="dashClients">—</strong><small>Clients</small></button>
+<button data-filter="all"><strong id="dashClients">—</strong><small>Direct</small></button>
 <button data-filter="active"><strong id="dashActive">—</strong><small>Active</small></button>
 <button data-filter="inactive"><strong id="dashLocked">—</strong><small>Locked</small></button>
 <button data-filter="off"><strong id="dashOff">—</strong><small>Comm. Off</small></button>
@@ -298,8 +308,8 @@ for(const file of ['app','auth','firestore','functions']){
 <p class="muted" id="commissionMessage" role="status"></p>
 </details>
 <section class="card client-directory" aria-labelledby="directoryTitle">
-<div class="directory-heading"><h2 id="directoryTitle">Clients</h2><div class="directory-actions"><button id="openClientForm" type="button">+ New Client</button><button class="secondary" id="refreshBtn" type="button">Refresh</button></div></div>
-<div class="directory-filters"><div><label for="clientSearch" class="field-label">Client खोजें</label><input id="clientSearch" type="search" placeholder="नाम, ID या एजेंट"/></div><div><label for="clientStatusFilter" class="field-label">स्थिति</label><select id="clientStatusFilter"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Locked</option><option value="off">Comm. Off</option></select></div></div>
+<div class="directory-heading"><h2 id="directoryTitle">Direct Clients</h2><div class="directory-actions"><button id="openClientForm" type="button">+ New Client</button><button class="secondary" id="refreshBtn" type="button">Refresh</button></div></div>
+<div class="directory-filters"><div><label for="clientSearch" class="field-label">Client खोजें</label><input id="clientSearch" type="search" placeholder="नाम या ID"/></div><div><label for="clientStatusFilter" class="field-label">स्थिति</label><select id="clientStatusFilter"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Locked</option><option value="off">Comm. Off</option></select></div></div>
 <p id="directoryCount" class="muted" role="status"></p>
 <div class="directory-table" role="region" aria-label="Client Wallet सूची"><table><thead><tr>
 <th scope="col" class="client-column">Client / ID</th><th scope="col" class="coin-value">Mool</th>
@@ -339,6 +349,7 @@ const ADMIN_UID='G88cofmUeuMxAU8zXVOeoKyjx8n1';
 window.loginStage('session');
 
 const app=initializeApp(firebaseConfig);const auth=window.freshWallet?initializeAuth(app,{persistence:inMemoryPersistence}):getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);let selected='';let busy=false;
+import('./session-watch.mjs?v=1').then(m=>m.watchLogin(auth)).catch(()=>console.warn('Session sync unavailable'));
 function status(msg,error=false){for(const id of ['status','walletDialogStatus']){$(id).textContent=msg;$(id).className=error?'error':'ok'}}
 function admin(){return auth.currentUser?.uid===ADMIN_UID}
 function requireAdmin(){if(!admin())throw Error('Admin access required')}
@@ -351,7 +362,7 @@ import('./game-report-ui.mjs?v=1').then(({mountReport})=>{
     code=>directoryClients.find(c=>c.label===code)?.name);
 }).catch(()=>{$('gameReport').textContent='रिपोर्ट के लिए पेज रिफ्रेश करें।'});
 onAuthStateChanged(auth,u=>{gameReport?.clear();$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){status('');loadMatches();if(!$('agentsView').hidden)void refreshAgents();refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
-$('loginBtn').onclick=async()=>{window.loginStage('submit');status('');try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){status(e.message,true)}finally{window.loginStage()}};
+$('loginBtn').onclick=async()=>{window.loginStage('submit');status('');try{window.luckyLoginAttempt=true;await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){status(e.message,true)}finally{window.loginStage()}};
 $('logoutBtn').onclick=()=>signOut(auth);
 let directoryClients = [];
 const commissionDoc = doc(db, 'settings', 'walletCommissionRates');
@@ -443,7 +454,7 @@ let preferencesReady = false;
 let agentModule;
 async function refreshAgents(){
   try {
-    agentModule ??= import('./agent-ui.mjs').then(({mountAgentPanel})=>mountAgentPanel(app,$('agentsView'),true));
+    agentModule ??= import('./agent-ui.mjs?v=team1').then(({mountAgentPanel})=>mountAgentPanel(app,$('agentsView'),true));
     const refreshPanel=await agentModule;
     if(admin() && !$('agentsView').hidden)await refreshPanel();
   } catch {status('एजेंट पेज नहीं खुला। फिर कोशिश करें।',true)}
@@ -584,15 +595,17 @@ function updateClock(){
   $('dashNextRound').textContent = next <= 1260 ? String(Math.floor(next/60)).padStart(2,'0') + ':' + String(next%60).padStart(2,'0') : 'कल · 10:00';
 }
 updateClock();setInterval(updateClock,30000);
+function directClients(){return preferencesReady?directoryClients.filter(c=>c.agent===null):[]}
 function renderDashboard() {
+  const direct=directClients();
   const [m,c]=totals(directoryClients);
   $('sumMool').textContent=number(m);$('sumComm').textContent=number(c);$('sumAll').textContent=number(m+c);
   renderReport();
   updateClock();
-  $('dashClients').textContent = number(directoryClients.length);
-  $('dashActive').textContent = number(directoryClients.filter(x=>x.active).length);
-  $('dashLocked').textContent = number(directoryClients.filter(x=>!x.active).length);
-  $('dashOff').textContent = preferencesReady ? number(directoryClients.filter(x=>x.commissionEnabled === false).length) : '—';
+  $('dashClients').textContent = number(direct.length);
+  $('dashActive').textContent = number(direct.filter(x=>x.active).length);
+  $('dashLocked').textContent = number(direct.filter(x=>!x.active).length);
+  $('dashOff').textContent = preferencesReady ? number(direct.filter(x=>x.commissionEnabled === false).length) : '—';
 }
 
 async function changeCommission(client, button) {
@@ -612,12 +625,13 @@ function renderClientList() {
   renderDashboard();
   const search = $('clientSearch').value.trim().toUpperCase();
   const filter = $('clientStatusFilter').value;
-  const clients = directoryClients.filter(client => {
+  const direct=directClients();
+  const clients = direct.filter(client => {
     const matches = [client.label, client.name, client.uid, client.agent]
       .some(value => typeof value === 'string' && value.toUpperCase().includes(search));
     return matches && (filter === 'all' || (filter==='off'?preferencesReady&&client.commissionEnabled===false:client.active === (filter === 'active')));
   });
-  $('directoryCount').textContent = filter==='off'&&!preferencesReady?'कमीशन स्थिति उपलब्ध नहीं है।':clients.length + ' / ' + directoryClients.length + ' Clients · नाम दबाकर वॉलेट खोलें';
+  $('directoryCount').textContent = !preferencesReady?'Client सूची के लिए Refresh करें':clients.length+' / '+direct.length+' Direct · '+(directoryClients.length-direct.length)+' via Agents';
   const body = $('clientRows');
   body.replaceChildren();
   if (!clients.length) {
@@ -637,7 +651,7 @@ function renderClientList() {
     identity.className = 'client-id-button';
     identity.textContent = client.name || client.label;
     const meta = document.createElement('small');
-    const affiliation = client.agent === null ? 'Direct' : client.agent || '';
+    const affiliation = '';
     meta.textContent = [client.name && client.name !== client.label ? client.label : '', affiliation]
       .filter(Boolean).join(' · ');
     if (meta.textContent) identity.append(meta);
@@ -705,7 +719,7 @@ function renderClientList() {
     if (client.active) {
       const remove = document.createElement('button');
       remove.type = 'button';
-      remove.className = 'withdrawal';
+      remove.className = "withdrawal delete-wallet";
       remove.textContent = 'Delete ID';
       remove.onclick = () => toggleWallet(client, true);
       controls.append(remove);
@@ -771,7 +785,8 @@ async function refresh() {
       const profile = byUid.get(client.uid);
       client.commissionEnabled = profile?.enabled !== false;
       if (profile?.name) client.name = profile.name;
-      client.agent = profile?.agent;
+      if(!profile || !Object.hasOwn(profile,'agent'))throw Error('Incomplete directory');
+      client.agent = profile.agent;
     }
     preferencesReady = true;
   } catch (error) {

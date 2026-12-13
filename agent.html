@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lucky Lottery · Agent</title>
-<link rel="stylesheet" href="./agent-panel.css">
+<link rel="stylesheet" href="./agent-panel.css?v=team1">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#142b43;font:16px system-ui,sans-serif}
 main{max-width:760px;margin:auto;padding:12px}header,.card{padding:16px;border-radius:14px}
@@ -32,7 +32,7 @@ button:disabled{opacity:.55;cursor:default}
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
-import {mountAgentPanel} from './agent-ui.mjs';
+import {mountAgentPanel} from './agent-ui.mjs?v=team1';
 const firebaseConfig = {
   apiKey: "AIzaSyBrhG_hJeFqtXOro0HI7C9OLdjd2T4ahsY",
   authDomain: "lucky-lottery-1d174.firebaseapp.com",
@@ -44,6 +44,7 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig, 'lucky-lottery-agent');
 const auth = getAuth(app);
+import('./session-watch.mjs?v=1').then(m=>m.watchLogin(auth)).catch(()=>console.warn('Session sync unavailable'));
 const byId = id => document.getElementById(id);
 const login = byId('login');
 const panel = byId('agent');
@@ -58,7 +59,7 @@ login.onsubmit = async event => {
   submit.disabled = true;
   status.textContent = '';
   try {
-    await signInWithEmailAndPassword(auth, code.trim().toLowerCase() + '@agents.lucky-lottery.invalid', password);
+    window.luckyLoginAttempt=true;await signInWithEmailAndPassword(auth, code.trim().toLowerCase() + '@agents.lucky-lottery.invalid', password);
     login.reset();
   } catch {
     status.textContent = 'Could not sign in. Check your Agent ID and password.';

@@ -694,6 +694,7 @@ const firebaseConfig = {
 const app=initializeApp(firebaseConfig), db=getFirestore(app);
 const clientApp = initializeApp(firebaseConfig, 'lucky-lottery-client');
 const homeAuth = getAuth(clientApp);
+import('./session-watch.mjs?v=1').then(m=>m.watchLogin(homeAuth)).catch(()=>console.warn('Session sync unavailable'));
 const banner=document.getElementById('homeCricket');
 let cricketVersion=0, noticeFresh=false;
 const resultBox=document.getElementById('matchResults');

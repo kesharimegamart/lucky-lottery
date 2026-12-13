@@ -391,6 +391,7 @@ import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.
 window.loginStage('session');
 
 const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('en-IN');let unsubscribe=null;
+import('./session-watch.mjs?v=1').then(m=>m.watchLogin(auth)).catch(()=>console.warn('Session sync unavailable'));
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
 const loginButton = $('loginBtn');
@@ -433,6 +434,7 @@ loginButton.onclick = async () => {
     const login = await Promise.race([lookup, timeout]);
     clearTimeout(lookupTimer);
     preparedId=null;
+    window.luckyLoginAttempt=true;
     signedInClient = await signInWithEmailAndPassword(auth, login.exists() ? login.data().email : emailForClient(id), password);
     try { localStorage.setItem('luckyClientId:' + signedInClient.user.uid, id); } catch {}
     if (auth.currentUser?.uid === signedInClient.user.uid) {

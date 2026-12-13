@@ -43,10 +43,33 @@ export async function manageAgentWallet(db, auth, actor, admin, data) {
   if (action === 'list') {
     if (!admin) throw denied();
     const docs = (await agents.orderBy('code').get()).docs;
-    return { agents: await Promise.all(docs.map(async doc => ({
-      ...publicAgent(doc),
-      clients: (await owners.where('agentUid', '==', doc.id).count().get()).data().count,
-    }))) };
+    return {agents:await Promise.all(docs.map(async doc=>{
+      const linked=await owners.where('agentUid','==',doc.id).get();
+      let enabled=doc.get('commissionEnabled');
+      if(typeof enabled!=='boolean'){
+        const flags=new Set();
+        for(let i=0;i<linked.size;i+=100){
+          const prefs=await db.getAll(...linked.docs.slice(i,i+100).map(c=>db.collection('walletCommissionPreferences').doc(c.id)));
+          for(const pref of prefs)flags.add(pref.get('enabled')!==false);
+        }
+        enabled=flags.size>1?null:!flags.has(false);
+      }
+      return {...publicAgent(doc),clients:linked.size,commissionEnabled:enabled};
+    }))};
+  }
+  if(action==='agentCommission'){
+    if(!admin)throw denied();
+    if(typeof data.enabled!=='boolean')throw new RangeError('Invalid commission setting');
+    const ref=agents.doc(accountId(data.agentUid));
+    return db.runTransaction(async tx=>{
+      const agent=await tx.get(ref);
+      if(!agent.exists)throw denied();
+      const date=new Date(Date.now()+330*60000).toISOString().slice(0,10);
+      const changes=(agent.get('commissionChanges')||[]).filter(c=>c.date!==date);
+      changes.push({date,enabled:data.enabled});
+      tx.update(ref,{commissionEnabled:data.enabled,commissionChanges:changes,commissionUpdatedBy:actor,commissionUpdatedAt:new Date()});
+      return {enabled:data.enabled,date};
+    });
   }
 
   if (action === 'createAgent' || action === 'createClient') {

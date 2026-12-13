@@ -4,7 +4,28 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null && currentLogin(request.auth.uid);
+    }
+
+    function currentLogin(uid) {
+      let path = /databases/$(database)/documents/loginSessions/$(uid);
+      return !exists(path) || get(path).data.time <= request.auth.token.auth_time;
+    }
+
+    match /loginSessions/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function ownLogin() {
+        return owner() && request.resource.data.keys().hasOnly(['time','device'])
+          && (!('device' in request.resource.data) || (request.resource.data.device is string && request.resource.data.device.size() <= 64))
+          && request.resource.data.time is int
+          && request.resource.data.time == request.auth.token.auth_time;
+      }
+      allow get: if owner();
+      allow create: if ownLogin();
+      allow update: if ownLogin() && (request.resource.data.time > resource.data.time
+        || (request.resource.data.time == resource.data.time && 'device' in request.resource.data));
     }
 
     function isAdmin() {

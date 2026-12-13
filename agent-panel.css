@@ -38,3 +38,17 @@
 .agent-linked-clients th,.agent-linked-clients td {padding:7px 5px; border-bottom:1px solid #dce5ed; overflow-wrap:anywhere}
 .agent-linked-clients th {background:#f0f5fa}
 .agent-linked-clients td small {display:block; color:#4c6173}
+.agent-panel .agent-directory :is(.agent-directory-header,.agent-row summary){display:grid;grid-template-columns:minmax(0,1fr) 24% 20% 18%;font-size:12px;gap:4px;padding:7px 5px;align-items:center}
+.agent-panel .my-list :is(.agent-directory-header,.agent-row summary){grid-template-columns:minmax(0,1fr) 28% 22%}
+.agent-panel .agent-directory :is(.agent-directory-header,.agent-row summary)>:nth-child(2){text-align:right;font-variant-numeric:tabular-nums}
+.agent-panel .agent-directory :is(.agent-directory-header,.agent-row summary)>:nth-child(n+3){justify-self:center;text-align:center}
+.agent-panel .agent-directory summary strong small{font-weight:500;font-size:10px;margin-top:3px}
+.agent-panel .agent-directory summary strong{overflow-wrap:anywhere;color:#17486c}
+.agent-panel .agent-directory summary :is(.agent-active,.agent-locked){font-size:10px;padding:4px;font-weight:700}
+.agent-panel .agent-directory summary .team-switch{border:0;min-height:34px;width:100%;padding:4px 0;color:white;font-size:11px;background:#56687a;border-radius:7px}
+.agent-panel .agent-directory summary .team-switch.yes{background:#007568}
+.agent-panel .agent-directory summary .team-switch.mixed{background:#835700}
+.agent-panel .directory-heading{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.agent-panel .directory-heading h2{flex:1;margin:6px 0;font-size:16px}
+.agent-panel .directory-heading button{font-size:12px;min-height:36px}
+.agent-panel .agent-directory .agent-actions button{font-size:12px;min-height:36px;line-height:1.25}

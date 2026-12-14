@@ -2,14 +2,14 @@ import {categories,exactEntryPositions,entryCutoffMs} from './round-rules.mjs';
 import {keysOf,longOf} from './cricket-formats.mjs';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
 import {getFirestore,collection,query,where,limit,orderBy,getDocs,startAfter} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
-import {walletPage,cricketLedger} from './cricket-history.mjs?v=1';
+import {walletPage,cricketLedger,lotteryLedger} from './cricket-history.mjs?v=2';
 const css=`
 :host{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 dialog{position:fixed;inset:auto 0 0;margin:0 auto;border:1px solid #dbab5c;border-bottom:0;background:linear-gradient(145deg,#481416,#210c0d 77%);color:#fff2d8;width:min(100%,540px);max-width:100%;max-height:84dvh;border-radius:21px 21px 0 0;padding:0 15px calc(12px + env(safe-area-inset-bottom));font:14px/1.35 system-ui,sans-serif;overscroll-behavior:contain;box-shadow:0 -8px 35px #0006;overflow:auto}
 dialog::backdrop{background:#0b040643}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:rise .18s ease-out}@keyframes rise{from{transform:translateY(35%);opacity:.5}}}
-header{position:sticky;top:0;z-index:1;background:#421416;padding:16px 0 9px;box-shadow:0 0 0 15px #421416;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+header{position:sticky;top:0;z-index:1;background:#421416;padding:16px 0 9px;border-bottom:1px solid #ffdc8533;display:flex;align-items:center;gap:8px;margin-bottom:9px}
 header:before{content:'';position:absolute;top:7px;left:44%;width:12%;height:4px;border-radius:6px;background:#ac8957}
 header>div{flex:1}h2{margin:0;font-size:18px;overflow-wrap:anywhere}small{display:block;font-size:12px;color:#e6cbb4;margin:2px 0}
 button,input,select,a{font:inherit;color:inherit;background:#2a1011;border:1px solid #a87c4e;border-radius:9px;min-height:38px;font-weight:650;text-align:center;padding:5px;cursor:pointer;touch-action:manipulation}
@@ -18,7 +18,7 @@ button.active,.primary{background:linear-gradient(#ffe581,#ffc43c);border-color:
 header button{font-size:25px;padding:0;width:38px;background:transparent;border:0;color:#ffde88}
 header b{font-size:11px;background:#14634d;color:#cdffdc;padding:4px 8px;border-radius:6px}
 .row,.line,.grid{display:flex;align-items:center;gap:6px;margin:6px 0}
-.row>*{flex:1}.row>label{flex:0 0 63px;font-size:12px;font-weight:650}
+#time{flex:1;min-height:40px}.row:has(#time) label{flex-basis:auto;white-space:nowrap}.row>*{flex:1}.row>label{flex:0 0 63px;font-size:12px;font-weight:650}
 .line{justify-content:space-between;flex-wrap:wrap;padding:6px 0;font-weight:650}
 .line strong{color:#97edba}.line em{font-style:normal;color:#ffac9f}
 .tabs{border-block:1px solid #ffdc8550;margin:10px 0;gap:0}
@@ -213,18 +213,11 @@ export function mountSheet(app,auth){
            }));continue;
          }
          if(t.roundId){
-           const detail=el(body,'details');
-           el(detail,'summary','Lottery · '+t.roundId.replace('_',' · ').replace(/-(\d\d)$/,':$1'));
-           detail.style.padding='8px 0';
-           detail.ontoggle=async()=>{
-             if(!detail.open||detail.children.length>1||!valid(v))return;
-             const area=el(detail,'div','•••');
-             try{
-               const res=await getDocs(query(tx,where('roundId','==',t.roundId)));
-               if(!valid(v))return;
-               area.replaceChildren();res.docs.forEach(x=>transaction(area,x.data()));
-             }catch{area.textContent='रिकॉर्ड उपलब्ध नहीं है।'}
-           };
+           body.append(lotteryLedger(t.roundId,async id=>{
+             if(!valid(v))return [];
+             const res=await getDocs(query(tx,where('roundId','==',id)));
+             return valid(v)?res.docs.map(x=>x.data()).filter(x=>!x.cricket):[];
+           }));
          }else transaction(body,t);
        }
        if(!body.children.length)msg.textContent='अभी कोई सौदा नहीं है।';

@@ -69,17 +69,52 @@ small{display:block;color:var(--dim);font-size:11px}
 .line{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;font-size:12px}
 .plus{color:var(--plus)}.minus{color:var(--minus)}
 `;
-export function cricketLedger(entry,load,admin=false){
+function ledgerCard(name,subtitle,admin=false){
   const host=document.createElement('div');
   if(admin)host.setAttribute('admin','');
   const root=host.attachShadow({mode:'open'});
   add(root,'style',css);
   const card=add(root,'details',null,'frame'),head=add(card,'summary');
   const title=add(head,'div',null,'title');
-  const [teams,...when]=parts(entry.cricket).name.split('|');
-  add(title,'strong',teams.trim());
-  add(title,'small',['Cricket',...when.map(v=>v.trim())].join(' · '));
+  add(title,'strong',name);
+  add(title,'small',subtitle);
   const side=add(head,'div','हिसाब देखें','side'),panel=add(card,'div',null,'panel');
+  return {host,card,side,panel};
+}
+export function lotteryLedger(roundId,load){
+  const [day,time]=roundId.split('_');
+  const date=new Date(day+'T00:00:00+05:30');
+  const label=isNaN(+date)?day:date.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'});
+  const {host,card,side,panel}=ledgerCard('Lottery · '+(time||'').replace('-',':'),label);
+  let loaded=false;
+  card.ontoggle=async()=>{
+    if(!card.open||loaded)return;
+    loaded=true;panel.textContent='•••';
+    try{
+      const rows=await load(roundId);
+      if(!rows.length)throw Error();
+      const {count,spent,returned,net}=summarize(rows);
+      panel.replaceChildren();side.replaceChildren();
+      add(side,'strong',signed(net),net<0?'minus':'plus');
+      add(side,'small',fmt(count)+' एंट्री');
+      const bar=add(panel,'div',null,'line');
+      add(bar,'b','लगे '+fmt(spent));add(bar,'b','वापस '+fmt(returned));
+      const list=add(panel,'div',null,'receipts');
+      for(const r of rows.sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0))){
+        const line=add(list,'div',null,'line');
+        const text=add(line,'span',({round_entry:'एंट्री',round_win:'जीत',round_refund:'रिफंड'})[r.reason]||'Coins');
+        const when=r.createdAt?.toMillis?.();
+        add(text,'small',when?stamp.format(when):'—');
+        const debit=r.type.endsWith('_deduct');
+        add(line,'b',signed(debit?-r.amount:r.amount),debit?'minus':'plus');
+      }
+    }catch{loaded=false;panel.textContent='हिसाब नहीं खुला। दोबारा खोलें।'}
+  };
+  return host;
+}
+export function cricketLedger(entry,load,admin=false){
+  const [teams,...when]=parts(entry.cricket).name.split('|');
+  const {host,card,side,panel}=ledgerCard(teams.trim(),['Cricket',...when.map(v=>v.trim())].join(' · '),admin);
   let loaded=false;
   card.ontoggle=async()=>{
     if(!card.open||loaded)return;

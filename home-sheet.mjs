@@ -1,8 +1,10 @@
+import {picker,sendPicks} from './double-picks.mjs?v=18';
+import {entriesForTransaction} from './round-history.mjs';
 import {categories,exactEntryPositions,entryCutoffMs} from './round-rules.mjs';
 import {keysOf,longOf} from './cricket-formats.mjs';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
 import {getFirestore,collection,query,where,limit,orderBy,getDocs,startAfter} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
-import {walletPage,cricketLedger,lotteryLedger} from './cricket-history.mjs?v=2';
+import {walletPage,cricketLedger,lotteryLedger} from './cricket-history.mjs?v=18';
 const css=`
 :host{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -71,18 +73,23 @@ export function mountSheet(app,auth){
    }
    kind=mode;version++;reset('Lucky Lottery','•••');return version;
  }
- async function submit(name,payload,cost,label){
+ async function submit(name,payload,cost,label,grid){
    if(busy)return;
    if(!user||user!==auth.currentUser||!wallet?.active){msg.textContent='Wallet उपलब्ध नहीं है।';return}
    const v=version,key=JSON.stringify([user.uid,name,payload]);
    let requestId=requests.get(key);
    try{requestId||=sessionStorage.getItem(key)}catch{}
-   if(!requestId&&wallet.principalCoins<cost){msg.textContent='मूल Coins कम हैं।';return}
-   requestId||=crypto.randomUUID();requests.set(key,requestId);
-   try{sessionStorage.setItem(key,requestId)}catch{}
+   if((grid||!requestId)&&wallet.principalCoins<cost){msg.textContent='मूल Coins कम हैं।';return}
+   if(!grid){
+     requestId||=crypto.randomUUID();requests.set(key,requestId);
+     try{sessionStorage.setItem(key,requestId)}catch{}
+   }
    busy=true;body.inert=true;msg.textContent='•••';
    try{
-     await api(name,{...payload,requestId});
+     if(grid)await sendPicks(user.uid,payload,data=>api(name,data),()=>valid(v),(pick,n,total)=>{
+       grid.remove(pick);msg.textContent=n+'/'+total+' सेव';
+     });
+     else await api(name,{...payload,requestId});
      requests.delete(key);try{sessionStorage.removeItem(key)}catch{}
      if(!valid(v))return;
      reset('एंट्री सेव हुई',label,'✓');
@@ -92,8 +99,8 @@ export function mountSheet(app,auth){
    }catch(e){if(valid(v))error(e)}
    finally{busy=false;body.inert=false}
  }
- function stake(unit,rate,send){
-   const bar=el(body,'div',null,'line');el(bar,'label','Coins').htmlFor='cost';
+ function stake(unit,rate,send,grid){
+   const bar=el(body,'div',null,'line');el(bar,'label',grid?'Coins प्रति नंबर':'Coins').htmlFor='cost';
    const input=fields(el(bar,'input'),10);input.id='cost';input.value=String(unit);input.style.width='48%';
    const choices=el(body,'div',null,'row'),btns=[];
    for(const n of [1,5,10,20]){
@@ -103,11 +110,13 @@ export function mountSheet(app,auth){
    const go=button(body,'एंट्री करें  →',()=>send(Number(input.value)));go.className='primary';
    function update(){
      const cost=Number(input.value);go.disabled=!cost||cost%unit!==0;
-     debit.textContent=go.disabled?unit+' के गुणक में भरें':'कटेंगे '+fmt(cost);
+     const count=grid?grid.read().split(',').filter(Boolean).length:1;
+     debit.textContent=go.disabled?unit+' के गुणक में भरें':count?'कटेंगे '+fmt(cost*count):'नंबर चुनें';
+     if(!count)go.disabled=true;
      credit.textContent=go.disabled?'':'जीत पर '+fmt(cost/unit*rate);
      for(const [b,n] of btns){b.classList.toggle('active',n===cost);b.setAttribute('aria-pressed',String(n===cost))}
    }
-   input.addEventListener('input',update);update();
+   input.addEventListener('input',update);update();return update;
  }
  function number(len){
    if(!len)return ()=>'';
@@ -147,6 +156,15 @@ export function mountSheet(app,auth){
    if(key===longOf(m))options.push(['double','Double']);
    for(const [id,label] of options)button(tabs,label,()=>cricket(m,key,id),market===id);
    const len=market==='single'?1:market==='double'?2:0;
+   if(market==='double'){
+     const grid=picker(body,'',()=>refresh());
+     const refresh=stake(100,5000,cost=>{
+       const pick=grid.read(),total=cost*pick.split(',').length;
+       if(!pick)return;
+       submit('manualCricket',{action:'enterAmount',matchId:m.id,slot:key,market,pick,cost},total,name+' · Double · '+pick.replaceAll(',',', '),grid);
+     },grid);
+     return;
+   }
    const pick=number(len);
    stake(100,len===1?990:len===2?5000:199,cost=>{
      const value=len?pick():market;
@@ -215,8 +233,11 @@ export function mountSheet(app,auth){
          if(t.roundId){
            body.append(lotteryLedger(t.roundId,async id=>{
              if(!valid(v))return [];
-             const res=await getDocs(query(tx,where('roundId','==',id)));
-             return valid(v)?res.docs.map(x=>x.data()).filter(x=>!x.cricket):[];
+             const [res,day]=await Promise.all([getDocs(query(tx,where('roundId','==',id))),
+               api('getMyFunRoundEntries',{day:id.slice(0,10)}).catch(()=>null)]);
+             const entries=day?.entries?.filter(e=>e.roundId===id)||[];
+             return valid(v)?res.docs.map(x=>({...x.data(),id:x.id})).filter(x=>!x.cricket)
+               .map(row=>({...row,details:entriesForTransaction(row,entries)})):[];
            }));
          }else transaction(body,t);
        }

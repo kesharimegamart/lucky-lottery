@@ -1,5 +1,6 @@
 import {slotKeys,keysOf,longOf} from './cricket-formats.mjs';
 const states = {ready:'Closed',open:'Open',locked:'Locked',settling:'Settling',refunding:'Refunding',cancelled:'Cancelled',result:'Result'};
+import {picker,sendPicks} from './double-picks.mjs?v=18';
 const markets = {single:'Single Digit',parity:'Odd / Even',double:'Double Digit'};
 const prices = {single:990,double:5000,parity:199};
 const finished = s=>['result','cancelled'].includes(s);
@@ -158,6 +159,13 @@ export function mountCricket(host,call,admin,account) {
         if(command.action==='enterAmount' || command.action==='enter') {
           const {uid,...entry}=command;
           if(account().uid!==uid) return;
+          const size=entry.pick.split(',').length;
+          if(entry.market==='double'){
+            await sendPicks(uid,entry,call,()=>session===version&&account().uid===uid,(pick,n,total)=>{
+              value=value.split(',').filter(x=>x!==pick).join(',');
+              notice.textContent=n+'/'+total+' सेव';
+            });
+          }else{
           const key=['cricket',uid,entry.matchId,entry.slot,entry.market,entry.pick,entry.cost].join(':');
           let requestId=requests.get(key);
           try {requestId ||= sessionStorage.getItem(key)} catch {}
@@ -167,8 +175,9 @@ export function mountCricket(host,call,admin,account) {
           await call({...entry,requestId});
           requests.delete(key);
           try {sessionStorage.removeItem(key)} catch {}
+          }
           if(version!==session) return;
-          success='एंट्री सेव हुई · '+fmt(entry.cost)+' Coins';
+          success='एंट्री सेव हुई · '+fmt(entry.cost*size)+' Coins';
           value='';amount='100';render();
         } else {
           await call(command);
@@ -196,6 +205,7 @@ export function mountCricket(host,call,admin,account) {
       notice.dataset.error='';
     } catch(error) {
       if(version!==session) return;
+      if(command?.market==='double')render();
       notice.dataset.error='1';
       notice.textContent=success+' '+(error.code==='functions/not-found'?'Cricket सेवा अभी उपलब्ध नहीं है।':error.message)+' · Refresh करें।';
     } finally {
@@ -243,7 +253,13 @@ export function mountCricket(host,call,admin,account) {
     choices.forEach(k=>pick.add(new Option(k.toUpperCase(),k)));
     pick.value=value;
     pick.onchange=()=>{value=pick.value};
-    el(card,'strong','कितने Coins लगाएँ?');
+    const multi=market==='double';
+    if(multi){
+      pick.remove();kind.style.gridColumn='1/-1';
+      picker(card,value,v=>{value=v;update()});
+    }
+    const size=()=>multi?value.split(',').filter(Boolean).length:1;
+    el(card,'strong',multi?'Coins प्रति नंबर':'कितने Coins लगाएँ?');
     const quick=el(card,'div',null,'actions');
     quick.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:4px';
     const input=el(card,'input');
@@ -261,8 +277,8 @@ export function mountCricket(host,call,admin,account) {
         btn.className=checked?'primary':'';
         btn.setAttribute('aria-pressed',String(checked));
       }
-      cost.textContent=valid()?fmt(Number(amount))+' कटेंगे':'';
-      reward.textContent=valid()?'जीत पर '+fmt(Number(amount)/100*prices[market]):'';
+      cost.textContent=valid()?fmt(Number(amount)*size())+' कटेंगे':'';
+      reward.textContent=valid()&&size()?'जीत पर '+fmt(Number(amount)/100*prices[market]):'';
       help.textContent=valid()?'':'100 के गुणक में भरें';
     }
     for(const n of [100,500,1000,2000]) {const b=button(quick,fmt(n),()=>{input.value=String(n);update()});b.dataset.n=n;b.style.padding='3px';}
@@ -272,8 +288,8 @@ export function mountCricket(host,call,admin,account) {
       if(!valid()) {input.focus();return}
       const {uid,balance}=account(),count=Number(amount)/100;
       if(count>1 && !singleReceipt){help.textContent='सर्वर अपडेट बाकी है। अभी सिर्फ 100 की एंट्री उपलब्ध है।';return}
-      if(!uid||!Number.isFinite(balance)||balance<Number(amount)){help.textContent='मूल Coins पर्याप्त नहीं हैं।';return}
-      if(!confirm(game.name+' · '+title(key,game)+'\n'+markets[market]+' · '+value.toUpperCase()+'\n'+fmt(Number(amount))+' Coins · जीत पर '+fmt(count*prices[market])+'\nपक्का करें?')) return;
+      if(!uid||!Number.isFinite(balance)||balance<Number(amount)*size()){help.textContent='मूल Coins पर्याप्त नहीं हैं।';return}
+      if(!confirm(game.name+' · '+title(key,game)+'\n'+markets[market]+' · '+value.toUpperCase()+'\n'+fmt(Number(amount)*size())+' Coins · जीत पर '+fmt(count*prices[market])+'\nपक्का करें?')) return;
       run({action:count===1?'enter':'enterAmount',matchId:game.id,slot:key,market,pick:value,cost:Number(amount),uid});
     },'primary');
   }

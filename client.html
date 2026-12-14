@@ -350,7 +350,7 @@ for(const file of ['app','auth','firestore','functions']){
 <li>Each entry deducts the full amount once. You need enough Mool Coins to enter.</li>
 <li>Single Digit matches the last digit of the score (0–9). Each 100 returns 990 on a win.</li>
 <li>Odd or Even matches the total runs. Zero is even. Each 100 returns 199 on a win.</li>
-<li>Double Digit matches the last two digits (00–99) in the Long slot only. Each 100 returns 5,000 on a win.</li>
+<li>Choose one or more numbers from 01 to 99 in the Long slot. Each number is charged separately and must match the last two digits. A score ending in 00 matches none. Each 100 returns 5,000 on a win.</li>
 <li>Returns include your entry amount. A return of 990 on 100 means a net gain of 890.</li>
 <li>The admin records the total runs at the end of the selected over. Each slot settles separately.</li>
 <li>The same pick in one slot shows a combined total. Tap the row for individual entry times.</li>
@@ -667,7 +667,7 @@ onSnapshot(doc(db,'settings','cricketNotice'),snap=>{
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
-    const {mountCricket}=await import('./cricket-ui.mjs?v=10');
+    const {mountCricket}=await import('./cricket-ui.mjs?v=18');
     if (!($('cricketView').open && !$('panel').classList.contains('hidden'))) return;
     cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),false,()=>({uid:auth.currentUser?.uid,balance:Number($('principal').textContent.replaceAll(',',''))}));
     cricketPanel(true);

@@ -453,6 +453,16 @@ export function mountAdminRounds(app, lookupClientName = async () => '') {
   const estimate = form.querySelector('[data-estimate]');
   const targets = Array.from(form.querySelectorAll('[data-target]'));
   const lock = form.querySelector('[value=lock]');
+  const feedback=document.createElement('div');
+  feedback.setAttribute('role','status');
+  feedback.style.cssText='color:#164d62;font-size:14px;font-weight:600;margin:6px 0';
+  lock.after(feedback);
+  const expired=id=>Date.now()>=Date.parse(id.replace('_','T').replace(/-(\d{2})$/,':$1')+':00+05:30');
+  function hint(){
+    const id=roundId(form);
+    feedback.textContent=expired(id)?'समय बीत गया है। अब इस स्लॉट में नंबर नहीं बदल सकते।':
+      loadedRound===id&&loadedLocked?'नंबर पहले ही लॉक है।':'तीन अंक भरें और हिसाब देखें। फिर नंबर लॉक करें।';
+  }
 
   function clearPreview() {
     preview = undefined;
@@ -483,12 +493,17 @@ export function mountAdminRounds(app, lookupClientName = async () => '') {
     const target = targetButton ? Number(targetButton.dataset.target) : undefined;
     const manualNumber = number.value.trim();
     clearPreview();
+    hint();
+    if (Date.now()>=publishAt) return;
+    if(target===undefined&&!/^\d{3}$/.test(manualNumber)){feedback.textContent='तीन अंक भरें, जैसे 047।';return}
     if (target !== undefined && Date.now() < cutoff) {
       estimate.textContent = 'प्रतिशत का अंतिम हिसाब एंट्री बंद होने पर उपलब्ध होगा। Manual नंबर पहले से सेट कर सकते हैं।';
       return;
     }
     if (id !== loadedRound || (Date.now() >= cutoff && loadedAt < cutoff)) await loadActivity();
-    if (id !== loadedRound || id !== roundId(form)) return;
+    if(id!==roundId(form)||manualNumber!==number.value.trim())return;
+    if(id!==loadedRound){feedback.textContent=message.textContent||'हिसाब रिफ्रेश करें।';return}
+    if(loadedLocked||expired(id)){hint();return}
     try {
       const summary = summarizeRoundEntries(entries);
       const outcome = target === undefined ? estimateRoundOutcome(summary, manualNumber) : closestRoundOutcome(summary, target, { sameSide: true });
@@ -496,13 +511,14 @@ export function mountAdminRounds(app, lookupClientName = async () => '') {
       if (targetButton) targetButton.setAttribute('aria-pressed', 'true');
       number.value = outcome.number;
       displayOutcome(outcome, target);
+      feedback.textContent='नंबर '+outcome.number+' अभी सेव नहीं हुआ। पुष्टि के लिए नंबर लॉक करें।';
     } catch (error) {
       estimate.textContent = error instanceof RangeError ? 'Manual में 000 से 999 तक तीन अंक डालें।' : error.message;
     }
   }
   for (const button of targets) button.onclick = () => calculate(button);
   form.querySelector('[data-manual-preview]').onclick = () => calculate();
-  number.oninput = clearPreview;
+  number.oninput = ()=>{clearPreview();hint()};
   number.onkeydown = event => {
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -611,7 +627,7 @@ export function mountAdminRounds(app, lookupClientName = async () => '') {
     try {
       const { data } = await dailyAuto({ day, action, target: Number(form.elements.dailyTarget.value) });
       if (request !== autoRequest || day !== form.elements.day.value) return;
-      if (data.target === null) autoStatus.textContent = 'इस तारीख के लिए Auto लक्ष्य बंद है।';
+      if (data.target === null) autoStatus.textContent = 'इस तारीख के लिए Auto बंद है। हर दिन की सेटिंग अलग है।';
       else {
         form.elements.dailyTarget.value = String(data.target);
         autoStatus.textContent = 'लागू: ' + (data.target < 0 ? 'Client +' + -data.target : 'Company ' + data.target) + '%';
@@ -629,6 +645,7 @@ export function mountAdminRounds(app, lookupClientName = async () => '') {
     const request = ++activityRequest;
     clearPreview();
     loadedRound = '';
+    feedback.textContent='स्लॉट जाँच रहे हैं…';
     const started = Date.now();
     total.textContent = 'स्लॉट का हिसाब लोड हो रहा है…';
     entries = [];
@@ -649,10 +666,15 @@ export function mountAdminRounds(app, lookupClientName = async () => '') {
       const statuses = { unconfigured: 'इस स्लॉट में अभी कोई एंट्री नहीं है।', open: 'एंट्री चालू', closed: 'एंट्री बंद',
         settling: 'हिसाब चल रहा है', complete: 'राउंड पूरा' };
       message.textContent = (statuses[data.status] || data.status) + (data.locked ? ' · रिज़ल्ट लॉक' : '');
+      if(expired(id)&&!data.locked)message.textContent+=' · समय पर नंबर लॉक नहीं हुआ।';
+      if(!expired(id)&&!data.locked)message.textContent+=' · अभी नंबर लॉक नहीं है। '+form.elements.slot.selectedOptions[0].text+' से पहले लॉक करें।';
+      if(entries.some(e=>e.status==='refunded'))message.textContent+=' · रिफंड दर्ज है।';
+      hint();
       render();
     } catch (error) {
       if (request !== activityRequest) return;
       total.textContent = 'स्लॉट का हिसाब लोड नहीं हुआ।';
+      feedback.textContent=error.message;
       message.textContent = error.message;
     }
   }
@@ -663,6 +685,7 @@ export function mountAdminRounds(app, lookupClientName = async () => '') {
     event.preventDefault();
     const action = event.submitter?.value;
     if (!action) return;
+    if(action==='lock'&&expired(roundId(form))){clearPreview();hint();return}
     if (action === 'lock' && (preview?.roundId !== roundId(form) || preview.number !== number.value.trim())) {
       estimate.textContent = 'लॉक करने से पहले नंबर का हिसाब देखें।';
       return;
@@ -685,13 +708,17 @@ export function mountAdminRounds(app, lookupClientName = async () => '') {
         message.textContent = data.count + ' स्लॉट लॉक हो गए।';
         return;
       }
+      const saving=roundId(form);
+      if(action==='lock')feedback.textContent='लॉक कर रहे हैं…';
       if (action !== 'view') await configure({ roundId: roundId(form), action, number: number.value });
       await loadActivity();
+      if(action==='lock'&&saving===loadedRound&&loadedLocked)feedback.textContent='नंबर लॉक हो गया। रिज़ल्ट स्लॉट के समय प्रकाशित होगा।';
     } catch (error) {
+      if(action==='lock')feedback.textContent='लॉक की पुष्टि नहीं हुई। हिसाब रिफ्रेश करें। '+error.message;
       message.textContent = error.message;
     } finally {
       for (const button of form.querySelectorAll('button')) button.disabled = false;
-      lock.disabled = !preview || loadedLocked;
+      lock.disabled = !preview || loadedLocked || expired(roundId(form));
     }
   };
   return loadActivity;

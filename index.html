@@ -643,7 +643,7 @@ main.wrap{padding:8px 10px calc(77px + env(safe-area-inset-bottom,0px));gap:8px;
 <li>Each entry deducts the full amount once. You need enough Mool Coins to enter.</li>
 <li>Single Digit matches the last digit of the score (0–9). Each 100 returns 990 on a win.</li>
 <li>Odd or Even matches the total runs. Zero is even. Each 100 returns 199 on a win.</li>
-<li>Double Digit matches the last two digits (00–99) in the Long slot only. Each 100 returns 5,000 on a win.</li>
+<li>Choose one or more numbers from 01 to 99 in the Long slot. Each number is charged separately and must match the last two digits. A score ending in 00 matches none. Each 100 returns 5,000 on a win.</li>
 <li>Returns include your entry amount. A return of 990 on 100 means a net gain of 890.</li>
 <li>The admin records the total runs at the end of the selected over. Each slot settles separately.</li>
 <li>The same pick in one slot shows a combined total. Tap the row for individual entry times.</li>
@@ -714,7 +714,7 @@ function waitForPanel(e){
   e.preventDefault();e.stopImmediatePropagation();pendingTap=a;
 }
 document.addEventListener('click',waitForPanel,true);
-const mount=import('./home-sheet.mjs?v=15').then(({mountSheet})=>{
+const mount=import('./home-sheet.mjs?v=18').then(({mountSheet})=>{
   quickSheet=mountSheet(clientApp,homeAuth);
   quickSheet.login(homeAuth.currentUser);
   quickSheet.balance(quickWallet);
@@ -942,7 +942,7 @@ async function loadHistoryOnce(){try{const now=new Date(),start=new Date(now.get
 // Fetch only newly published results, not all 30 days on each refresh.
 let lastCheck=new Date(new Date().setHours(0,0,0,0)).getTime()-1;
 let busy=false;
-async function checkNew(){if(busy||document.hidden)return;busy=true;const end=Date.now();try{const q=query(collection(db,'results'),where('publishAt','>',Timestamp.fromMillis(lastCheck)),where('publishAt','<=',Timestamp.fromMillis(end)));const snap=await getDocs(q);merge(snap.docs.map(d=>normalize({id:d.id,...d.data(),publishMs:d.data().publishAt.toMillis()})));lastCheck=end}catch(e){console.warn('New result check failed',e)}finally{busy=false}}
+async function checkNew(){if(busy||document.hidden)return;busy=true;const end=Date.now();try{const q=query(collection(db,'results'),where('publishAt','>',Timestamp.fromMillis(lastCheck-35*60000)),where('publishAt','<=',Timestamp.fromMillis(end)));const snap=await getDocs(q);merge(snap.docs.map(d=>normalize({id:d.id,...d.data(),publishMs:d.data().publishAt.toMillis()})));lastCheck=end}catch(e){console.warn('New result check failed',e)}finally{busy=false}}
 // Near scheduled slots check every 30 seconds; otherwise avoid repeated reads.
 function shouldCheck(){const now=new Date(),minutes=now.getHours()*60+now.getMinutes();if(minutes<600||minutes>1270)return false;const closest=times.some(t=>{const [h,m]=t.split(':').map(Number);const delta=minutes-(h*60+m);return delta>=0&&delta<4});return closest||Date.now()-lastCheck>=5*60000}
 if(!results.length)loadHistoryOnce();

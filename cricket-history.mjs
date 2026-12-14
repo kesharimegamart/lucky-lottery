@@ -103,6 +103,15 @@ export function lotteryLedger(roundId,load){
       for(const r of rows.sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0))){
         const line=add(list,'div',null,'line');
         const text=add(line,'span',({round_entry:'एंट्री',round_win:'जीत',round_refund:'रिफंड'})[r.reason]||'Coins');
+        if(r.details){
+          text.style.overflowWrap='anywhere';
+          if(!r.details.length){loaded=false;add(text,'small','चयन नहीं मिला · दोबारा खोलें')}
+          for(const e of r.details){
+            const pos=({'1':'पहला','2':'बीच','3':'आखिरी','12':'पहले दो','13':'पहला व आखिरी','23':'आखिरी दो'})[e.position];
+            const status=({won:'जीत +'+fmt(e.creditedCoins??0),lost:'हार',refunded:'रिफंड',pending:'बाकी'})[e.status];
+            add(text,'small',[e.category.toUpperCase(),e.pick||'',e.pick&&pos,r.details.length>1?fmt(e.cost)+' Coins':'',status].filter(Boolean).join(' · '));
+          }
+        }
         const when=r.createdAt?.toMillis?.();
         add(text,'small',when?stamp.format(when):'—');
         const debit=r.type.endsWith('_deduct');

@@ -695,6 +695,24 @@ const app=initializeApp(firebaseConfig), db=getFirestore(app);
 const clientApp = initializeApp(firebaseConfig, 'lucky-lottery-client');
 const homeAuth = getAuth(clientApp);
 import('./session-watch.mjs?v=1').then(m=>m.watchLogin(homeAuth)).catch(()=>console.warn('Session sync unavailable'));
+let quickSheet,quickWallet=null,quickMatches=[];
+let pendingTap;
+function waitForPanel(e){
+  const a=e.target.closest('a[href]');
+  if(!a||!homeAuth.currentUser||a.classList.contains('header-login')||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  if(a.origin!==location.origin||(!a.pathname.endsWith('/client.html')&&a.getAttribute('href')!=='#history-section'))return;
+  e.preventDefault();e.stopImmediatePropagation();pendingTap=a;
+}
+document.addEventListener('click',waitForPanel,true);
+const mount=import('./home-sheet.mjs?v=14').then(({mountSheet})=>{
+  quickSheet=mountSheet(clientApp,homeAuth);
+  quickSheet.login(homeAuth.currentUser);
+  quickSheet.balance(quickWallet);
+  quickSheet.updateMatches(quickMatches);
+}).catch(()=>console.warn('Quick panel unavailable')).finally(()=>{
+  document.removeEventListener('click',waitForPanel,true);
+  pendingTap?.click();pendingTap=null;
+});
 const banner=document.getElementById('homeCricket');
 let cricketVersion=0, noticeFresh=false;
 const resultBox=document.getElementById('matchResults');
@@ -766,6 +784,8 @@ async function updateCricketBanner(){
     const read=httpsCallable(getFunctions(clientApp,'asia-south1'),'manualCricket');
     const {data}=await read({action:'view'});
     if(version!==cricketVersion)return;
+    quickMatches=data.matches||[];
+    quickSheet?.updateMatches(quickMatches);
     paintCricket(data.match);
     banner.href=link(data.match?.id);
     for(const m of data.matches||[]){
@@ -816,15 +836,18 @@ function watchHomeWallet(user){
   stopHomeWallet=onSnapshot(doc(getFirestore(clientApp),'walletClients',user.uid),{includeMetadataChanges:true},snapshot=>{
     if(!current()||snapshot.metadata.fromCache)return;
     const wallet=snapshot.data();
+    quickWallet=wallet;
+    quickSheet?.balance(wallet);
     if(!wallet?.active){showHomeLogin();return}
     showIdentity(wallet.name,wallet.principalCoins);
   },error=>{
     if(!current())return;
-    if(error.code==='permission-denied')showHomeLogin();
+    if(error.code==='permission-denied'){quickWallet=null;quickSheet?.balance(null);showHomeLogin()}
     else showIdentity();
   });
 }
 onAuthStateChanged(homeAuth,user=>{
+  quickWallet=null;quickMatches=[];quickSheet?.login(user);
   watchHomeWallet(user);
   updateCricketBanner();
 },showHomeLogin);

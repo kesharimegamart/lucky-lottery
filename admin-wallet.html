@@ -285,6 +285,7 @@ for(const file of ['app','auth','firestore','functions']){
 <div class="funds"><div><small>मूल Coins</small><strong id="sumMool">—</strong></div><div><small>कमीशन</small><strong id="sumComm">—</strong></div><div><small>कुल Coins</small><strong id="sumAll">—</strong></div></div>
 <div class="toolsRow"><button data-admin-screen="add">+ Client</button><button class="mini" data-admin-screen="agents">Agents</button><button class="mini" id="goRate">कमीशन दर</button></div>
 </section>
+<div id="orderPulse"></div>
 <a class="next" href="./admin.html?v=desk13">अगला राउंड <strong id="dashNextRound">—</strong><b>राउंड खोलें ›</b></a>
 </div>
 <section class="card"><div class="bar"><h2>Cricket · मैच</h2><button class="mini" data-admin-screen="cricket">मैच मैनेज करें ›</button></div>
@@ -355,13 +356,18 @@ function admin(){return auth.currentUser?.uid===ADMIN_UID}
 function requireAdmin(){if(!admin())throw Error('Admin access required')}
 function setBusy(v){busy=v;for(const id of ['saveBtn','createBtn','refreshBtn','provisionBtn'])$(id).disabled=v}
 function number(n){return Number(n||0).toLocaleString('en-IN')}
-let gameReport;
+let gameReport,pulse,latestFixtures=[];
+import('./desk-orders.mjs?v=14').then(({mountOrders})=>{
+  pulse=mountOrders($('orderPulse'),db,d=>matchRead(d),()=>admin()&&!$('dashboardView').hidden&&!document.hidden);
+  pulse.fixtures(latestFixtures);
+}).catch(()=>{$('orderPulse').textContent='सौदे देखने के लिए पेज रिफ्रेश करें।'});
+
 import('./game-report-ui.mjs?v=1').then(({mountReport})=>{
   const call=httpsCallable(getFunctions(app,'asia-south1'),'agentWallet');
   gameReport=mountReport($('gameReport'),async data=>(await call(data)).data,true,
     code=>directoryClients.find(c=>c.label===code)?.name);
 }).catch(()=>{$('gameReport').textContent='रिपोर्ट के लिए पेज रिफ्रेश करें।'});
-onAuthStateChanged(auth,u=>{gameReport?.clear();$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){status('');loadMatches();if(!$('agentsView').hidden)void refreshAgents();refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
+onAuthStateChanged(auth,u=>{gameReport?.clear();latestFixtures=[];pulse?.start(true);$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){status('');loadMatches();if(!$('agentsView').hidden)void refreshAgents();refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
 $('loginBtn').onclick=async()=>{window.loginStage('submit');status('');try{window.luckyLoginAttempt=true;await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){status(e.message,true)}finally{window.loginStage()}};
 $('logoutBtn').onclick=()=>signOut(auth);
 let directoryClients = [];
@@ -482,6 +488,7 @@ function showAdminScreen(view,remember=true) {
   for (const [name, id] of [['dashboard','dashboardView'],['reports','reportsView'],['clients','walletView'],['add','clientForm'],['agents','agentsView'],['cricket','cricketView']]) {
     $(id).hidden = name !== view;
   }
+  pulse?.start();
   if (view === 'agents' && admin() && !$('panel').classList.contains('hidden')) void refreshAgents();
   for (const button of document.querySelectorAll('.admin-console-tabs [data-admin-screen]')) {
     if (button.dataset.adminScreen === (view==='add'?'clients':view)) button.setAttribute('aria-current','page');
@@ -526,19 +533,23 @@ $('goRate').onclick=()=>{showAdminScreen('clients');commissionSettings.open=true
 $('goMatches').onclick=()=>{showAdminScreen('dashboard');$('matchList').parentElement.scrollIntoView({block:'center'})};
 for(const id of ['dashRefresh','reportsRefresh'])$(id).onclick=async()=>{
   $(id).disabled=true;
-  try{if(id==='dashRefresh')void loadMatches();else void gameReport?.refresh();await refresh()}
+  try{if(id==='dashRefresh'){pulse?.start(true);void loadMatches();}else void gameReport?.refresh();await refresh()}
   catch(e){status(e.message,true)}finally{$(id).disabled=false}
 };
 const matchRead=httpsCallable(getFunctions(app,'asia-south1'),'manualCricket');
 let matchRequest=0;
 showAdminScreen(screenFromURL(),false);
 window.addEventListener('popstate',()=>showAdminScreen(screenFromURL(),false));
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&admin()&&!$('dashboardView').hidden)void loadMatches();
+});
 async function loadMatches(){
   const root=$('matchList'),token=++matchRequest;
   try{
     const {data}=await matchRead({action:'view'});
     if(!admin()||token!==matchRequest)return;
     const matches=data.matches||(data.match?[data.match]:[]);
+    latestFixtures=matches;pulse?.fixtures(matches);
     const order={live:0,scheduled:1,completed:2};
     const expanded=new Set([...root.querySelectorAll('details[open]')].map(d=>d.dataset.match));
     root.replaceChildren();
@@ -548,7 +559,7 @@ async function loadMatches(){
       const card=deskNode(root,'details');card.dataset.match=m.id;
       const head=deskNode(card,'summary'),[title,...time]=m.name.split('|');
       const label=deskNode(head,'span',title.trim());
-      deskNode(label,'small',[m.format||'T20',m.league,...time].filter(Boolean).join(' · '));
+      deskNode(label,'small',[m.format||'T20',m.league,...time].filter(v=>v&&v.trim().toLowerCase()!==title.trim().toLowerCase()).join(' · '));
       const count=slots.filter(([,s])=>s.state==='open').length;
       const state=m.paused?'Paused':count?count+' Open':slots.every(([,s])=>s.state==='cancelled')?'Cancelled':({live:'Live',scheduled:'Upcoming',completed:'Final'}[m.phase]||'Match');
       deskNode(head,'em',state,m.phase);

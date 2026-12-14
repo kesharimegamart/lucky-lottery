@@ -371,6 +371,16 @@ for(const file of ['app','auth','firestore','functions']){
 <li>The admin can adjust balances. Agents can transfer Mool Coins to and from their own clients.</li>
 <li>Exp shows the cost of today’s pending lottery entries.</li>
 <li>Daily growth is an estimate.</li>
+</ol></details>
+<details class="fun-terms" lang="en"><summary>Privacy Policy</summary>
+<ol class="terms-list">
+<li>We use your name, client ID and account details to identify you and show your wallet.</li>
+<li>We record picks, results, balance changes and timestamps to settle entries, show history and resolve errors. Signing out does not delete these records.</li>
+<li>Admins manage accounts and review activity. Your assigned agent can see your account and game reports.</li>
+<li>Google Firebase provides sign-in and data storage. We use login times and a browser identifier to manage sessions. Your browser also stores your client ID, result cache and notification preferences.</li>
+<li>Embedded market widgets may send your IP address and browser information to their providers. External links and sharing services have their own privacy policies.</li>
+<li>Sign out on shared devices. Never share your password or verification codes.</li>
+<li>For privacy questions, corrections or deletion requests, contact the admin or agent who issued your ID. Share only your client ID and the issue.</li>
 </ol></details></footer></main><script>
 </script><script type="module" id="walletModule">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
@@ -683,7 +693,17 @@ async function requireAgentAccess() {
   if (!data.allowed) throw Error('आपका Agent लॉक है। Admin से संपर्क करें।');
   return data.linked;
 }
+let previousClientUid;
+function clearPreviousId(user){
+  const uid=previousClientUid;
+  previousClientUid=user?.uid;
+  if(!uid||uid===previousClientUid)return;
+  for(const store of ['localStorage','sessionStorage']){
+    try{window[store].removeItem('luckyClientId:'+uid)}catch{}
+  }
+}
 onAuthStateChanged(auth, async user => {
+  clearPreviousId(user);
   window.loginStage(user?'access':null);
   $('clientRoundEntry').hidden=$('myRoundEntries').hidden=true;
   showCricket(false);

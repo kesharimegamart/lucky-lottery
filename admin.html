@@ -197,7 +197,14 @@ const pad=n=>String(n).padStart(2,'0'),dateKey=d=>`${d.getFullYear()}-${pad(d.ge
 const times=[];for(let m=600;m<=1260;m+=30)times.push(`${pad(Math.floor(m/60))}:${pad(m%60)}`);
 const fmt=t=>{let [h,m]=t.split(':').map(Number);return `${h%12||12}:${pad(m)} ${h<12?'AM':'PM'}`};
 const $=id=>document.getElementById(id);$('time').innerHTML=times.map(t=>`<option value="${t}">${fmt(t)}</option>`).join('');$('date').value=dateKey(new Date());
-$('loginBtn').addEventListener('click',async()=>{$('loginMsg').textContent='लॉगिन हो रहा है…';try{window.luckyLoginAttempt=true;await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('loginMsg').textContent=''}catch(e){$('loginMsg').textContent='लॉगिन असफल: ईमेल और पासवर्ड जाँचें।';console.error(e)}});
+$('loginBtn').addEventListener('click',async()=>{$('loginMsg').textContent='लॉगिन हो रहा है…';try{window.luckyLoginAttempt=true;await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value='';$('loginMsg').textContent=''}catch(e){
+  $('password').value='';
+  if(e.code==='auth/multi-factor-auth-required'){
+    window.loginStage?.();
+    if($('loginMsg'))$('loginMsg').textContent='';
+    try{(await import('./admin-security.mjs?v=1')).challenge(auth,e);return}catch{}
+  }
+  $('loginMsg').textContent='लॉगिन असफल। दोबारा कोशिश करें।';}});
 $('logoutBtn').addEventListener('click',()=>signOut(auth));
 onAuthStateChanged(auth,async user=>{$('loginPanel').classList.toggle('hidden',!!user);$('managePanel').classList.toggle('hidden',!user);if(user){$('who').textContent='लॉगिन: '+user.email;if(location.hash==='#entries')document.querySelector('[data-client-entry-box]').open=true;
 void loadRoundActivity();await loadMode();await renderAdmin()}});

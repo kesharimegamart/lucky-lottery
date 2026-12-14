@@ -290,6 +290,7 @@ for(const file of ['app','auth','firestore','functions']){
 </div>
 <section class="card"><div class="bar"><h2>Cricket · मैच</h2><button class="mini" data-admin-screen="cricket">मैच मैनेज करें ›</button></div>
 <div id="matchList" class="boardList" aria-live="polite">मैच लोड हो रहे हैं…</div></section>
+<button id="adminSecurity" class="mini" type="button">Admin सुरक्षा · ईमेल और 2FA</button>
 </section>
 <section id="reportsView" hidden>
 <div id="gameReport"></div>
@@ -368,8 +369,20 @@ import('./game-report-ui.mjs?v=1').then(({mountReport})=>{
     code=>directoryClients.find(c=>c.label===code)?.name);
 }).catch(()=>{$('gameReport').textContent='रिपोर्ट के लिए पेज रिफ्रेश करें।'});
 onAuthStateChanged(auth,u=>{gameReport?.clear();latestFixtures=[];pulse?.start(true);$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){status('');loadMatches();if(!$('agentsView').hidden)void refreshAgents();refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
-$('loginBtn').onclick=async()=>{window.loginStage('submit');status('');try{window.luckyLoginAttempt=true;await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){status(e.message,true)}finally{window.loginStage()}};
+$('loginBtn').onclick=async()=>{window.loginStage('submit');status('');try{window.luckyLoginAttempt=true;await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){
+  $('password').value='';
+  if(e.code==='auth/multi-factor-auth-required'){
+    window.loginStage?.();
+    if($('loginMsg'))$('loginMsg').textContent='';
+    try{(await import('./admin-security.mjs?v=1')).challenge(auth,e);return}catch{}
+  }
+  status('Login असफल। दोबारा कोशिश करें।',true);}finally{window.loginStage()}};
 $('logoutBtn').onclick=()=>signOut(auth);
+$('adminSecurity').onclick=async()=>{
+  if(!admin())return;
+  try{(await import('./admin-security.mjs?v=1')).settings(auth,ADMIN_UID)}
+  catch{status('सुरक्षा सेटिंग नहीं खुली। पेज रिफ्रेश करें।',true)}
+};
 let directoryClients = [];
 const commissionDoc = doc(db, 'settings', 'walletCommissionRates');
 const commissionSettings = $('commissionSettings');

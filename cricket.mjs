@@ -148,7 +148,7 @@ export async function cricketAction(db, uid, admin, data) {
   if (action === 'view' || action === 'history') {
     const matches=action==='view'?(await games.orderBy('createdAt','desc').get()).docs.map(d=>listed(d.data(),admin)).filter(m=>admin||keysOf(m).some(k=>!m.board[k].archived)):[];
     const match=matches.find(m=>m.phase==='live')||matches.find(m=>m.phase==='scheduled')||matches[0]||null;
-    if (admin) return {matches,match,entries:[],slotOrders:true,singleReceipt:true,canArchive:true,formats:true};
+    if (admin) return {matches,match,entries:[],slotOrders:true,singleReceipt:true,canArchive:true,formats:true,canLockDouble:true};
     await db.runTransaction(async tx => {
       await checkEntryAccess(db,tx,uid,[]);
       ensure((await tx.get(walletRef(db,uid))).get('active') === true,'Wallet लॉक है।','permission-denied');
@@ -307,6 +307,7 @@ export async function cricketAction(db, uid, admin, data) {
         return {ok:true};
       }
       checkPick(slot,market,pick,game.data());
+      ensure(market!=='double'||!game.get('board')?.[slot]?.doubleLocked,'लंबी का Double Digit लॉक है।');
       ensure(!game.get('paused') && game.get('board')?.[slot]?.state === 'open','स्लॉट बंद है।');
       ensure(wallet.get('active') === true,'Wallet लॉक है।','permission-denied');
       await checkEntryAccess(db,tx,uid,[market === 'parity' ? pick : market]);
@@ -325,7 +326,11 @@ export async function cricketAction(db, uid, admin, data) {
     const old = game.get('board')?.[slot];
     ensure(old && old.state === data.expected, 'स्थिति बदल गई है। Refresh करें।');
     const next = {...old};
-    if (action === 'open' && old.state === 'ready') {
+    if(action==='setDoubleLock'){
+      ensure(slot===longOf(game.data()) && ['ready','open'].includes(old.state) && !old.archived,'लंबी उपलब्ध नहीं है।');
+      ensure(typeof data.locked==='boolean' && (game.get('version')||0)===data.version,'स्थिति बदल गई है। Refresh करें।');
+      next.doubleLocked=data.locked;
+    } else if (action === 'open' && old.state === 'ready') {
       ensure(!game.get('paused'),'मैच बंद है।');
       next.state='open'; next.openedAt=Date.now();
     } else if (action === 'lock' && old.state === 'open') {

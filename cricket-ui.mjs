@@ -195,7 +195,11 @@ export function mountCricket(host,call,admin,account) {
         if(command?.action==='schedule')opened=command.requestId;
         if(deepLink&&!admin)opened=new URL(location.href).searchParams.get('match')||'';
         deepLink=false;
-        const target=games.find(m=>m.id===opened);
+        let target=games.find(m=>m.id===opened);
+        if(admin && multi && target?.phase==='completed' && tab!=='completed'){
+          opened='';target=null;tab='';
+        }
+        if(admin && multi && !tab)tab=games.some(m=>m.phase==='live')?'live':'scheduled';
         if(target)tab=target.phase;
         else if(!tab)tab=data.match?.phase||'scheduled';
         selectMatch(multi?target:data.match);
@@ -515,13 +519,29 @@ export function mountCricket(host,call,admin,account) {
       };
     }
   }
+  let archivePage=0;
   function directory(){
     const tabs=el(content,'div',null,'tabs');
     for(const [id,label] of [['live','Live'],['scheduled','Upcoming'],['completed','Completed']]){
+      if(admin && id==='completed')continue;
       const count=games.filter(m=>m.phase===id).length;
       button(tabs,label+' '+count,()=>{tab=id;opened='';selectMatch(null);render()},tab===id?'primary':'');
     }
-    const list=games.filter(m=>m.phase===tab);
+    let list=games.filter(m=>m.phase===tab);
+    if(admin && tab==='completed'){
+      const pages=Math.max(1,Math.ceil(list.length/5));
+      const selected=list.findIndex(m=>m.id===opened);
+      archivePage=selected<0?Math.min(archivePage,pages-1):Math.floor(selected/5);
+      list=list.slice(archivePage*5,archivePage*5+5);
+      const nav=el(content,'div',null,'row');
+      button(nav,'बंद करें',()=>{tab=games.some(m=>m.phase==='live')?'live':'scheduled';opened='';selectMatch(null);render()});
+      if(pages>1){
+        const move=delta=>{archivePage+=delta;opened='';selectMatch(null);render()};
+        button(nav,'पिछला',()=>move(-1)).disabled=archivePage===0;
+        el(nav,'small',(archivePage+1)+' / '+pages);
+        button(nav,'अगला',()=>move(1)).disabled=archivePage===pages-1;
+      }
+    }
     if(!list.length)el(content,'small','कोई मैच नहीं');
     for(const m of list){
       const slots=keysOf(m);
@@ -543,6 +563,12 @@ export function mountCricket(host,call,admin,account) {
         if(admin&&m.phase!=='completed')matchTools(body,m);
         slotCards(body);
       }
+    }
+    if(admin && tab!=='completed' && games.some(m=>m.phase==='completed')){
+      const archive=button(content,'पुराने मैच देखें',()=>{
+        archivePage=0;tab='completed';opened='';selectMatch(null);render();
+      });
+      archive.style.cssText='width:100%;margin-top:8px;color:var(--accent);font-size:13px';
     }
   }
   function groupedOrders(rows){
@@ -743,7 +769,7 @@ export function mountCricket(host,call,admin,account) {
   return show=>{
     if(show==='refresh') {run(null,true);return}
     if(!admin) heading.textContent='';
-    games=[];multi=false;tab='';opened='';deepLink=true;if(add)add.hidden=true;
+    games=[];multi=false;archivePage=0;tab='';opened='';deepLink=true;if(add)add.hidden=true;
     expanded.clear();cursor=null;session++;active=show;busy=false;queued=false;
     content.replaceChildren();notice.textContent='';game=null;entries=[];scores.clear();value='';
     if(show) run();

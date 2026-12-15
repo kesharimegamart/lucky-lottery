@@ -484,7 +484,7 @@ onSnapshot(doc(db,'settings','cricketNotice'),()=>{cricketPanel?.('refresh');if(
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
-    const {mountCricket}=await import('./cricket-ui.mjs?v=10');
+    const {mountCricket}=await import('./cricket-ui.mjs?v=11');
     if (!(admin() && !$('cricketView').hidden)) return;
     cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),true);
     cricketPanel(true);
@@ -566,7 +566,7 @@ async function loadMatches(){
     const order={live:0,scheduled:1,completed:2};
     const expanded=new Set([...root.querySelectorAll('details[open]')].map(d=>d.dataset.match));
     root.replaceChildren();
-    for(const m of matches.sort((a,b)=>order[a.phase]-order[b.phase])){
+    for(const m of matches.filter(m=>m.phase!=='completed').sort((a,b)=>order[a.phase]-order[b.phase])){
       const slots=Object.entries(m.board).filter(([,s])=>!s.archived).sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true}));
       if(!slots.length)continue;
       const card=deskNode(root,'details');card.dataset.match=m.id;

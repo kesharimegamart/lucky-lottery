@@ -138,6 +138,7 @@ export async function cricketAction(db, uid, admin, data) {
     const list=await games.orderBy('createdAt','desc').limit(40).get();
     const results=[];
     for(const doc of list.docs){
+      if(doc.get('deletedAt'))continue;
       const board=doc.get('board');
       const scores=keysOf({board}).filter(k=>terminal(board[k].state)&&!board[k].archived)
         .map(k=>({slot:k,score:board[k].state==='result'?board[k].score:null}));
@@ -146,9 +147,9 @@ export async function cricketAction(db, uid, admin, data) {
     return {results};
   }
   if (action === 'view' || action === 'history') {
-    const matches=action==='view'?(await games.orderBy('createdAt','desc').get()).docs.map(d=>listed(d.data(),admin)).filter(m=>admin||keysOf(m).some(k=>!m.board[k].archived)):[];
+    const matches=action==='view'?(await games.orderBy('createdAt','desc').get()).docs.filter(d=>!d.get("deletedAt")).map(d=>listed(d.data(),admin)).filter(m=>admin||keysOf(m).some(k=>!m.board[k].archived)):[];
     const match=matches.find(m=>m.phase==='live')||matches.find(m=>m.phase==='scheduled')||matches[0]||null;
-    if (admin) return {matches,match,entries:[],slotOrders:true,singleReceipt:true,canArchive:true,formats:true,canLockDouble:true};
+    if (admin) return {matches,match,entries:[],slotOrders:true,singleReceipt:true,canArchive:true,formats:true,canLockDouble:true,canDeleteMatch:true};
     await db.runTransaction(async tx => {
       await checkEntryAccess(db,tx,uid,[]);
       ensure((await tx.get(walletRef(db,uid))).get('active') === true,'Wallet लॉक है।','permission-denied');
@@ -180,6 +181,33 @@ export async function cricketAction(db, uid, admin, data) {
   }
   const entering = action === 'enter' || action === 'enterAmount';
   if (!entering) ensure(admin, 'Admin access required','permission-denied');
+  if(action==='deleteMatch'){
+    validId(matchId);
+    const ref=games.doc(matchId);
+    return db.runTransaction(async tx=>{
+      const game=(await tx.get(ref)).data();
+      ensure(game,'मैच नहीं मिला।');
+      if(game.deletedAt)return {ok:true};
+      ensure(game.board && done(game) && (game.version||0)===data.version,'मैच पूरा होने दें और Refresh करें।');
+      const keys=keysOf(game);
+      ensure(keys.length>0,'स्लॉट नहीं मिले।');
+      const jobs=await tx.getAll(...keys.map(k=>jobRef(db,matchId,k)));
+      const now=Date.now();
+      for(const [i,key] of keys.entries()){
+        const job=jobs[i].data();
+        ensure(job?.done && job.matchId===matchId && job.slot===key && Number.isSafeInteger(job.completedAt),'हिसाब पूरा होने की पुष्टि नहीं हुई।');
+        ensure(now-Math.max(job.completedAt,game.board[key].declaredAt||0)>=48*3600000,'अंतिम हिसाब या सुधार के 48 घंटे बाद हटाएँ।');
+      }
+      for(const key of keys){
+        ensure((await tx.get(pending(ref,key).limit(1))).empty,'एंट्री का हिसाब बाकी है।');
+        ensure((await tx.get(ref.collection('adjustments-'+key).where('due','>',0).limit(1))).empty,'बकाया होने पर मैच नहीं हटेगा।');
+      }
+      // Preserve report identity, custom overs and idempotency, discard the board.
+      tx.set(ref,{id:matchId,name:game.name,createdAt:game.createdAt,reportSlots:keys,deletedAt:now,deletedBy:uid});
+      notify(db,tx);
+      return {ok:true};
+    });
+  }
   if(action==='audit'){
     validId(matchId);ensure(validSlot(slot),'Invalid slot');
     const ref=games.doc(matchId);
@@ -230,7 +258,7 @@ export async function cricketAction(db, uid, admin, data) {
       query=query.startAfter(last);
     }
     const list=await query.limit(11).get();
-    return {matches:list.docs.slice(0,10).map(d=>({id:d.id,name:d.get('name')})),cursor:list.size>10?list.docs[9].id:null};
+    return {matches:list.docs.slice(0,10).map(d=>({id:d.id,name:d.get('name'),reportSlots:d.get('reportSlots')||null})),cursor:list.size>10?list.docs[9].id:null};
   }
   if (action === 'report'||action==='slotOrders') {
     if(action==='slotOrders')ensure(validSlot(slot),'Invalid slot');
@@ -264,7 +292,7 @@ export async function cricketAction(db, uid, admin, data) {
       ensure((previous || null) === matchId,'मैच बदल गया है। Refresh करें।');
       if (previous) {
         const old = await tx.get(games.doc(previous));
-        ensure(done(old.data()), 'पहले पिछले मैच के सभी स्लॉट पूरे करें।');
+        ensure(old.get('deletedAt')||done(old.data()), 'पहले पिछले मैच के सभी स्लॉट पूरे करें।');
       }
       const board = Object.fromEntries(slots.map(key=>[key,{state:'ready'}]));
       tx.create(games.doc(requestId), {id:requestId,name,board,createdAt:Date.now(),createdBy:uid});

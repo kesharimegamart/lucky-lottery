@@ -189,7 +189,7 @@ export function mountCricket(host,call,admin,account) {
       if(version!==session) return;
       const next=data.matches||(data.match?[data.match]:[]);
       const changed=JSON.stringify([games,entries])!==JSON.stringify([next,data.entries]);
-      formats=!!data.formats;slotOrders=!!data.slotOrders;canArchive=!!data.canArchive;singleReceipt=!!data.singleReceipt;multi=Array.isArray(data.matches);
+      canLockDouble=data.canLockDouble===true;formats=!!data.formats;slotOrders=!!data.slotOrders;canArchive=!!data.canArchive;singleReceipt=!!data.singleReceipt;multi=Array.isArray(data.matches);
       if(!auto||changed){
         games=next;entries=data.entries;cursor=data.cursor;
         if(command?.action==='schedule')opened=command.requestId;
@@ -210,6 +210,7 @@ export function mountCricket(host,call,admin,account) {
     } catch(error) {
       if(version!==session) return;
       if(command?.market==='double')render();
+      if(command?.action==='setDoubleLock')queued=true;
       notice.dataset.error='1';
       notice.textContent=success+' '+(error.code==='functions/not-found'?'Cricket सेवा अभी उपलब्ध नहीं है।':error.message)+' · Refresh करें।';
     } finally {
@@ -224,6 +225,14 @@ export function mountCricket(host,call,admin,account) {
   function manage(card,key,state) {
     const controls=el(card,'div',null,'actions');
     const send=(action,extra={})=>run({action,expected:state,slot:key,matchId:game.id,...extra});
+    if(canLockDouble && key===longOf(game) && ['ready','open'].includes(state)){
+      const locked=!!game.board[key].doubleLocked;
+      const row=el(card,'div',null,'row');
+      card.insertBefore(row,controls);
+      row.style.marginTop='8px';
+      el(row,'strong',locked?'Double Digit · लॉक':'Double Digit');
+      button(row,locked?'Unlock Double':'Lock Double',()=>send('setDoubleLock',{locked:!locked,version:game.version||0}),locked?'primary':'warn');
+    }
     if(state==='ready') button(controls,'Open',()=>send('open'),'primary');
     if(state==='open') button(controls,'Lock',()=>send('lock'),'primary');
     if(state==='locked') {
@@ -244,10 +253,13 @@ export function mountCricket(host,call,admin,account) {
     if(['settling','refunding'].includes(state)) button(controls,'हिसाब फिर चलाएँ',()=>send('resume'));
   }
   function entryForm(card,key) {
+    const doubleAllowed=key===longOf(game)&&!game.board[key].doubleLocked;
+    if(!doubleAllowed&&market==='double'){market='single';value=''}
+    if(key===longOf(game)&&!doubleAllowed)el(card,'small','Double Digit लॉक है।');
     const grid=el(card,'div',null,'grid');
     const kind=el(grid,'select');
     kind.setAttribute('aria-label','Category');
-    for(const k of Object.keys(markets)) if(k!=='double'||key===longOf(game)) kind.add(new Option(markets[k],k));
+    for(const k of Object.keys(markets)) if(k!=='double'||doubleAllowed) kind.add(new Option(markets[k],k));
     kind.value=market;
     kind.onchange=()=>{market=kind.value;value='';render()};
     const pick=el(grid,'select');
@@ -413,7 +425,7 @@ export function mountCricket(host,call,admin,account) {
     }
     panel.ontoggle=()=>{if(panel.open){list.replaceChildren();load()}};
   }
-  let formats=false,canArchive=false,slotOrders=false,games=[],multi=false,tab='',opened='',controlSlot='1-6',deepLink=true;
+  let canLockDouble=false,formats=false,canArchive=false,slotOrders=false,games=[],multi=false,tab='',opened='',controlSlot='1-6',deepLink=true;
   function selectMatch(m){
     if(game?.id!==m?.id||keysOf(game).join()!==keysOf(m).join()){
       const slots=keysOf(m);

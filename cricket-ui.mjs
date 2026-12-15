@@ -182,14 +182,15 @@ export function mountCricket(host,call,admin,account) {
         } else {
           await call(command);
           if(version!==session) return;
-          success='अपडेट सेव हुआ।';
+          if(command.action==='deleteMatch'){opened='';selectMatch(null);success='मैच हट गया। रिपोर्ट सुरक्षित है।'}
+          else success='अपडेट सेव हुआ।';
         }
       }
       const {data}=await call({action:'view'});
       if(version!==session) return;
       const next=data.matches||(data.match?[data.match]:[]);
       const changed=JSON.stringify([games,entries])!==JSON.stringify([next,data.entries]);
-      canLockDouble=data.canLockDouble===true;formats=!!data.formats;slotOrders=!!data.slotOrders;canArchive=!!data.canArchive;singleReceipt=!!data.singleReceipt;multi=Array.isArray(data.matches);
+      canDeleteMatch=data.canDeleteMatch===true;canLockDouble=data.canLockDouble===true;formats=!!data.formats;slotOrders=!!data.slotOrders;canArchive=!!data.canArchive;singleReceipt=!!data.singleReceipt;multi=Array.isArray(data.matches);
       if(!auto||changed){
         games=next;entries=data.entries;cursor=data.cursor;
         if(command?.action==='schedule')opened=command.requestId;
@@ -309,9 +310,9 @@ export function mountCricket(host,call,admin,account) {
       run({action:count===1?'enter':'enterAmount',matchId:game.id,slot:key,market,pick:value,cost:Number(amount),uid});
     },'primary');
   }
-  function slotStrip(parent,matchId,initial,choose,all){
+  function slotStrip(parent,matchId,initial,choose,all,reportSlots){
     const strip=el(parent,'div'),tabs=[];
-    const match=games.find(m=>m.id===matchId);
+    const match=games.find(m=>m.id===matchId)||(reportSlots?{board:Object.fromEntries(reportSlots.map(k=>[k,{}]))}:null);
     const slots=keysOf(match);
     function add(row,key,label){
       const tab=button(row,'',()=>{
@@ -406,7 +407,7 @@ export function mountCricket(host,call,admin,account) {
               const search=el(controls,'input');
               search.placeholder='नाम, ID, एजेंट या नंबर';search.type='search';search.value=term;
               const refresh=button(controls,'↻',report);refresh.setAttribute('aria-label','रिपोर्ट रिफ्रेश');
-              slotStrip(body,m.id,slot,k=>{slot=k;draw()},true);
+              slotStrip(body,m.id,slot,k=>{slot=k;draw()},true,m.reportSlots);
               const out=el(body,'div');
               function draw(){
                 term=search.value;
@@ -425,7 +426,7 @@ export function mountCricket(host,call,admin,account) {
     }
     panel.ontoggle=()=>{if(panel.open){list.replaceChildren();load()}};
   }
-  let canLockDouble=false,formats=false,canArchive=false,slotOrders=false,games=[],multi=false,tab='',opened='',controlSlot='1-6',deepLink=true;
+  let canDeleteMatch=false,canLockDouble=false,formats=false,canArchive=false,slotOrders=false,games=[],multi=false,tab='',opened='',controlSlot='1-6',deepLink=true;
   function selectMatch(m){
     if(game?.id!==m?.id||keysOf(game).join()!==keysOf(m).join()){
       const slots=keysOf(m);
@@ -573,6 +574,18 @@ export function mountCricket(host,call,admin,account) {
       if(show){
         const body=el(box,'div',null,'body');
         if(admin&&m.phase!=='completed')matchTools(body,m);
+        if(admin&&canDeleteMatch&&m.phase==='completed'){
+          const row=el(body,'div',null,'row');
+          const after=Math.max(...slots.map(k=>m.board[k].declaredAt||0))+48*3600000;
+          if(Date.now()<after)el(row,'small','48 घंटे बाद हटा सकते हैं · '+new Date(after).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST');
+          else{
+            el(row,'small','रिपोर्ट और हिसाब सुरक्षित रहेंगे।');
+            button(row,'Delete Match',()=>{
+              if(confirm(m.name+'\nमैच और स्कोरबोर्ड हमेशा के लिए हटाएँ? रिज़ल्ट में सुधार फिर नहीं होगा। रिपोर्ट, रसीदें और Coins सुरक्षित रहेंगे।'))
+                run({action:'deleteMatch',matchId:m.id,version:m.version||0});
+            },'warn');
+          }
+        }
         slotCards(body);
       }
     }

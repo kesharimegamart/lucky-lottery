@@ -15,7 +15,7 @@ const cap=5000;
 export function eligible(kind,d,now){
   if(held(d))return false;
   if(kind==='matches')return !d.deletedAt&&old(d.createdAt,3,now)&&d.board&&Object.values(d.board).length>0&&Object.values(d.board).every(s=>!held(s)&&['cancelled','result'].includes(s.state)&&old(s.declaredAt,3,now));
-  if(kind==='results')return old(d.publishAt,7,now)&&/^\d{3}$/.test(d.number);
+  if(kind==='results')return old(d.publishAt,30,now)&&/^\d{3}$/.test(d.number);
   if(kind==='rounds')return old(d.publishAt,30,now)&&d.status==='complete';
   if(kind==='orders')return old(d.createdAt,30,now)&&typeof d.signature==='string';
   if(kind==='cricket'||kind==='entries')return settled(d)&&old(d.settledAt,30,now)&&(!d.correctedAt||old(d.correctedAt,30,now));
@@ -47,9 +47,9 @@ async function plan(db,now){
       if(!test.skipped)add('matches',[m]);
     }catch(e){if(e.code!=='failed-precondition')throw e}
   }
-  const rounds=await db.collection('coinRounds').where('publishAt','<=',new Date(now-7*day)).get();
+  const rounds=await db.collection('coinRounds').where('publishAt','<=',new Date(now-30*day)).get();
   const complete=new Map(rounds.docs.filter(d=>validRound(d.id)&&d.get('status')==='complete'&&!held(d.data())).map(d=>[d.id,d]));
-  const results=await db.collection('results').where('publishAt','<=',new Date(now-7*day)).get();
+  const results=await db.collection('results').where('publishAt','<=',new Date(now-30*day)).get();
   const existing=new Set(results.docs.map(d=>d.id));
   for(const r of results.docs){
     const p=complete.get(r.id);

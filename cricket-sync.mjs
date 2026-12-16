@@ -46,7 +46,19 @@ function parse(m,f,at){
     new Set(innings.map(r=>r.team)).size!==innings.length||
     innings.some(r=>![1,2].includes(r.side)||!m.teamIds.includes(r.team)||!Number.isSafeInteger(r.score)||r.score<0||r.score>999||!Number.isInteger(r.wickets)||r.wickets<0||r.wickets>10||!/^\d+(\.[0-5])?$/.test(String(r.overs))||r.overs>limit)||
     !innings.some(r=>r.side===1)||new Set(innings.map(r=>r.side)).size!==innings.length)return {at,ok:false};
-  return {at,ok:true,status,innings};
+  const batting=innings.find(r=>r.side===2)||innings[0];
+  const balls=Array.isArray(f.balls)?f.balls.filter(b=>b&&b.team_id===batting.team&&Number.isSafeInteger(b.id)).sort((a,b)=>a.id-b.id).slice(-6):[];
+  const last=balls.map(b=>{
+    const s=b.score;
+    if(!s||typeof s!=='object')return null;
+    if(s.is_wicket||s.out||s.wicket||b.batsmanout_id||/wicket|caught|bowled|run out|lbw|stumped/i.test(s.name||''))return 'W';
+    if(s.wide||s.is_wide||/wide/i.test(s.name||''))return 'Wd';
+    if(s.noball||s.noball_runs||/no.?ball/i.test(s.name||''))return 'Nb';
+    if(s.leg_bye||s.legbye)return 'Lb';
+    if(s.bye)return 'B';
+    return Number.isInteger(s.runs)&&s.runs>=0&&s.runs<=9?String(s.runs):null;
+  });
+  return {at,ok:true,status,innings,last:last.every(Boolean)?last:[],revised:!!f.rpc_target||/DLS|Duckworth|revised/i.test(status)};
 }
 export function advance(m,f,now){
   const live=parse(m,f,now),patch={live},jobs=[];
@@ -77,10 +89,18 @@ export async function sync(db,key){
   const cache=db.doc('sportsCache/clock');
   if(!await db.runTransaction(async tx=>{
     if((await tx.get(cache)).get('next')>now)return false;
-    tx.set(cache,{next:now+29000});return true;
+    tx.set(cache,{next:now+29000},{merge:true});return true;
   }))return true;
   let feed=[],error='';
-  try{feed=await get('livescores',{include:'runs'},key)}
+  try{
+    if((await cache.get()).get('basicUntil')>now)feed=await get('livescores',{include:'runs'},key);
+    else try{feed=await get('livescores',{include:'runs,balls.score'},key)}
+    catch(e){
+      if(/401|429/.test(e.message))throw e;
+      await cache.set({basicUntil:now+3600000},{merge:true});
+      feed=await get('livescores',{include:'runs'},key);
+    }
+  }
   catch(e){error=e instanceof HttpsError?e.message:'API error';await cache.set({next:now+(error.includes('429')?600000:120000)})}
   await Promise.all(matches.map(d=>db.runTransaction(async tx=>{
     const m=(await tx.get(d.ref)).data();
@@ -103,14 +123,15 @@ export async function publicScores(db){
   for(const d of new Map([...linked.docs,...scheduled.docs].map(d=>[d.id,d])).values()){
     const m=d.data(),live=m.live;
     if(!m.board||m.hidden||m.deletedAt||m.paused||!m.home||!m.away||!Number.isFinite(m.start)||!Object.values(m.board).some(s=>!s.archived&&!finished(s)))continue;
-    if(m.start>now||!m.feedId){
-      matches.push({id:d.id,start:m.start,upcoming:m.start>now,league:m.league||m.format||'Cricket',at:now,teams:[m.home,m.away].map(name=>({name}))});
-      continue;
-    }
-    if(!active(m)||!live?.ok||now-live.at>75000)continue;
-    matches.push({id:d.id,start:m.start,upcoming:false,league:m.league,status:live.status,at:live.at,teams:[m.home,m.away].map((name,i)=>{
-      const r=live.innings.find(r=>r.team===m.teamIds[i]);return {name,score:r?r.score+'/'+r.wickets+' ('+r.overs+' ov)':'—'};
-    })});
+    if(m.start<now-11*3600000)continue;
+    const upcoming=m.start>now&&!m.started;
+    const fresh=!upcoming&&m.feedId&&live?.ok&&now-live.at<=75000;
+    matches.push({id:d.id,start:m.start,upcoming,waiting:!upcoming&&!fresh,format:m.format||'T20',league:m.league||m.format||'Cricket',at:fresh?live.at:now,
+      last:fresh?live.last||[]:[],revised:fresh?!!live.revised:false,status:fresh?live.status||'':'',
+      teams:[m.home,m.away].map((name,i)=>{
+        const r=fresh&&live.innings.find(r=>r.team===m.teamIds[i]);
+        return r?{name,side:r.side,runs:r.score,wickets:r.wickets,overs:r.overs,score:r.score+'/'+r.wickets+' ('+r.overs+' ov)'}:{name,score:'—'};
+      })});
   }
   matches.sort((a,b)=>Number(a.upcoming)-Number(b.upcoming)||a.start-b.start);
   return {ok:true,at:matches.length?Math.min(...matches.map(m=>m.at)):Date.now(),matches};

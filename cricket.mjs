@@ -1,3 +1,4 @@
+import {blocked} from './cricket-sync.mjs';
 import {slotKeys,keysOf,longOf,validSlot} from './cricket-formats.mjs';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { checkEntryAccess } from './agent-wallet.mjs';
@@ -138,7 +139,7 @@ export async function cricketAction(db, uid, admin, data) {
     const list=await games.orderBy('createdAt','desc').limit(40).get();
     const results=[];
     for(const doc of list.docs){
-      if(doc.get('deletedAt'))continue;
+      if(doc.get('deletedAt')||doc.get('hidden'))continue;
       const board=doc.get('board');
       const scores=keysOf({board}).filter(k=>terminal(board[k].state)&&!board[k].archived)
         .map(k=>({slot:k,score:board[k].state==='result'?board[k].score:null}));
@@ -147,9 +148,9 @@ export async function cricketAction(db, uid, admin, data) {
     return {results};
   }
   if (action === 'view' || action === 'history') {
-    const matches=action==='view'?(await games.orderBy('createdAt','desc').get()).docs.filter(d=>!d.get("deletedAt")).map(d=>listed(d.data(),admin)).filter(m=>admin||keysOf(m).some(k=>!m.board[k].archived)):[];
+    const matches=action==='view'?(await games.orderBy('createdAt','desc').get()).docs.filter(d=>!d.get("deletedAt")&&(admin||!d.get("hidden"))).map(d=>listed(d.data(),admin)).filter(m=>admin||keysOf(m).some(k=>!m.board[k].archived)):[];
     const match=matches.find(m=>m.phase==='live')||matches.find(m=>m.phase==='scheduled')||matches[0]||null;
-    if (admin) return {matches,match,entries:[],slotOrders:true,singleReceipt:true,canArchive:true,formats:true,canLockDouble:true,canDeleteMatch:true};
+    if (admin) return {matches,match,entries:[],slotOrders:true,singleReceipt:true,canArchive:true,formats:true,canLockDouble:true,canDeleteMatch:true,canSync:true};
     await db.runTransaction(async tx => {
       await checkEntryAccess(db,tx,uid,[]);
       ensure((await tx.get(walletRef(db,uid))).get('active') === true,'Wallet लॉक है।','permission-denied');
@@ -181,6 +182,39 @@ export async function cricketAction(db, uid, admin, data) {
   }
   const entering = action === 'enter' || action === 'enterAmount';
   if (!entering) ensure(admin, 'Admin access required','permission-denied');
+  if(action==='matchMode'||action==='visibility'){
+    validId(matchId);
+    const ref=games.doc(matchId);
+    return db.runTransaction(async tx=>{
+      const m=(await tx.get(ref)).data();
+      ensure(m?.board&&(m.version||0)===data.version,'Refresh करें।');
+      const patch={version:data.version+1};
+      if(action==='visibility'){
+        patch.hidden=!m.hidden;
+        patch.live=null;
+      }else{
+        ensure(!done(m)&&typeof data.automatic==='boolean','मैच पूरा है।');
+        if(data.automatic){
+          ensure(['T20','ODI'].includes(m.format),'Auto के लिए T20 या ODI चुनें।');
+          if(!m.feedId){
+            const cal=(await tx.get(db.doc('sportsCache/calendar'))).data();
+            const item=cal?.items?.find(f=>f.feedId===data.feedId);
+            ensure(item&&item.format===m.format&&cal.at>Date.now()-1800000,'फिर से API मैच चुनें।');
+            const link=db.doc('sportsLinks/'+item.feedId);
+            ensure(!(await tx.get(link)).exists,'यह मैच पहले से जुड़ा है।');
+            ensure(keysOf(m).every(k=>m.board[k].state==='ready')||
+              (m.home===item.home&&m.away===item.away&&m.start===item.start),'सक्रिय मैच की टीम और समय मेल नहीं खाते।');
+            const {board,longSlot,...names}=fixture(item);
+            Object.assign(patch,names,{feedId:item.feedId,teamIds:item.teamIds,linked:true,live:null});
+            tx.create(link,{matchId});
+          }
+          if(Date.now()>=(patch.start||m.start)-60000||m.started)patch['board.'+longOf(m)+'.doubleLocked']=true;
+        }
+        patch.automatic=data.automatic;
+      }
+      tx.update(ref,patch);notify(db,tx);return {ok:true};
+    });
+  }
   if(action==='deleteMatch')return removeBoard(db,uid,matchId,data.version);
   if(action==='audit'){
     validId(matchId);ensure(validSlot(slot),'Invalid slot');
@@ -191,10 +225,22 @@ export async function cricketAction(db, uid, admin, data) {
   }
   if(action==='schedule'){
     validId(requestId);
-    const fields=fixture(data);
+    let fields=fixture(data);
+    if(data.feedId){
+      const cal=(await db.doc('sportsCache/calendar').get()).data();
+      const f=cal?.items?.find(item=>item.feedId===data.feedId);
+      ensure(f&&cal.at>Date.now()-1800000,'API सूची दोबारा खोलें।');
+      fields={...fixture(f),feedId:f.feedId,teamIds:f.teamIds,linked:true,automatic:true};
+      if(Date.now()>=fields.start-60000)fields.board[fields.longSlot].doubleLocked=true;
+    }
     return db.runTransaction(async tx=>{
       const ref=games.doc(requestId);
       if((await tx.get(ref)).exists)return {ok:true};
+      if(fields.feedId){
+        const link=db.doc('sportsLinks/'+fields.feedId);
+        ensure(!(await tx.get(link)).exists,'मैच पहले से जुड़ा है।');
+        tx.create(link,{matchId:requestId});
+      }
       tx.create(ref,{...fields,id:requestId,version:0,createdAt:Date.now(),createdBy:uid});
       tx.set(current,{id:requestId});notify(db,tx);return {ok:true};
     });
@@ -209,6 +255,7 @@ export async function cricketAction(db, uid, admin, data) {
       const patch={version:data.version+1,updatedBy:uid};
       if(action==='editMatch'){
         ensure(slots.every(k=>game.board[k].state==='ready'),'पहला स्लॉट खोलने से पहले ही टीमें बदलें।');
+        ensure(!game.feedId,'API मैच की टीम नहीं बदल सकते।');
         Object.assign(patch,fixture(data,game));
       }else if(action==='cancelMatch'){
         ensure(!slots.some(k=>['settling','refunding'].includes(game.board[k].state)),'पहले हिसाब पूरा होने दें।');
@@ -308,6 +355,7 @@ export async function cricketAction(db, uid, admin, data) {
         ensure(old.matchId===matchId && old.slot===slot && old.market===market && old.pick===pick && old.cost===cost,'Request already used');
         return {ok:true};
       }
+      ensure(!blocked(game.data(),slot,market,Date.now()),'स्लॉट बंद है या लाइव स्कोर की प्रतीक्षा है।');
       checkPick(slot,market,pick,game.data());
       ensure(market!=='double'||!game.get('board')?.[slot]?.doubleLocked,'लंबी का Double Digit लॉक है।');
       ensure(!game.get('paused') && game.get('board')?.[slot]?.state === 'open','स्लॉट बंद है।');
@@ -331,9 +379,11 @@ export async function cricketAction(db, uid, admin, data) {
     if(action==='setDoubleLock'){
       ensure(slot===longOf(game.data()) && ['ready','open'].includes(old.state) && !old.archived,'लंबी उपलब्ध नहीं है।');
       ensure(typeof data.locked==='boolean' && (game.get('version')||0)===data.version,'स्थिति बदल गई है। Refresh करें।');
+      ensure(data.locked||!blocked(game.data(),slot,'double',Date.now()),'पहले Manual मोड चुनें।');
       next.doubleLocked=data.locked;
     } else if (action === 'open' && old.state === 'ready') {
       ensure(!game.get('paused'),'मैच बंद है।');
+      ensure(!blocked(game.data(),slot,'single',Date.now()),'स्लॉट बंद है या API की प्रतीक्षा है।');
       next.state='open'; next.openedAt=Date.now();
     } else if (action === 'lock' && old.state === 'open') {
       next.state='locked'; next.lockedAt=Date.now();
@@ -422,3 +472,4 @@ export async function removeBoard(db,uid,matchId,version,policy){
       return {ok:true};
     });
 }
+

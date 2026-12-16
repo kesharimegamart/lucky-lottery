@@ -561,14 +561,7 @@ main.wrap{padding:8px 10px calc(77px + env(safe-area-inset-bottom,0px));gap:8px;
 #history .history-rows .range-badge{justify-self:end;min-width:64px;text-align:center}
 </style>
 <style>
-#liveBoard[hidden]{display:none}
-#liveBoard{order:-99;background:linear-gradient(115deg,#391819,#200f12);color:#fff7df;border:1px solid #b78a4e;border-radius:13px;text-align:left;padding:11px 13px;font-size:14px}
-#liveBoard .scoreTitle,#liveBoard>div div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
-#liveBoard .scoreTitle{color:#ffe09d;font-size:16px}
-#liveBoard .scoreTitle span{font-size:11px;color:#87edac}
-#liveBoard small{display:block;color:#ebcfa6;font-size:12px;border-top:1px solid #ffffff26;padding-top:7px;margin:7px 0 4px}
-#liveBoard>div div{padding:3px 0;overflow-wrap:anywhere}
-#liveBoard b{white-space:nowrap;color:#ffe09d;font-size:15px;font-variant-numeric:tabular-nums}
+#liveBoard{order:-101;min-width:0}#liveBoard[hidden]{display:none}
 </style></head>
 <body><div class="lucky-bg-balls" aria-hidden="true"><span class="lucky-bg-ball" style="--x:5%;--y:13%;--size:66px;--light:#ff9cc6;--dark:#b80f50;--dur:7.4s;--delay:-2s">4</span><span class="lucky-bg-ball" style="--x:79%;--y:19%;--size:58px;--light:#9cddff;--dark:#1354b4;--dur:8.7s;--delay:-5s">7</span><span class="lucky-bg-ball" style="--x:12%;--y:38%;--size:53px;--light:#f8e588;--dark:#d87b09;--dur:9.2s;--delay:-3s">2</span><span class="lucky-bg-ball" style="--x:83%;--y:47%;--size:70px;--light:#b9f4ab;--dark:#267d36;--dur:7.8s;--delay:-6s">9</span><span class="lucky-bg-ball" style="--x:4%;--y:66%;--size:60px;--light:#d5aaff;--dark:#7137ba;--dur:10s;--delay:-4s">5</span><span class="lucky-bg-ball" style="--x:77%;--y:78%;--size:56px;--light:#ffb5a5;--dark:#d23824;--dur:8.1s;--delay:-1s">1</span><span class="lucky-bg-ball" style="--x:32%;--y:90%;--size:48px;--light:#a5f5f0;--dark:#087e86;--dur:9.6s;--delay:-7s">8</span><span class="lucky-bg-ball" style="--x:63%;--y:7%;--size:43px;--light:#ffe1a6;--dark:#a86b0a;--dur:10.4s;--delay:-3s">3</span></div><header><div class="header-line"><button type="button" class="header-control" id="headerMenu" aria-label="मेनू खोलें" aria-expanded="false">☰</button><div class="brand">Lucky Lottery</div><div class="header-right"><button type="button" class="header-control" id="headerBell" aria-label="रिजल्ट बेल चालू या बंद करें">🔕</button><a class="header-login" href="./client.html?v=wallet1213r1" aria-label="Client Login और Wallet">Login</a><div class="home-wallet-user" id="homeWalletUser" hidden>
 <a href="./client.html?v=wallet1213r1" aria-label="Client Wallet"><strong id="homeClientLabel">Client</strong><small id="homeClientCoins">Mool —</small></a>
@@ -577,43 +570,8 @@ main.wrap{padding:8px 10px calc(77px + env(safe-area-inset-bottom,0px));gap:8px;
 <div class="result-ticker"><span class="ticker-label">📢 LIVE RESULTS</span><div class="ticker-window"><span class="ticker-content" id="resultTicker">आज के रिजल्ट लोड हो रहे हैं…</span></div></div>
 <section class="recent-panel" aria-label="आज के अंतिम पाँच रिजल्ट"><div class="recent-head"><strong>📊 Last 5 Results</strong><a href="#today-results">पूरा रिजल्ट देखें ›</a></div><div class="recent-list" id="recentResults"><div class="recent-empty">रिजल्ट लोड हो रहे हैं…</div></div></section>
 
-<a id="homeCricket" hidden href="./client.html?v=wallet1213r1#cricketView">
-<div class="light"></div><div class="tag"><i></i><span>क्रिकेट स्लॉट</span></div>
-<div class="crtitle">CRICKET</div>
-<div class="crmatch"></div>
-<div class="crsub">अपना नंबर चुनें</div>
-<span class="cta"><span>स्लॉट देखें</span> <b>→</b></span><canvas aria-hidden="true" width="740" height="370"></canvas></a>
-<details id="liveBoard"><summary>🏏 Cricket Score <small>30 सेकंड अपडेट</small></summary><div aria-live="polite">स्कोर लोड हो रहा है…</div></details>
-<div id="homeFixtures" hidden></div>
+<section id="liveBoard" hidden aria-label="Cricket"></section>
 <details id="matchResults" hidden><summary>🏏 क्रिकेट रिज़ल्ट</summary><div aria-live="polite"></div></details>
-
-<script>
-(()=>{
- const canvas=document.querySelector('#homeCricket canvas');
-<section id="liveBoard" hidden aria-label="लाइव क्रिकेट स्कोर"><div class="scoreTitle">Cricket Score <span>● LIVE</span></div><div aria-live="polite"></div></section>
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let visible=false, frame, last=-100;
- function draw(t){
- c.clearRect(0,0,740,370);
-  for(let k=0;k<36;k++){let u=(k*.371+t)%1; c.fillStyle='rgba(255,226,110,'+Math.sin(u*Math.PI)*.8+')';c.beginPath();c.arc(380+(k*71)%390-u*69,375-260*u,1+k%3*.45,0,7);c.fill()}
- const x=400+315*t, y=294-280*t+322*t*t;
- c.save();c.globalAlpha=Math.min(1,t*9,(1-t)*9);c.translate(x,y);c.scale(.67+t*.8,.67+t*.8);c.rotate(t*9);
- let g=c.createRadialGradient(-10,-11,1,0,0,25);g.addColorStop(0,'#ff9880');g.addColorStop(.38,'#ed2824');g.addColorStop(.84,'#9e070f');g.addColorStop(1,'#510612');c.fillStyle=g;c.strokeStyle='#ffb989';c.lineWidth=1;c.beginPath();c.arc(0,0,24,0,7);c.fill();c.stroke();c.clip();c.strokeStyle='#fff0c9';c.setLineDash([2,2]);c.lineWidth=1.5;for(let j of [-3,0,3]){c.beginPath();c.moveTo(-9+j,-24);c.quadraticCurveTo(12+j,0,-9+j,24);c.stroke()}c.restore();
- }
- function tick(now){
-   if(now-last>=33){draw(now%3200/3200);last=now}
-   frame=requestAnimationFrame(tick);
- }
- function sync(){
-   cancelAnimationFrame(frame);
-   if(reduced.matches) draw(.26);
-   else if(visible && !document.hidden) frame=requestAnimationFrame(tick);
- }
- new IntersectionObserver(([item])=>{visible=item.isIntersecting;sync()}).observe(canvas);
- document.addEventListener('visibilitychange',sync);
- reduced.addEventListener('change',sync);
-})();
-</script>
 <section class="color-ranges" id="colorRanges" aria-label="Colour categories"><h2>COLOUR CATEGORIES <span class="virtual-rate-unit">Virtual Points</span></h2><div class="color-range-grid"><a class="range-card range-red-card" data-color="red" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=red#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>RED</strong><small>001–500</small><span class="virtual-rate">110 → 200</span></a><a class="range-card range-green-card" data-color="green" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=green#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>GREEN</strong><small>501–999 + 000</small><span class="virtual-rate">110 → 200</span></a></div></section>
 <section class="number-ranges" id="numberRanges" aria-label="Number categories"><h2>NUMBER CATEGORIES <span class="virtual-rate-unit">Virtual Points</span></h2><div class="number-range-grid"><a class="range-card range-small" data-range="SMALL" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=small#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>SMALL</strong><small>001–250</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a><a class="range-card range-medium" data-range="MEDIUM" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=medium#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>MEDIUM</strong><small>251–500</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a><a class="range-card range-big" data-range="BIG" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=big#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>BIG</strong><small>501–750</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a><a class="range-card range-bigger" data-range="BIGGER" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=bigger#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>BIGGER</strong><small>751–999<br>+ 000</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a></div></section>
 <section class="number-ranges" aria-label="Exact number categories">
@@ -749,39 +707,25 @@ const mount=import('./home-sheet.mjs?v=18').then(({mountSheet})=>{
   document.removeEventListener('click',waitForPanel,true);
   pendingTap?.click();pendingTap=null;
 });
-{
- const panel=document.getElementById('liveBoard'),out=panel.querySelector('[aria-live]');
- let timer,loading=false,read;
- async function refreshScores(){
-   clearTimeout(timer);
-   if(document.hidden||loading)return;
-   loading=true;
-   try{
-     if(!read){
-       const {getFunctions,httpsCallable}=await import('https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js');
-       read=httpsCallable(getFunctions(clientApp,'asia-south1'),'cricketLiveScore',{timeout:16000});
-     }
-     const {data}=await read({});
-     if(!data.ok)throw Error();
-     out.replaceChildren();
-     function add(tag,label){const node=document.createElement(tag);node.textContent=label;out.append(node);return node}
-     panel.hidden=!data.matches.length;
-     if(panel.hidden)return;
-     for(const match of data.matches){
-       add('small',match.league+' · '+match.status);
-       for(const team of match.teams){
-         const line=add('div',team.name),score=document.createElement('b');
-         score.textContent=team.score;line.append(score);
-       }
-     }
-     add('small','Sportmonks · जाँच '+new Date(data.at).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST');
-   }catch{panel.hidden=true;out.replaceChildren()}
-   finally{loading=false;if(!document.hidden)timer=setTimeout(refreshScores,30000)}
- }
- refreshScores();
- document.addEventListener('visibilitychange',refreshScores);
+import {styles,tile,watchScores} from './score-cards.mjs?v=1';
+const scoreHost=document.getElementById('liveBoard');
+const styleCards=document.createElement('style');styleCards.textContent=styles;document.head.append(styleCards);
+let scoreRead,latestScores=[];
+function displayScores(rows){
+ latestScores=rows;
+ const cards=rows.map(m=>{
+  const match=m.id?m:quickMatches.find(g=>g.home===m.teams[0].name&&g.away===m.teams[1].name&&!g.hidden&&g.phase!=='completed');
+  return tile({...m,id:match?.id},!!match?.id);
+ });
+ scoreHost.replaceChildren(...cards);scoreHost.hidden=!cards.length;
 }
-const banner=document.getElementById('homeCricket');
+const refreshBoard=watchScores(scoreHost,async()=>{
+ if(!scoreRead){
+  const {getFunctions,httpsCallable}=await import('https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js');
+  scoreRead=httpsCallable(getFunctions(clientApp,'asia-south1'),'cricketLiveScore',{timeout:16000});
+ }
+ return scoreRead({});
+},displayScores);
 let cricketVersion=0, noticeFresh=false;
 const resultBox=document.getElementById('matchResults');
 let resultRequest=0;
@@ -820,55 +764,21 @@ async function loadMatchResults(){
   }
 }
 resultBox.ontoggle=loadMatchResults;
-function paintCricket(match=null){
-  const board=match?.board || {};
-  const open=match?.paused?[]:Object.keys(board).filter(key=>board[key].state==='open');
-  const done=match && Object.values(board).length && Object.values(board).every(s=>['result','cancelled'].includes(s.state));
-  let status='क्रिकेट स्लॉट';
-  if(open.length===1){
-    const [innings,overs]=open[0].split('-');
-    status='OPEN · '+(innings==='1'?'पहली':'दूसरी')+' पारी · '+overs+' ओवर';
-  } else if(open.length) status='ENTRY OPEN · '+open.length+' स्लॉट';
-  else if(match) status=done?'मैच समाप्त':'अभी एंट्री बंद है';
-  banner.classList.toggle('taking-entries',open.length>0);
-  banner.querySelector('.tag span').textContent=(match?.format?match.format+' · ':'')+status;
-  banner.querySelector('.crmatch').textContent=match?.name || '';
-  banner.querySelector('.crsub').innerHTML=match&&!open.length?'स्लॉट और रिज़ल्ट देखें':'अपना नंबर चुनें';
-  banner.querySelector('.cta span').textContent=open.length?'एंट्री करें':done?'रिज़ल्ट देखें':'स्लॉट देखें';
-}
 async function updateCricketBanner(){
-  resultBox.hidden=banner.hidden;
-  if(resultBox.open)loadMatchResults();
-  const version=++cricketVersion;
-  paintCricket();
-  const fixtures=document.getElementById('homeFixtures');
-  fixtures.hidden=true;fixtures.replaceChildren();
-  const link=id=>'./client.html?v=wallet1213r1'+(id?'&match='+encodeURIComponent(id):'')+'#cricketView';
-  banner.href=link();
-  if(!noticeFresh || !homeAuth.currentUser || document.hidden || !navigator.onLine) return;
-  try{
-    const {getFunctions,httpsCallable}=await import('https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js');
-    if(version!==cricketVersion) return;
-    const read=httpsCallable(getFunctions(clientApp,'asia-south1'),'manualCricket');
-    const {data}=await read({action:'view'});
-    if(version!==cricketVersion)return;
-    quickMatches=data.matches||[];
-    quickSheet?.updateMatches(quickMatches);
-    paintCricket(data.match);
-    banner.href=link(data.match?.id);
-    for(const m of data.matches||[]){
-      if(m.phase==='completed'||m.id===data.match?.id)continue;
-      const row=document.createElement('a'),status=document.createElement('b');
-      row.href=link(m.id);
-      status.className=m.phase;
-      status.textContent=m.paused?'Paused':m.phase==='live'?'Live':'Upcoming';
-      row.append(status,document.createTextNode((m.format?m.format+' · ':'')+m.name));
-      fixtures.append(row);fixtures.hidden=false;
-    }
-  }catch{ /* Keep the neutral link when the account cannot load the match. */ }
+ if(resultBox.open)loadMatchResults();
+ const version=++cricketVersion;
+ if(!noticeFresh||!homeAuth.currentUser||document.hidden||!navigator.onLine)return;
+ try{
+  const {getFunctions,httpsCallable}=await import('https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js');
+  const {data}=await httpsCallable(getFunctions(clientApp,'asia-south1'),'manualCricket')({action:'view'});
+  if(version!==cricketVersion)return;
+  quickMatches=data.matches||[];quickSheet?.updateMatches(quickMatches);
+  if(latestScores.some(m=>!m.id))displayScores(latestScores);
+ }catch{}
 }
 onSnapshot(doc(db,'settings','cricketNotice'),{includeMetadataChanges:true},snap=>{
-  banner.hidden=!snap.exists();
+  resultBox.hidden=!snap.exists();
+  if(noticeFresh&&!snap.metadata.fromCache)refreshBoard();
   noticeFresh=snap.exists()&&!snap.metadata.fromCache;
   updateCricketBanner();
 },()=>{noticeFresh=false;updateCricketBanner()});

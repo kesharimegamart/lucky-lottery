@@ -190,7 +190,7 @@ export function mountCricket(host,call,admin,account) {
       if(version!==session) return;
       const next=data.matches||(data.match?[data.match]:[]);
       const changed=JSON.stringify([games,entries])!==JSON.stringify([next,data.entries]);
-      canDeleteMatch=data.canDeleteMatch===true;canLockDouble=data.canLockDouble===true;formats=!!data.formats;slotOrders=!!data.slotOrders;canArchive=!!data.canArchive;singleReceipt=!!data.singleReceipt;multi=Array.isArray(data.matches);
+      canSync=data.canSync===true;canDeleteMatch=data.canDeleteMatch===true;canLockDouble=data.canLockDouble===true;formats=!!data.formats;slotOrders=!!data.slotOrders;canArchive=!!data.canArchive;singleReceipt=!!data.singleReceipt;multi=Array.isArray(data.matches);
       if(!auto||changed){
         games=next;entries=data.entries;cursor=data.cursor;
         if(command?.action==='schedule')opened=command.requestId;
@@ -234,6 +234,7 @@ export function mountCricket(host,call,admin,account) {
       el(row,'strong',locked?'Double Digit · लॉक':'Double Digit');
       button(row,locked?'Unlock Double':'Lock Double',()=>send('setDoubleLock',{locked:!locked,version:game.version||0}),locked?'primary':'warn');
     }
+    if(game.automatic&&state==='locked'&&game.live?.innings?.some(r=>r.side===Number(key.split('-')[0])&&r.overs>Number(key.split('-')[1])))el(card,'small','ओवर का स्कोर जाँचकर मैनुअल रिज़ल्ट दें।','alert');
     if(state==='ready') button(controls,'Open',()=>send('open'),'primary');
     if(state==='open') button(controls,'Lock',()=>send('lock'),'primary');
     if(state==='locked') {
@@ -426,7 +427,7 @@ export function mountCricket(host,call,admin,account) {
     }
     panel.ontoggle=()=>{if(panel.open){list.replaceChildren();load()}};
   }
-  let canDeleteMatch=false,canLockDouble=false,formats=false,canArchive=false,slotOrders=false,games=[],multi=false,tab='',opened='',controlSlot='1-6',deepLink=true;
+  let canSync=false,canDeleteMatch=false,canLockDouble=false,formats=false,canArchive=false,slotOrders=false,games=[],multi=false,tab='',opened='',controlSlot='1-6',deepLink=true;
   function selectMatch(m){
     if(game?.id!==m?.id||keysOf(game).join()!==keysOf(m).join()){
       const slots=keysOf(m);
@@ -437,6 +438,7 @@ export function mountCricket(host,call,admin,account) {
   }
   function fixtureForm(parent,m){
     const box=el(parent,'section',null,'editor');
+    if(canSync&&!m)button(box,'API से मैच चुनें',()=>calendar(box,null),'primary');
     function field(label,value,type='text'){
       const line=el(box,'label',label);
       const input=el(line,'input');
@@ -485,11 +487,50 @@ export function mountCricket(host,call,admin,account) {
     button(controls,'बंद करें',()=>box.remove());
     league.focus();
   }
+  async function calendar(parent,m){
+    let panel=parent.querySelector('.apiPicker');
+    if(panel){panel.remove();return}
+    panel=el(parent,'div','मैच खोज रहे हैं…','apiPicker');
+    try{
+      const {data}=await call({action:'calendar'});
+      panel.replaceChildren();
+      const choices=data.items.filter(f=>(!m||m.format===f.format)&&!games.some(g=>g.feedId===f.feedId));
+      if(!choices.length)el(panel,'small','कोई नया API मैच उपलब्ध नहीं है।');
+      for(const item of choices){
+        const time=new Date(item.start).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+        const label=item.home+' vs '+item.away+' · '+time+' IST';
+        const b=button(panel,label,()=>{
+          if(!confirm((m?m.name+' को इस मैच से जोड़ें?':'Auto में यह मैच दिखाएँ?')+'\n'+label+'\nDouble एक मिनट पहले, स्लॉट दो ओवर पहले लॉक होंगे। लंबी 8 विकेट पर भी लॉक होगी। सही ओवर के स्कोर पर Coins अपने आप सेटल होंगे।'))return;
+          run(m?{action:'matchMode',automatic:true,matchId:m.id,version:m.version||0,feedId:item.feedId}:{...item,action:'schedule',requestId:crypto.randomUUID()});
+        });
+        b.style.cssText='width:100%;margin:4px 0;text-align:left';
+      }
+    }catch(e){panel.textContent=e.message}
+  }
+  function modeBar(parent,m){
+    const row=el(parent,'div',null,'tabs');
+    if(m.phase!=='completed'){
+      for(const auto of [false,true])button(row,auto?'Auto':'Manual',()=>{
+        if(!!m.automatic===auto)return;
+        if(auto&&!m.feedId){calendar(parent,m);return}
+        if(confirm(auto?'Auto Lock और Score Settlement चालू करें?':'Auto Lock और Settlement रोकें? पहले के लॉक बने रहेंगे।'))run({action:'matchMode',matchId:m.id,version:m.version||0,automatic:auto});
+      },!!m.automatic===auto?'primary':'');
+    }
+    button(row,m.hidden?'दिखाएँ':'छिपाएँ',()=>{
+      if(confirm(m.hidden?'मैच फिर से दिखाएँ?':'मैच छिपाएँ? नई एंट्री और Auto रुकेंगे। पुराने सौदे सुरक्षित रहेंगे।'))run({action:'visibility',matchId:m.id,version:m.version||0});
+    });
+    if(m.automatic&&!m.hidden){
+      el(parent,'small','Double · 1 मिनट पहले  |  Lock · 2 ओवर पहले');
+      if(m.live?.error)el(parent,'small',m.live.error,'alert');
+      else if(!m.live?.ok||Date.now()-m.live.at>75000)el(parent,'small','स्कोर की प्रतीक्षा · ज़रूरत पर Manual चुनें');
+      else for(const r of m.live.innings)el(parent,'small',(r.team===m.teamIds[0]?m.home:m.away)+' · '+r.score+'/'+r.wickets+' ('+r.overs+' ov)');
+    }
+  }
   function matchTools(parent,m){
     const slots=keysOf(m);
     const tools=el(parent,'div',null,'tools');
     const send=action=>run({action,version:m.version||0,matchId:m.id});
-    if(slots.every(k=>m.board[k].state==='ready'))button(tools,'Edit Match',()=>{
+    if(!m.feedId&&slots.every(k=>m.board[k].state==='ready'))button(tools,'Edit Match',()=>{
       if(!parent.querySelector('.editor'))fixtureForm(tools,m);
     });
     if(m.paused||slots.some(k=>m.board[k].state==='open'))button(tools,m.paused?'Resume':'Pause',()=>{
@@ -569,10 +610,11 @@ export function mountCricket(host,call,admin,account) {
       el(info,'small',[m.format||'T20',m.league,...pieces.slice(1)].filter(v=>v&&v.trim().toLowerCase()!==teams.trim().toLowerCase()).join(' · '));
       const openCount=slots.filter(k=>m.board[k].state==='open').length;
       const cancelled=slots.every(k=>m.board[k].state==='cancelled');
-      el(btn,'i',cancelled?'Cancelled':m.phase==='completed'?'Final':m.paused?'Paused':openCount?openCount+' Open':m.phase==='live'?'Live':'Scheduled',m.paused?'paused':m.phase);
+      el(btn,'i',m.hidden?'Hidden':cancelled?'Cancelled':m.phase==='completed'?'Final':m.paused?'Paused':openCount?openCount+' Open':m.phase==='live'?'Live':'Scheduled',m.paused?'paused':m.phase);
       el(btn,'span',show?'▴':'▾');
       if(show){
         const body=el(box,'div',null,'body');
+        if(admin&&canSync)modeBar(body,m);
         if(admin&&m.phase!=='completed')matchTools(body,m);
         if(admin&&canDeleteMatch&&m.phase==='completed'){
           const row=el(body,'div',null,'row');
@@ -716,7 +758,7 @@ export function mountCricket(host,call,admin,account) {
         const row=el(card,'div',null,'row');
         el(row,'strong',title(key,game));
         el(row,'span',game.paused&&state==='open'?'Paused':states[state],game.paused&&state==='open'?'locked':state);
-        if(admin && ['ready','open'].includes(state)) el(card,'small',(Number(key.split('-')[1])-2)+' ओवर पर Manual Lock');
+        if(admin && ['ready','open'].includes(state)) el(card,'small',(Number(key.split('-')[1])-2)+(game.automatic?' ओवर'+(key===longOf(game)?' या 8 विकेट':'')+' पर Auto Lock':' ओवर पर Manual Lock'));
         if(score!=null) el(card,'p',outcome(key,score,game));
         if(state==='cancelled') el(card,'small','रद्द · सभी एंट्री के Coins वापस।');
         if(state==='refunding') el(card,'small','रद्द · Coins वापस हो रहे हैं।');
@@ -800,3 +842,4 @@ export function mountCricket(host,call,admin,account) {
     if(show) run();
   };
 }
+

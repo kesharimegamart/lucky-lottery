@@ -485,7 +485,7 @@ onSnapshot(doc(db,'settings','cricketNotice'),()=>{cricketPanel?.('refresh');if(
 async function showCricket(visible) {
   if (!visible) { cricketPanel?.(false); return; }
   try {
-    const {mountCricket}=await import('./cricket-ui.mjs?v=20');
+    const {mountCricket}=await import('./cricket-ui.mjs?v=21');
     if (!(admin() && !$('cricketView').hidden)) return;
     cricketPanel ??= mountCricket($('cricketHost'),httpsCallable(getFunctions(app,'asia-south1'),'manualCricket'),true);
     cricketPanel(true);
@@ -1022,3 +1022,4 @@ $('loadOlderWallet').onclick = () => loadWalletHistory(false).catch(error => sta
 
 $('saveBtn').onclick=async()=>{if(busy)return;const uid=selected,type=$('action').value,amount=Number($('amount').value);if(!uid||!Number.isSafeInteger(amount)||amount<=0){status('Client चुनें और सही Coins Amount डालें',true);return}const client=directoryClients.find(c=>c.uid===uid);if(!confirm([client?.name,client?.label||uid].filter(Boolean).join(' · ')+'\n'+$('action').selectedOptions[0].textContent+' · '+number(amount)+' Coins?'))return;setBusy(true);try{requireAdmin();const walletRef=doc(db,'walletClients',uid);const txRef=doc(collection(db,'walletClients',uid,'transactions'));await runTransaction(db,async tx=>{const snap=await tx.get(walletRef);if(!snap.exists())throw Error('Wallet नहीं मिला');const w=snap.data();if(!w.active)throw Error('Wallet inactive है');const field=type.startsWith('principal')?'principalCoins':'commissionCoins';const delta=type.endsWith('deduct')?-amount:amount;const next=w[field]+delta;if(!Number.isSafeInteger(next)||next<0)throw Error('अपर्याप्त Coins या सीमा से अधिक');tx.update(walletRef,{[field]:next,lastTransactionId:txRef.id});tx.set(txRef,{type,amount,createdAt:serverTimestamp()})});$('amount').value='';status('Coins और Transaction History दोनों सेव हुए');await loadWallet()}catch(e){status(e.message,true)}finally{setBusy(false)}};
 </script></body></html>
+

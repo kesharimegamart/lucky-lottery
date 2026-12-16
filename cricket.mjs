@@ -181,33 +181,7 @@ export async function cricketAction(db, uid, admin, data) {
   }
   const entering = action === 'enter' || action === 'enterAmount';
   if (!entering) ensure(admin, 'Admin access required','permission-denied');
-  if(action==='deleteMatch'){
-    validId(matchId);
-    const ref=games.doc(matchId);
-    return db.runTransaction(async tx=>{
-      const game=(await tx.get(ref)).data();
-      ensure(game,'मैच नहीं मिला।');
-      if(game.deletedAt)return {ok:true};
-      ensure(game.board && done(game) && (game.version||0)===data.version,'मैच पूरा होने दें और Refresh करें।');
-      const keys=keysOf(game);
-      ensure(keys.length>0,'स्लॉट नहीं मिले।');
-      const jobs=await tx.getAll(...keys.map(k=>jobRef(db,matchId,k)));
-      const now=Date.now();
-      for(const [i,key] of keys.entries()){
-        const job=jobs[i].data();
-        ensure(job?.done && job.matchId===matchId && job.slot===key && Number.isSafeInteger(job.completedAt),'हिसाब पूरा होने की पुष्टि नहीं हुई।');
-        ensure(now-Math.max(job.completedAt,game.board[key].declaredAt||0)>=48*3600000,'अंतिम हिसाब या सुधार के 48 घंटे बाद हटाएँ।');
-      }
-      for(const key of keys){
-        ensure((await tx.get(pending(ref,key).limit(1))).empty,'एंट्री का हिसाब बाकी है।');
-        ensure((await tx.get(ref.collection('adjustments-'+key).where('due','>',0).limit(1))).empty,'बकाया होने पर मैच नहीं हटेगा।');
-      }
-      // Preserve report identity, custom overs and idempotency, discard the board.
-      tx.set(ref,{id:matchId,name:game.name,createdAt:game.createdAt,reportSlots:keys,deletedAt:now,deletedBy:uid});
-      notify(db,tx);
-      return {ok:true};
-    });
-  }
+  if(action==='deleteMatch')return removeBoard(db,uid,matchId,data.version);
   if(action==='audit'){
     validId(matchId);ensure(validSlot(slot),'Invalid slot');
     const ref=games.doc(matchId);
@@ -413,4 +387,38 @@ export async function settleJob(db, ref) {
     tx.update(ref,{done:true,completedAt:Date.now()});
   });
   return {ok:true};
+}
+
+
+import {backup,day,held} from './cleanup-backup.mjs';
+export async function removeBoard(db,uid,matchId,version,policy){
+    const games=db.collection('cricketMatches'),data={version};
+    validId(matchId);
+    const ref=games.doc(matchId);
+    return db.runTransaction(async tx=>{
+      const snap=await tx.get(ref),game=snap.data();
+      if(policy)await policy.check(tx);
+      ensure(game,'मैच नहीं मिला।');
+      if(game.deletedAt)return {ok:true,skipped:true};
+      ensure(!held(game) && game.board && !Object.values(game.board).some(held) && done(game) && (game.version||0)===data.version,'मैच पूरा होने दें और Refresh करें।');
+      const keys=keysOf(game);
+      ensure(keys.length>0,'स्लॉट नहीं मिले।');
+      const jobs=await tx.getAll(...keys.map(k=>jobRef(db,matchId,k)));
+      const now=Date.now();
+      for(const [i,key] of keys.entries()){
+        const job=jobs[i].data();
+        ensure(job?.done && job.matchId===matchId && job.slot===key && Number.isSafeInteger(job.completedAt),'हिसाब पूरा होने की पुष्टि नहीं हुई।');
+        ensure(now-Math.max(job.completedAt,game.board[key].declaredAt||0)>=(policy?3:2)*day,'अंतिम हिसाब या सुधार के 48 घंटे बाद हटाएँ।');
+      }
+      for(const key of keys){
+        ensure((await tx.get(pending(ref,key).limit(1))).empty,'एंट्री का हिसाब बाकी है।');
+        ensure((await tx.get(ref.collection('adjustments-'+key).where('due','>',0).limit(1))).empty,'बकाया होने पर मैच नहीं हटेगा।');
+      }
+      if(policy?.preview)return {ok:true};
+      backup(db,tx,[snap],now);
+      // Preserve report identity, custom overs and idempotency, discard the board.
+      tx.set(ref,{id:matchId,name:game.name,createdAt:game.createdAt,lastFinalAt:Math.max(...jobs.map((j,i)=>Math.max(j.data().completedAt,game.board[keys[i]].declaredAt||0))),reportSlots:keys,deletedAt:now,deletedBy:uid});
+      notify(db,tx);
+      return {ok:true};
+    });
 }

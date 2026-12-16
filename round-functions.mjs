@@ -250,7 +250,14 @@ export const closeInactiveWallets = onSchedule({
 });
 
 import { cricketAction, settleJob } from './cricket.mjs';
-export const manualCricket = onCall({...options, timeoutSeconds:300}, request => {
+import {defineSecret} from 'firebase-functions/params';
+import {fixtures,sync,publicScores} from './cricket-sync.mjs';
+const sportKey=defineSecret('SPORTMONKS_TOKEN');
+export const manualCricket = onCall({...options,secrets:[sportKey], timeoutSeconds:300}, request => {
+  if(request.data?.action==='calendar'){
+    requireUser(request,true);
+    return execute(async()=>({items:await fixtures(db,sportKey)}));
+  }
   if(request.data?.action==='publicResults')return execute(()=>cricketAction(db,null,false,{action:'publicResults'}));
   const uid = requireUser(request);
   return execute(() => cricketAction(db, uid, uid === adminUid, request.data || {}));
@@ -269,54 +276,12 @@ export const dailyStorageCleanup=onSchedule({
   region:options.region,schedule:'0 2 * * *',timeZone:'Asia/Kolkata',timeoutSeconds:540,memory:'512MiB',maxInstances:1
 },async()=>{await nightlyCleanup(db)});
 
-import {defineSecret} from 'firebase-functions/params';
-const sportKey=defineSecret('SPORTMONKS_TOKEN');
-function scoreRows(data){
-  return data.filter(m=>[3,5,10].includes(Number(m.league_id))&&m.localteam?.name&&m.visitorteam?.name).slice(0,12).map(m=>({
-    league:({3:'T20 International',5:'Big Bash League',10:'CSA T20 Challenge'})[m.league_id],
-    status:String(m.status||'').slice(0,36),
-    teams:[m.localteam,m.visitorteam].map(team=>{
-      const line=(Array.isArray(m.runs)?m.runs:[]).find(r=>r.team_id!=null&&Number(r.team_id)===Number(team.id));
-      const score=line&&/^\d{1,4}$/.test(line.score)&&/^\d{1,2}$/.test(line.wickets)
-        ?line.score+'/'+line.wickets+(/^\d{1,3}(\.\d)?$/.test(line.overs)?' ('+line.overs+' ov)':''):'—';
-      return {name:String(team.name).slice(0,60),score};
-    })
-  }));
-}
-let recentScores,readingScores;
-async function readScores(){
-  const ref=db.doc('sportsCache/cricket');
-  const lock=await db.runTransaction(async tx=>{
-    const row=(await tx.get(ref)).data()||{},now=Date.now();
-    if(row.next>now)return {cached:row.at&&(!row.ok||row.at+30000>=row.next)?row:{ok:false,next:now+2000}};
-    tx.set(ref,{next:now+30000},{merge:true});return {now};
-  });
-  if(lock.cached){
-    if(lock.cached.at)return lock.cached;
-    await new Promise(resolve=>setTimeout(resolve,1500));
-    const latest=(await ref.get()).data();
-    return latest?.at?latest:lock.cached;
+
+export const cricketLiveScore=firebaseCall({...options,timeoutSeconds:20},()=>publicScores(db));
+export const cricketSync=onSchedule({region:options.region,schedule:'* * * * *',secrets:[sportKey],maxInstances:1,timeoutSeconds:90,retryCount:0},async()=>{
+  const start=Date.now();
+  if(await sync(db,sportKey)){
+    await new Promise(resolve=>setTimeout(resolve,Math.max(0,30000-(Date.now()-start))));
+    await sync(db,sportKey);
   }
-  const row={next:lock.now+30000,at:lock.now,matches:[],ok:false};
-  try{
-    const url=new URL('https://cricket.sportmonks.com/api/v2.0/livescores');
-    url.searchParams.set('include','localteam,visitorteam,runs');
-    url.searchParams.set('api_token',sportKey.value().trim());
-    const res=await fetch(url,{signal:AbortSignal.timeout(8000),redirect:'error'});
-    if(!res.ok){console.warn('Score feed HTTP',res.status);row.next=lock.now+(res.status===429?600000:120000)}
-    else{
-      const body=await res.json();
-      if(!Array.isArray(body.data))throw Error();
-      row.matches=scoreRows(body.data);row.ok=true;
-    }
-  }catch{row.next=lock.now+90000;console.warn('Score feed unavailable')}
-  await ref.set(row);return row;
-}
-export const cricketLiveScore=firebaseCall({...options,secrets:[sportKey],timeoutSeconds:20},async()=>{
-  if(!recentScores||recentScores.next<=Date.now()){
-    readingScores??=readScores().finally(()=>{readingScores=null});
-    recentScores=await readingScores;
-  }
-  const {ok,at,matches}=recentScores;
-  return ok&&Date.now()-at<90000?{ok:true,at,matches}:{ok:false};
 });

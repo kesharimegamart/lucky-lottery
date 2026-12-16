@@ -258,3 +258,13 @@ export const manualCricket = onCall({...options, timeoutSeconds:300}, request =>
 export const settleCricket = onDocumentCreated({
   region:options.region, document:'cricketJobs/{jobId}', retry:true, timeoutSeconds:540,
 }, event => settleJob(db,event.data.ref));
+
+
+import {cleanupAdmin,nightlyCleanup} from './storage-cleanup.mjs';
+export const manageStorage=onCall({...options,timeoutSeconds:540,memory:'512MiB'},request=>{
+  requireUser(request,true);
+  return execute(()=>cleanupAdmin(db,request.data||{}));
+});
+export const dailyStorageCleanup=onSchedule({
+  region:options.region,schedule:'0 2 * * *',timeZone:'Asia/Kolkata',timeoutSeconds:540,memory:'512MiB',maxInstances:1
+},async()=>{await nightlyCleanup(db)});

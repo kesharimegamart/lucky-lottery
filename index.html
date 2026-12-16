@@ -570,7 +570,7 @@ main.wrap{padding:8px 10px calc(77px + env(safe-area-inset-bottom,0px));gap:8px;
 <div class="result-ticker"><span class="ticker-label">📢 LIVE RESULTS</span><div class="ticker-window"><span class="ticker-content" id="resultTicker">आज के रिजल्ट लोड हो रहे हैं…</span></div></div>
 <section class="recent-panel" aria-label="आज के अंतिम पाँच रिजल्ट"><div class="recent-head"><strong>📊 Last 5 Results</strong><a href="#today-results">पूरा रिजल्ट देखें ›</a></div><div class="recent-list" id="recentResults"><div class="recent-empty">रिजल्ट लोड हो रहे हैं…</div></div></section>
 
-<section id="liveBoard" hidden aria-label="Cricket"></section>
+<section id="liveBoard" aria-label="Cricket" hidden></section>
 <details id="matchResults" hidden><summary>🏏 क्रिकेट रिज़ल्ट</summary><div aria-live="polite"></div></details>
 <section class="color-ranges" id="colorRanges" aria-label="Colour categories"><h2>COLOUR CATEGORIES <span class="virtual-rate-unit">Virtual Points</span></h2><div class="color-range-grid"><a class="range-card range-red-card" data-color="red" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=red#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>RED</strong><small>001–500</small><span class="virtual-rate">110 → 200</span></a><a class="range-card range-green-card" data-color="green" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=green#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>GREEN</strong><small>501–999 + 000</small><span class="virtual-rate">110 → 200</span></a></div></section>
 <section class="number-ranges" id="numberRanges" aria-label="Number categories"><h2>NUMBER CATEGORIES <span class="virtual-rate-unit">Virtual Points</span></h2><div class="number-range-grid"><a class="range-card range-small" data-range="SMALL" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=small#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>SMALL</strong><small>001–250</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a><a class="range-card range-medium" data-range="MEDIUM" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=medium#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>MEDIUM</strong><small>251–500</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a><a class="range-card range-big" data-range="BIG" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=big#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>BIG</strong><small>501–750</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a><a class="range-card range-bigger" data-range="BIGGER" href="./client.html?v=wallet1213r1&amp;view=round&amp;pick=bigger#clientRoundEntry" style="text-decoration:none;color:inherit"><strong>BIGGER</strong><small>751–999<br>+ 000</small><span class="virtual-rate" aria-label="110 virtual coins to 400 virtual points">110 → 400</span></a></div></section>
@@ -707,17 +707,38 @@ const mount=import('./home-sheet.mjs?v=18').then(({mountSheet})=>{
   document.removeEventListener('click',waitForPanel,true);
   pendingTap?.click();pendingTap=null;
 });
-import {styles,tile,watchScores} from './score-cards.mjs?v=1';
+import {styles,tile,watchScores,fromGame} from './score-cards.mjs?v=2';
 const scoreHost=document.getElementById('liveBoard');
 const styleCards=document.createElement('style');styleCards.textContent=styles;document.head.append(styleCards);
 let scoreRead,latestScores=[];
-function displayScores(rows){
- latestScores=rows;
- const cards=rows.map(m=>{
-  const match=m.id?m:quickMatches.find(g=>g.home===m.teams[0].name&&g.away===m.teams[1].name&&!g.hidden&&g.phase!=='completed');
-  return tile({...m,id:match?.id},!!match?.id);
- });
- scoreHost.replaceChildren(...cards);scoreHost.hidden=!cards.length;
+let selectedScore='',scoreError=false;
+function displayScores(rows,failed=false){
+ latestScores=rows;scoreError=failed;
+ const visible=quickMatches.filter(m=>m.home&&m.away&&!m.hidden&&!m.paused&&m.phase!=='completed'&&m.start>Date.now()-39600000);
+ const items=rows.length?rows:visible.map(fromGame).sort((a,b)=>Number(a.upcoming)-Number(b.upcoming)||a.start-b.start);
+ scoreHost.replaceChildren();scoreHost.hidden=false;
+ if(!items.length){
+  const msg=document.createElement('a');msg.href=failed?'./client.html#cricketView':'#matchResults';
+  msg.textContent=failed?'🏏  क्रिकेट  ·  स्कोर की प्रतीक्षा  →':'🏏  क्रिकेट  ·  अभी कोई लाइव मैच नहीं  ›';
+  msg.style.cssText='display:block;background:#062e24;border:1px solid #b59351;padding:12px;border-radius:12px;color:#ffe6ab;text-decoration:none;font-weight:700';
+  if(!failed)msg.onclick=()=>{resultBox.hidden=false;resultBox.open=true};
+  scoreHost.append(msg);return;
+ }
+ const track=document.createElement('div');track.className='scTrack';
+ const dots=document.createElement('div');dots.className='scDots';
+ for(const m of items){
+  track.append(tile(m,!!m.id));
+  dots.append(document.createElement('span'));
+ }
+ scoreHost.append(track);
+ if(items.length>1)scoreHost.append(dots);
+ const mark=i=>{
+  selectedScore=items[i]?.id||'';
+  Array.from(dots.children).forEach((dot,j)=>dot.className=i===j?'on':'');
+ };
+ const start=Math.max(0,items.findIndex(m=>m.id===selectedScore));
+ track.scrollLeft=start*(track.clientWidth+10);mark(start);
+ track.onscroll=()=>{if(track.isConnected)mark(Math.round(track.scrollLeft/(track.clientWidth+10)))};
 }
 const refreshBoard=watchScores(scoreHost,async()=>{
  if(!scoreRead){
@@ -773,7 +794,7 @@ async function updateCricketBanner(){
   const {data}=await httpsCallable(getFunctions(clientApp,'asia-south1'),'manualCricket')({action:'view'});
   if(version!==cricketVersion)return;
   quickMatches=data.matches||[];quickSheet?.updateMatches(quickMatches);
-  if(latestScores.some(m=>!m.id))displayScores(latestScores);
+  if(!latestScores.length)displayScores(latestScores,scoreError);
  }catch{}
 }
 onSnapshot(doc(db,'settings','cricketNotice'),{includeMetadataChanges:true},snap=>{
@@ -835,7 +856,7 @@ function clearPreviousId(user){
 }
 onAuthStateChanged(homeAuth,user=>{
   clearPreviousId(user);
-  quickWallet=null;quickMatches=[];quickSheet?.login(user);
+  quickWallet=null;quickMatches=[];quickSheet?.login(user);if(scoreHost.childElementCount&&!latestScores.length)displayScores([],scoreError);
   watchHomeWallet(user);
   updateCricketBanner();
 },showHomeLogin);

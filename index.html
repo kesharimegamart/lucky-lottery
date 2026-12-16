@@ -707,7 +707,7 @@ const mount=import('./home-sheet.mjs?v=18').then(({mountSheet})=>{
   document.removeEventListener('click',waitForPanel,true);
   pendingTap?.click();pendingTap=null;
 });
-import {styles,tile,watchScores,fromGame} from './score-cards.mjs?v=2';
+import {styles,tile,watchScores,fromGame} from './score-cards.mjs?v=3';
 const scoreHost=document.getElementById('liveBoard');
 const styleCards=document.createElement('style');styleCards.textContent=styles;document.head.append(styleCards);
 let scoreRead,latestScores=[];
@@ -772,6 +772,10 @@ async function loadMatchResults(){
     for(const m of results){
       const box=document.createElement('details'),name=document.createElement('summary');
       name.textContent=(m.format?m.format+' · ':'')+m.name;box.append(name);area.append(box);
+      for(const team of m.final||[]){
+        const row=document.createElement('p'),value=document.createElement('strong');
+        row.textContent=team.name;value.textContent=team.score;row.append(value);box.append(row);
+      }
       for(const {slot,score} of m.scores){
         const [side,overs]=slot.split('-'),row=document.createElement('p'),value=document.createElement('strong');
         row.textContent=(side==='1'?'पहली':'दूसरी')+' पारी · '+overs+' ओवर';

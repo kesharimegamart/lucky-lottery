@@ -539,7 +539,7 @@ function renderReport(){
   total.insertCell().textContent='कुल ('+list.length+')';amounts(total,list);
 }
 $('reportFilter').oninput=renderReport;
-import('./storage-ui.mjs?v=1').then(({storagePanel})=>storagePanel($('storageTools'),httpsCallable(getFunctions(app,'asia-south1'),'manageStorage',{timeout:540000}),admin)).catch(()=>{$('storageTools').textContent='डेटा सफ़ाई के लिए पेज दोबारा खोलें।'});
+import('./storage-ui.mjs?v=2').then(({storagePanel})=>storagePanel($('storageTools'),httpsCallable(getFunctions(app,'asia-south1'),'manageStorage',{timeout:540000}),admin)).catch(()=>{$('storageTools').textContent='डेटा सफ़ाई के लिए पेज दोबारा खोलें।'});
 for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{
   $('clientSearch').value='';$('clientStatusFilter').value=b.dataset.filter;
   expandedClientUid='';renderClientList();showAdminScreen('clients');

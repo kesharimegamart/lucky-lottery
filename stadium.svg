@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180" preserveAspectRatio="none">
+<defs>
+<radialGradient id="sky"><stop stop-color="#dcad4d" stop-opacity=".48"/><stop offset="1" stop-color="#18442c" stop-opacity="0"/></radialGradient>
+<radialGradient id="lamp"><stop stop-color="#fffef0"/><stop offset=".21" stop-color="#ffdb70" stop-opacity=".68"/><stop offset="1" stop-color="#ffc958" stop-opacity="0"/></radialGradient>
+<linearGradient id="grass" x2="0" y2="1"><stop stop-color="#b3c842"/><stop offset=".16" stop-color="#538417"/><stop offset=".59" stop-color="#174a1b"/><stop offset="1" stop-color="#012216"/></linearGradient>
+<pattern id="crowd" width="13" height="7" patternUnits="userSpaceOnUse"><path stroke="#fcc75b" d="M1 2h2m6 3h1"/><path stroke="#fffbd0" d="M6 1h1M2 6h1"/></pattern>
+<g id="lights"><path stroke="#97a274" stroke-width="3" d="M44 113V44"/><ellipse fill="url(#lamp)" cx="44" cy="46" rx="91" ry="65"/><path d="M23 35l42 7M23 41l42 7M23 47l42 7" stroke="#fffbd3" stroke-dasharray="5 2" stroke-width="4"/></g>
+</defs>
+<ellipse fill="url(#sky)" cx="360" cy="104" rx="500" ry="100"/>
+<path fill="#0b221a" stroke="#e0b55a" d="M0 66Q360 124 720 66V138H0Z"/>
+<path fill="url(#crowd)" opacity=".68" d="M0 71Q360 125 720 71V138H0Z"/>
+<path fill="none" stroke="#bc8942" stroke-width="2" d="M0 92Q360 128 720 92"/>
+<use href="#lights"/><use href="#lights" transform="translate(720 0) scale(-1 1)"/>
+<ellipse cx="360" cy="174" rx="518" ry="58" fill="url(#grass)" stroke="#ffdb80"/>
+<path d="M341 129h38l20 30h-78Z" fill="#d7bf75" opacity=".62"/><path stroke="#fffadc" d="M339 132h42m-58 23h74"/>
+</svg>

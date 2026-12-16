@@ -31,7 +31,7 @@ export const styles=`
 const previous=new Map();
 export function tile(m,link){
  const node=document.createElement(link?'a':'div');
- if(link)node.href='./client.html?v=cards2&match='+encodeURIComponent(m.id)+'#cricketView';
+ if(link)node.href='./client.html?v=cards3&match='+encodeURIComponent(m.id)+'#cricketView';
  node.className='scoreTile';
  function add(parent,tag,text,cls=''){
   const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e;
@@ -84,7 +84,7 @@ export function tile(m,link){
  }
  const foot=add(node,'div','','scFoot');
  add(foot,'span',m.upcoming?'आगामी मैच':wait?'स्कोर की प्रतीक्षा':end?m.status:second?'दूसरी पारी':first?'पहली पारी':m.status||'');
- if(link)add(foot,'span','स्लॉट देखें  →','scGo');
+ if(link)add(foot,'span',m.slotsDone?'रिज़ल्ट देखें  →':'स्लॉट देखें  →','scGo');
  return node;
 }
 export function fromGame(m){

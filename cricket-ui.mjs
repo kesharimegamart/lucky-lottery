@@ -1,3 +1,4 @@
+import {styles as scoreStyles,tile,watchScores} from './score-cards.mjs?v=1';
 import {slotKeys,keysOf,longOf} from './cricket-formats.mjs';
 const states = {ready:'Closed',open:'Open',locked:'Locked',settling:'Settling',refunding:'Refunding',cancelled:'Cancelled',result:'Result'};
 import {picker,sendPicks} from './double-picks.mjs?v=18';
@@ -116,9 +117,9 @@ function el(parent,tag,text,cls) {
   parent.append(node);
   return node;
 }
-export function mountCricket(host,call,admin,account) {
+export function mountCricket(host,call,admin,account,scoreApp) {
   const root=host.attachShadow({mode:'open'});
-  el(root,'style',css);
+  el(root,'style',css+scoreStyles);
   const header=el(root,'header');
   const heading=el(header,'h3',admin?'Cricket':'मैच');
   const notice=el(root,'output');
@@ -614,6 +615,15 @@ export function mountCricket(host,call,admin,account) {
       el(btn,'span',show?'▴':'▾');
       if(show){
         const body=el(box,'div',null,'body');
+        if(!admin&&m.phase!=='completed'){
+          const liveHost=el(body,'div',null,'liveSelected');
+          const cached=lastRows.find(r=>r.id===m.id&&Date.now()-r.at<75000);
+          if(cached)liveHost.append(tile(cached,false));
+          else if(m.live?.ok&&Date.now()-m.live.at<75000)liveHost.append(tile({league:m.league,teams:[m.home,m.away].map((name,i)=>{
+            const r=m.live.innings.find(r=>r.team===m.teamIds[i]);
+            return {name,score:r?r.score+'/'+r.wickets+' ('+r.overs+' ov)':'—'};
+          })},false));
+        }
         if(admin&&canSync)modeBar(body,m);
         if(admin&&m.phase!=='completed')matchTools(body,m);
         if(admin&&canDeleteMatch&&m.phase==='completed'){
@@ -780,6 +790,23 @@ export function mountCricket(host,call,admin,account) {
         }
         if(state!=='ready')orders(card,m,key);
       }
+  }
+  let lastRows=[];
+  if(!admin){
+    let read;
+    watchScores(root,async()=>{
+      if(!read){
+        const {getFunctions,httpsCallable}=await import('https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js');
+        read=httpsCallable(getFunctions(scoreApp,'asia-south1'),'cricketLiveScore');
+      }
+      return read({});
+    },rows=>{
+      lastRows=rows;
+      const host=root.querySelector('.liveSelected');
+      if(!host)return;
+      const m=rows.find(r=>r.id===opened);
+      host.replaceChildren(...(m?[tile(m,false)]:[]));
+    },()=>active&&!!opened&&!!root.querySelector('.liveSelected'));
   }
   function render() {
     content.replaceChildren();

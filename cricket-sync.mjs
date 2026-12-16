@@ -97,13 +97,21 @@ export async function sync(db,key){
   return true;
 }
 export async function publicScores(db){
-  const matches=[];
-  for(const d of (await db.collection('cricketMatches').where('linked','==',true).get()).docs){
+  const matches=[],now=Date.now();
+  const dbMatches=db.collection('cricketMatches');
+  const [linked,scheduled]=await Promise.all([dbMatches.where('linked','==',true).get(),dbMatches.where('start','>=',now-11*3600000).get()]);
+  for(const d of new Map([...linked.docs,...scheduled.docs].map(d=>[d.id,d])).values()){
     const m=d.data(),live=m.live;
-    if(!active(m)||!live?.ok||Date.now()-live.at>75000)continue;
-    matches.push({league:m.league,status:live.status,at:live.at,teams:[m.home,m.away].map((name,i)=>{
+    if(!m.board||m.hidden||m.deletedAt||m.paused||!m.home||!m.away||!Number.isFinite(m.start)||!Object.values(m.board).some(s=>!s.archived&&!finished(s)))continue;
+    if(m.start>now||!m.feedId){
+      matches.push({id:d.id,start:m.start,upcoming:m.start>now,league:m.league||m.format||'Cricket',at:now,teams:[m.home,m.away].map(name=>({name}))});
+      continue;
+    }
+    if(!active(m)||!live?.ok||now-live.at>75000)continue;
+    matches.push({id:d.id,start:m.start,upcoming:false,league:m.league,status:live.status,at:live.at,teams:[m.home,m.away].map((name,i)=>{
       const r=live.innings.find(r=>r.team===m.teamIds[i]);return {name,score:r?r.score+'/'+r.wickets+' ('+r.overs+' ov)':'—'};
     })});
   }
+  matches.sort((a,b)=>Number(a.upcoming)-Number(b.upcoming)||a.start-b.start);
   return {ok:true,at:matches.length?Math.min(...matches.map(m=>m.at)):Date.now(),matches};
 }

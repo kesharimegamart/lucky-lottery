@@ -1,4 +1,4 @@
-import {styles as scoreStyles,tile,watchScores} from './score-cards.mjs?v=1';
+import {styles as scoreStyles,tile,watchScores,fromGame} from './score-cards.mjs?v=2';
 import {slotKeys,keysOf,longOf} from './cricket-formats.mjs';
 const states = {ready:'Closed',open:'Open',locked:'Locked',settling:'Settling',refunding:'Refunding',cancelled:'Cancelled',result:'Result'};
 import {picker,sendPicks} from './double-picks.mjs?v=18';
@@ -618,11 +618,7 @@ export function mountCricket(host,call,admin,account,scoreApp) {
         if(!admin&&m.phase!=='completed'){
           const liveHost=el(body,'div',null,'liveSelected');
           const cached=lastRows.find(r=>r.id===m.id&&Date.now()-r.at<75000);
-          if(cached)liveHost.append(tile(cached,false));
-          else if(m.live?.ok&&Date.now()-m.live.at<75000)liveHost.append(tile({league:m.league,teams:[m.home,m.away].map((name,i)=>{
-            const r=m.live.innings.find(r=>r.team===m.teamIds[i]);
-            return {name,score:r?r.score+'/'+r.wickets+' ('+r.overs+' ov)':'—'};
-          })},false));
+          liveHost.append(tile(cached||fromGame(m),false));
         }
         if(admin&&canSync)modeBar(body,m);
         if(admin&&m.phase!=='completed')matchTools(body,m);
@@ -805,7 +801,8 @@ export function mountCricket(host,call,admin,account,scoreApp) {
       const host=root.querySelector('.liveSelected');
       if(!host)return;
       const m=rows.find(r=>r.id===opened);
-      host.replaceChildren(...(m?[tile(m,false)]:[]));
+      const current=games.find(g=>g.id===opened);
+      if(m||current)host.replaceChildren(tile(m||fromGame(current),false));
     },()=>active&&!!opened&&!!root.querySelector('.liveSelected'));
   }
   function render() {

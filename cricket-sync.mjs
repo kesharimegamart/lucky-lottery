@@ -1,0 +1,109 @@
+import {HttpsError} from 'firebase-functions/v2/https';
+const leagues={3:'T20 International',5:'Big Bash League',10:'CSA T20 Challenge'};
+const finished=s=>['cancelled','result','settling','refunding'].includes(s.state);
+const active=m=>m?.board&&!m.hidden&&!m.paused&&m.feedId&&Object.values(m.board).some(s=>!finished(s));
+const invalid=message=>{throw new HttpsError('failed-precondition',message)};
+async function get(path,params,key){
+  const url=new URL('https://cricket.sportmonks.com/api/v2.0/'+path);
+  for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
+  url.searchParams.set('api_token',key.value().trim());
+  let res;
+  try{res=await fetch(url,{signal:AbortSignal.timeout(9000),redirect:'error'})}catch{invalid('Sportmonks कनेक्शन जाँचें।')}
+  if(!res.ok)invalid('Sportmonks HTTP '+res.status);
+  const body=await res.json().catch(()=>null);
+  if(!Array.isArray(body?.data))invalid('Sportmonks डेटा उपलब्ध नहीं है।');
+  return body.data;
+}
+export async function fixtures(db,key){
+  const ref=db.doc('sportsCache/calendar'),now=Date.now(),prev=(await ref.get()).data();
+  if(prev?.at>now-300000)return prev.items;
+  const date=n=>new Date(now+n*86400000).toISOString().slice(0,10);
+  const rows=await get('fixtures',{'filter[starts_between]':date(-1)+','+date(4),include:'localteam,visitorteam'},key);
+  const items=rows.filter(f=>(leagues[f.league_id]||f.type==='ODI')&&f.localteam?.name&&f.visitorteam?.name&&Number.isSafeInteger(f.id)&&Date.parse(f.starting_at)>now-10*3600000&&!/finished|abandon|cancel/i.test(f.status)).map(f=>({
+    feedId:f.id,league:leagues[f.league_id]||'ODI',home:f.localteam.name,away:f.visitorteam.name,start:Date.parse(f.starting_at),
+    teamIds:[f.localteam.id,f.visitorteam.id],format:f.type==='ODI'?'ODI':'T20'
+  })).sort((a,b)=>a.start-b.start);
+  await ref.set({at:now,items});return items;
+}
+function cutoff(m,slot,live){
+  const [side,n]=slot.split('-').map(Number);
+  return live.innings.some(r=>r.side>side||(r.side===side&&(r.overs>=n-2||(slot===m.longSlot&&r.wickets>=8))));
+}
+export function blocked(m,slot,market,now){
+  if(m.hidden)return true;
+  if(!m.automatic)return false;
+  if(market==='double'&&(now>=m.start-60000||m.started))return true;
+  if(now<m.start-60000&&!m.started)return false;
+  if(!m.live?.ok||now-m.live.at>75000||m.live.at<m.start-120000)return true;
+  return cutoff(m,slot,m.live);
+}
+function parse(m,f,at){
+  if(!f||f.id!==m.feedId||!Array.isArray(f.runs)||!m.teamIds?.every(id=>[f.localteam_id,f.visitorteam_id].includes(id)))return {at,ok:false};
+  const innings=f.runs.map(r=>({side:Number(String(r.inning).replace(/^S/,'')),team:r.team_id,score:r.score,wickets:r.wickets,overs:Number(r.overs)}));
+  const limit=m.format==='ODI'?50:20;
+  const status=String(f.status||'');
+  if(!innings.length||innings.length>2||/abandon|cancel|postpon|interrupt|rain|delay|super|reduc/i.test(status)||(Number(f.rpc_overs)>0&&Number(f.rpc_overs)<limit)||f.runs.some(r=>!/^S?[12]$/.test(String(r.inning))||r.overs==null||r.overs==='')||
+    new Set(innings.map(r=>r.team)).size!==innings.length||
+    innings.some(r=>![1,2].includes(r.side)||!m.teamIds.includes(r.team)||!Number.isSafeInteger(r.score)||r.score<0||r.score>999||!Number.isInteger(r.wickets)||r.wickets<0||r.wickets>10||!/^\d+(\.[0-5])?$/.test(String(r.overs))||r.overs>limit)||
+    !innings.some(r=>r.side===1)||new Set(innings.map(r=>r.side)).size!==innings.length)return {at,ok:false};
+  return {at,ok:true,status,innings};
+}
+export function advance(m,f,now){
+  const live=parse(m,f,now),patch={live},jobs=[];
+  if(!m.automatic)return {patch,jobs};
+  if(live.ok)patch.started=true;
+  for(const [slot,s] of Object.entries(m.board)){
+    if(finished(s))continue;
+    const [side,n]=slot.split('-').map(Number),next={...s};
+    const row=live.innings?.find(r=>r.side===side);
+    if(slot===m.longSlot&&(m.started||now>=m.start-60000||live.ok))next.doubleLocked=true;
+    if(live.ok&&cutoff(m,slot,live)&&['ready','open'].includes(s.state)){
+      next.state='locked';next.lockedAt=now;
+    }
+    if(next.state==='locked'&&row?.overs===n&&s.state==='locked'&&s.lockedAt<now){
+      next.state='settling';next.score=row.score;next.declaredAt=now;next.admin='auto';
+      jobs.push({matchId:m.id,slot,score:row.score,done:false});
+    }
+    if(JSON.stringify(next)!==JSON.stringify(s))patch['board.'+slot]=next;
+  }
+  return {patch,jobs};
+}
+export async function sync(db,key){
+  const now=Date.now();
+  const matches=(await db.collection('cricketMatches').where('linked','==',true).get()).docs.filter(d=>{
+    const m=d.data();return active(m)&&now>=m.start-10*60000&&now<m.start+11*3600000
+  });
+  if(!matches.length)return false;
+  const cache=db.doc('sportsCache/clock');
+  if(!await db.runTransaction(async tx=>{
+    if((await tx.get(cache)).get('next')>now)return false;
+    tx.set(cache,{next:now+29000});return true;
+  }))return true;
+  let feed=[],error='';
+  try{feed=await get('livescores',{include:'runs'},key)}
+  catch(e){error=e instanceof HttpsError?e.message:'API error';await cache.set({next:now+(error.includes('429')?600000:120000)})}
+  await Promise.all(matches.map(d=>db.runTransaction(async tx=>{
+    const m=(await tx.get(d.ref)).data();
+    if(!active(m)||m.feedId!==d.get('feedId')||m.live?.at>=now)return;
+    const {patch,jobs}=advance(m,feed.find(f=>f.id===m.feedId),now);
+    if(error)patch.live.error=error;
+    for(const job of jobs)tx.create(db.collection('cricketJobs').doc(m.id+'_'+job.slot),job);
+    const changed=Object.keys(patch).length>1&&Object.keys(patch).some(k=>k.startsWith('board.'));
+    if(changed)patch.version=(m.version||0)+1;
+    if(changed||!!m.live?.ok!==patch.live.ok||m.live?.error!==error&&error)tx.set(db.doc('settings/cricketNotice'),{updatedAt:new Date()});
+    if(Object.values(m.board).every((s,i)=>finished(patch['board.'+Object.keys(m.board)[i]]||s)))patch.linked=false;
+    tx.update(d.ref,patch);
+  })));
+  return true;
+}
+export async function publicScores(db){
+  const matches=[];
+  for(const d of (await db.collection('cricketMatches').where('linked','==',true).get()).docs){
+    const m=d.data(),live=m.live;
+    if(!active(m)||!live?.ok||Date.now()-live.at>75000)continue;
+    matches.push({league:m.league,status:live.status,at:live.at,teams:[m.home,m.away].map((name,i)=>{
+      const r=live.innings.find(r=>r.team===m.teamIds[i]);return {name,score:r?r.score+'/'+r.wickets+' ('+r.overs+' ov)':'—'};
+    })});
+  }
+  return {ok:true,at:matches.length?Math.min(...matches.map(m=>m.at)):Date.now(),matches};
+}

@@ -1,4 +1,4 @@
-import {styles as scoreStyles,tile,watchScores,fromGame} from './score-cards.mjs?v=2';
+import {styles as scoreStyles,tile,watchScores,fromGame} from './score-cards.mjs?v=3';
 import {slotKeys,keysOf,longOf} from './cricket-formats.mjs';
 const states = {ready:'Closed',open:'Open',locked:'Locked',settling:'Settling',refunding:'Refunding',cancelled:'Cancelled',result:'Result'};
 import {picker,sendPicks} from './double-picks.mjs?v=18';
@@ -615,7 +615,10 @@ export function mountCricket(host,call,admin,account,scoreApp) {
       el(btn,'span',show?'▴':'▾');
       if(show){
         const body=el(box,'div',null,'body');
-        if(!admin&&m.phase!=='completed'){
+        if(!admin&&m.finalInnings?.length){
+          for(const r of m.finalInnings)el(body,'p',(m.teamIds[0]===r.team?m.home:m.away)+' · '+r.score+'/'+r.wickets+' ('+r.overs+' ov)');
+        }
+        if(!admin&&!m.scoreEndedAt&&m.phase!=='completed'){
           const liveHost=el(body,'div',null,'liveSelected');
           const cached=lastRows.find(r=>r.id===m.id&&Date.now()-r.at<75000);
           liveHost.append(tile(cached||fromGame(m),false));

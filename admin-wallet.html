@@ -293,6 +293,7 @@ for(const file of ['app','auth','firestore','functions']){
 <button id="adminSecurity" class="mini" type="button">Admin सुरक्षा · ईमेल और 2FA</button>
 </section>
 <section id="reportsView" hidden>
+<details class="card" id="storageTools"></details>
 <div id="gameReport"></div>
 <div class="card"><div class="bar"><h2>Reports</h2><button class="mini" id="reportsRefresh">↻ Refresh</button></div>
 <div class="toolsRow"><button id="goMatches">मैच रिपोर्ट</button><a class="mini" href="./admin.html?v=desk13#entries">राउंड के सौदे</a><button class="mini" data-admin-screen="cricket">Cricket</button></div></div>
@@ -538,6 +539,7 @@ function renderReport(){
   total.insertCell().textContent='कुल ('+list.length+')';amounts(total,list);
 }
 $('reportFilter').oninput=renderReport;
+import('./storage-ui.mjs?v=1').then(({storagePanel})=>storagePanel($('storageTools'),httpsCallable(getFunctions(app,'asia-south1'),'manageStorage',{timeout:540000}),admin)).catch(()=>{$('storageTools').textContent='डेटा सफ़ाई के लिए पेज दोबारा खोलें।'});
 for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{
   $('clientSearch').value='';$('clientStatusFilter').value=b.dataset.filter;
   expandedClientUid='';renderClientList();showAdminScreen('clients');

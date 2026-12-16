@@ -3,7 +3,7 @@ export function storagePanel(host,invoke,isAdmin){
   el('summary','Storage Management · डेटा सफ़ाई').style.cssText='cursor:pointer;font-weight:750;padding:6px 0';
   const line=t=>{const p=el('p',t);p.style.cssText='font-size:13px;line-height:1.6;margin:8px 0;white-space:pre-line;overflow-wrap:anywhere';return p};
   const state=line(''),last=line('');
-  line('रात 2 बजे IST · पूरे मैच 3 दिन · रिज़ल्ट और पढ़े नोटिस 7 दिन · सामान्य लॉग 15 दिन · गेम एंट्री और ऑर्डर 30 दिन।');
+  line('रात 2 बजे IST · पूरे मैच 3 दिन · लॉटरी रिज़ल्ट 30 दिन · पढ़े नोटिस 7 दिन · सामान्य लॉग 15 दिन · गेम एंट्री और ऑर्डर 30 दिन।');
   line('स्कोरबोर्ड हटने पर स्कोर नहीं बदल सकेंगे। जमा, निकासी, कमीशन और वॉलेट सुरक्षित हैं। विवाद हो तो Auto बंद रखें।');
   const preview=line(''),buttons=[];
   const names={matches:'मैच',results:'रिज़ल्ट',entries:'लॉटरी एंट्री',orders:'ऑर्डर',cricket:'क्रिकेट एंट्री',rounds:'राउंड',notifications:'नोटिस',logs:'लॉग'};

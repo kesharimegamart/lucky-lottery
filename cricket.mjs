@@ -70,7 +70,8 @@ function listed(game,admin){
     const {admin:actor,...value}=game.board[key];
     return [key,value];
   }));
-  result.phase=done(game)?'completed':game.paused?'scheduled':slots.every(k=>game.board[k].state==='ready')?'scheduled':'live';
+  result.scoreOnly=!!(game.feedId&&game.started&&!game.scoreEndedAt&&!game.paused&&!game.hidden&&Date.now()<game.start+11*3600000&&done(game)&&slots.some(k=>game.board[k].state==='result'));
+  result.phase=result.scoreOnly&&!admin?'live':done(game)?'completed':game.paused?'scheduled':slots.every(k=>game.board[k].state==='ready')?'scheduled':'live';
   if(!admin)delete result.updatedBy;
   return result;
 }
@@ -143,7 +144,7 @@ export async function cricketAction(db, uid, admin, data) {
       const board=doc.get('board');
       const scores=keysOf({board}).filter(k=>terminal(board[k].state)&&!board[k].archived)
         .map(k=>({slot:k,score:board[k].state==='result'?board[k].score:null}));
-      if(scores.length)results.push({name:doc.get('name'),format:doc.get('format')||'T20',longSlot:longOf({board}),scores});
+      if(scores.length)results.push({final:(doc.get('finalInnings')||[]).map(r=>({name:doc.get('teamIds')?.[0]===r.team?doc.get('home'):doc.get('away'),score:r.score+'/'+r.wickets+' ('+r.overs+' ov)'})),name:doc.get('name'),format:doc.get('format')||'T20',longSlot:longOf({board}),scores});
     }
     return {results};
   }

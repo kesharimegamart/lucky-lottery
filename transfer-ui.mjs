@@ -103,12 +103,36 @@ export async function showTransfer(auth,api,start){
  function receive(){
   screen('Receive Coins');
   const box=el(main,'div','','box center');
-  el(box,'small','मेरा Transfer QR');
+  if(user.displayName)el(box,"strong",user.displayName);
   const canvas=el(box,'canvas');canvas.width=canvas.height=290;
   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,290,290);ctx.fillStyle='#180d13';
   matrix(profile.id).forEach((r,y)=>r.forEach((v,x)=>{if(v)ctx.fillRect(40+x*10,40+y*10,10,10)}));
+  canvas.style.width='min(100%,174px)';
+  canvas.setAttribute('aria-label','Receive QR');
   el(box,'strong',profile.id,'id');
-  btn(main,'ID कॉपी करें',async()=>{try{await navigator.clipboard.writeText(profile.id);msg.textContent='ID कॉपी हुई।'}catch{msg.textContent='ID दबाकर कॉपी करें।'}},'primary');
+  const share=btn(main,'WhatsApp पर QR भेजें',async()=>{
+    if(!valid()||share.disabled)return;
+    share.disabled=true;
+    try{
+      const file=new File([await png],'Lucky-Lottery-QR.png',{type:'image/png'});
+      if(!valid())return;
+      if(navigator.share&&navigator.canShare?.({files:[file]})){
+        msg.textContent='WhatsApp चुनें।';
+        await navigator.share({files:[file]});
+        msg.textContent='';
+      }else download();
+    }catch(e){if(e.name==='AbortError')msg.textContent='';else download()}
+    finally{share.disabled=false}
+  },'whatsapp');
+  share.style.cssText='background:#087744;border-color:#42cc89;color:white;font-weight:800';
+  const png=new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  function download(){
+    if(!valid())return;
+    const link=el(main,'a');
+    link.download='Lucky-Lottery-QR.png';link.href=canvas.toDataURL();link.click();link.remove();
+    msg.textContent='डाउनलोड किया हुआ QR WhatsApp पर भेजें।';
+  }
+  btn(box,'ID कॉपी करें',async()=>{try{await navigator.clipboard.writeText(profile.id);msg.textContent='ID कॉपी हुई।'}catch{msg.textContent='ID दबाकर कॉपी करें।'}},'copy').style.cssText='min-height:40px;padding:4px 14px;margin-top:6px';
   el(main,'small','Coins पाने के लिए PIN की ज़रूरत नहीं है।','center');
  }
  function pinSetup(){

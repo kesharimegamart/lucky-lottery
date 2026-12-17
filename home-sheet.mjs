@@ -73,7 +73,7 @@ export function mountSheet(app,auth){
  const [summary,send,receive]=bar.querySelectorAll('button');
  bar.querySelector('#invite').onclick=async()=>{
    const owner=user;
-   try{const {addFriend}=await import('./friend-ui.mjs?v=1');if(owner===user&&!strip.hidden)addFriend(auth,api)}
+   try{const {addFriend}=await import('./friend-ui.mjs?v=2');if(owner===user&&!strip.hidden)addFriend(auth,api)}
    catch{bar.querySelector('output').textContent='पेज रिफ्रेश करें।'}
  };
  summary.onclick=()=>{open('wallet');account()};
@@ -88,7 +88,7 @@ export function mountSheet(app,auth){
      const owner=user,notice=bar.querySelector('output');
      notice.textContent='';
      try{
-       const {showTransfer}=await import('./transfer-ui.mjs?v=3');
+       const {showTransfer}=await import('./transfer-ui.mjs?v=4');
        if(!strip.hidden&&owner===user&&owner===auth.currentUser)await showTransfer(auth,api,mode);
      }catch{notice.textContent='पेज रिफ्रेश करें।'}
    };
@@ -107,7 +107,7 @@ export function mountSheet(app,auth){
      previous=document.documentElement.style.overflow;document.documentElement.style.overflow='hidden';
      history.pushState({quickEntry:true},'',location.href);d.showModal();
    }
-   kind=mode;version++;reset('Lucky Lottery','•••');return version;
+   kind=mode;version++;reset('Lucky Wallet','•••');return version;
  }
  async function submit(name,payload,cost,label,grid){
    if(busy)return;
@@ -255,7 +255,7 @@ export function mountSheet(app,auth){
      const trigger=button(moves,label,async()=>{
        const v=version;
        try{
-        const {showTransfer}=await import('./transfer-ui.mjs?v=3');
+        const {showTransfer}=await import('./transfer-ui.mjs?v=4');
         if(valid(v))await showTransfer(auth,api,mode);
        }catch{if(valid(v))msg.textContent='पेज रिफ्रेश करें।'}
      });

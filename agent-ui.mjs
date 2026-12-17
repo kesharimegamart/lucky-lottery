@@ -62,6 +62,15 @@ export function mountAgentPanel(app, root, admin) {
       for (const client of clients) {
         const row = body.insertRow();
         row.insertCell().append(element('strong', client.name), element('small', client.code));
+        if(admin && typeof client.individual==='boolean'){
+          const enabled=!client.individual;
+          const toggle=button('Comm. '+(client.individual?'ON':'OFF'),()=>form(client.code+' · Commission '+(enabled?'ON':'OFF'),[],
+            ()=>httpsCallable(functions,'walletCommissionPreference')({action:'save',uid:client.uid,enabled})));
+          toggle.className='team-switch '+(client.individual?'yes':'no');
+          toggle.disabled=client.groupOff && enabled;
+          row.cells[0].append(toggle);
+          if(client.groupOff)row.cells[0].append(element('small','Agent OFF'));
+        }
         row.insertCell().textContent = coins(client.principalCoins);
         row.insertCell().append(element('span', client.active && !panel.dataset.agentLocked ? 'Active' : 'Locked',
           client.active && !panel.dataset.agentLocked ? 'agent-active' : 'agent-locked'));
@@ -153,7 +162,7 @@ export function mountAgentPanel(app, root, admin) {
           event.preventDefault();
           event.stopPropagation();
           const view=element('div'),options=element('div','','agent-actions');
-          view.append(element('p','आज से इस एजेंट के सभी मौजूदा और नए क्लाइंट का दैनिक कमीशन चुनें। पहले से जमा Coins नहीं बदलेंगे।'),options);
+          view.append(element('p','Agent OFF से सभी का कमीशन रुकेगा। ON करने पर नई ID के लिए अलग से मंज़ूरी ज़रूरी है।'),options);
           for(const enabled of [true,false]){
             const choice=button(enabled?'ON करें':'OFF करें',()=>{
               form(account.code+' · Commission '+(enabled?'ON':'OFF'),[],()=>request({action:'agentCommission',agentUid:account.uid,enabled}));

@@ -9,6 +9,16 @@ const publicAgent = snapshot => {
   return { uid: snapshot.id, name, code, active, principalCoins };
 };
 
+export function initialCommission() {
+  const now=new Date();
+  const date=new Date(now.getTime()+330*60000).toISOString().slice(0,10);
+  return {optInOnly:true,enabled:false,changes:[{date,enabled:false}],updatedAt:now};
+}
+export function commissionStatus(pref,agent) {
+  const group=agent?.get('commissionEnabled');
+  if(pref.get('optInOnly')===true)return group!==false && pref.get('enabled')===true;
+  return group ?? (pref.get('enabled')!==false);
+}
 export function agentRefs(db) {
   return {
     agents: db.collection('walletAgents'),
@@ -50,7 +60,7 @@ export async function manageAgentWallet(db, auth, actor, admin, data) {
         const flags=new Set();
         for(let i=0;i<linked.size;i+=100){
           const prefs=await db.getAll(...linked.docs.slice(i,i+100).map(c=>db.collection('walletCommissionPreferences').doc(c.id)));
-          for(const pref of prefs)flags.add(pref.get('enabled')!==false);
+          for(const pref of prefs)if(!pref.get('optInOnly'))flags.add(pref.get('enabled')!==false);
         }
         enabled=flags.size>1?null:!flags.has(false);
       }
@@ -95,6 +105,7 @@ export async function manageAgentWallet(db, auth, actor, admin, data) {
         if (client && owner.get('active') !== true) throw denied();
         tx.create(login, { email, uid });
         if (client) {
+          tx.create(db.collection('walletCommissionPreferences').doc(uid),initialCommission());
           tx.create(owners.doc(uid), { agentUid: actor, code, name });
           tx.create(wallets.doc(uid), { principalCoins: 0, commissionCoins: 0, active: true, lastTransactionId: '' });
         } else tx.create(agents.doc(uid), { code, name, principalCoins: 0, active: true });
@@ -162,8 +173,10 @@ export async function manageAgentWallet(db, auth, actor, admin, data) {
     const linked = await owners.where('agentUid', '==', agentUid).get();
     const refs = linked.docs.map(doc => wallets.doc(doc.id));
     const accounts = refs.length ? await db.getAll(...refs) : [];
+    const prefs=admin && refs.length ? await db.getAll(...linked.docs.map(doc=>db.collection('walletCommissionPreferences').doc(doc.id))) : [];
     return { agent: publicAgent(snapshot), clients: linked.docs.map((doc, index) => ({
       uid: doc.id, name: doc.get('name'), code: doc.get('code'), active: accounts[index].get('active') === true,
+      ...(admin && prefs[index].get('optInOnly')===true ? {individual:prefs[index].get('enabled')===true,groupOff:snapshot.get('commissionEnabled')===false}:{}),
       principalCoins: accounts[index].get('principalCoins'),
     })) };
   }

@@ -423,3 +423,63 @@ export const clientFriend=onCall(options,async request=>{
  }
  return {id};
 });
+
+import {onDocumentWritten} from 'firebase-functions/v2/firestore';
+import {scan,delta} from './wallet-audit.mjs';
+import {createHash as auditHash} from 'node:crypto';
+const auditReports=db.collection('walletAuditReports'),auditAlerts=db.collection('walletAuditAlerts');
+const auditConfig=db.collection('coinTransferConfig').doc('main');
+async function doAudit(source,id){
+ const ref=auditReports.doc(id),at=Date.now();
+ try{
+   const result=await scan(db);
+   const report={...result,source,at,ok:true};
+   await ref.set(report);return report;
+ }catch(e){
+   console.error('Coin reconciliation failed',e.code);
+   await ref.set({at,source,ok:false});
+   throw new HttpsError('internal','जाँच पूरी नहीं हुई। फिर कोशिश करें।');
+ }
+}
+export const dailyCoinAudit=onSchedule({region:options.region,schedule:'5 0 * * *',timeZone:'Asia/Kolkata',timeoutSeconds:360,memory:'1GiB',maxInstances:1},async()=>{
+ await doAudit('daily',new Date(Date.now()+19800000).toISOString().slice(0,10));
+});
+export const watchCoinBalance=onDocumentWritten({region:options.region,document:'walletClients/{uid}',retry:true},async event=>{
+ const before=event.data?.before,after=event.data?.after;
+ if(!after)return;
+ const uid=event.params.uid;
+ const diff=k=>(after.get(k)??0)-(before.get(k)??0);
+ const m=diff('principalCoins'),c=diff('commissionCoins');
+ if(!m&&!c&&after.exists)return;
+ const id=after.get('lastTransactionId');
+ let reason=after.exists?'बदलाव का रिकॉर्ड नहीं मिला':'Wallet हटाया गया';
+ if(after.exists&&typeof id==='string'&&id&&!id.includes('/')&&id!==before.get('lastTransactionId')){
+   const ref=after.ref.collection('transactions');
+   const item=await ref.doc(id).get();
+   if(item.exists&&item.createTime.isEqual(after.updateTime)){
+     const d=delta(item.data());
+     if(d&&m&&c&&id.startsWith('transfer_')&&id.endsWith('_commission')){
+       const other=await ref.doc(id.slice(0,-10)+'principal').get();
+       const p=other.exists&&other.createTime.isEqual(after.updateTime)&&delta(other.data());
+       if(p&&p[0]===m&&d[1]===c)return;
+     }
+     if(d&&m===d[0]&&c===d[1])return;
+     reason='बदलाव और रसीद में अंतर';
+   }
+ }
+ const key=auditHash('sha256').update(event.id).digest('hex');
+ await auditAlerts.doc(key).set({uid,reason,m,c,at:Date.parse(event.time),ref:String(id||'').slice(-14)});
+});
+export const coinAudit=onCall({...options,timeoutSeconds:360,memory:'1GiB',concurrency:4},async request=>{
+ const actor=requireUser(request,true),{action,locked}=request.data||{};
+ if(action==='lock'){
+   if(typeof locked!=='boolean')throw new HttpsError('invalid-argument','स्थिति जाँचें।');
+   const batch=db.batch();
+   batch.set(auditConfig,{emergency:locked},{merge:true});
+   batch.create(db.collection('walletAuditActions').doc(),{actor,locked,at:Date.now()});
+   await batch.commit();
+ }else if(action==='run')await doAudit('manual',auditReports.doc().id);
+ else if(action!=='status')throw new HttpsError('invalid-argument','Unknown action');
+ const [state,reports,alerts]=await Promise.all([auditConfig.get(),auditReports.orderBy('at','desc').limit(7).get(),auditAlerts.orderBy('at','desc').limit(20).get()]);
+ return {locked:state.get('emergency')===true,enabled:state.get('enabled')!==false,reports:reports.docs.map(x=>x.data()),alerts:alerts.docs.map(x=>x.data())};
+});

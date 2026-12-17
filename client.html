@@ -297,7 +297,7 @@ for(const file of ['app','auth','firestore','functions']){
   },true);
   window.loginStage('files');
 })();
-</script><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><div id="coinActions" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0"><button type="button" data-way="send" style="background:linear-gradient(#ffe6a4,#ffc343);color:#351507">↗ Send Coins</button><button type="button" data-way="receive" style="background:#351517;color:#ffdf94;border:1px solid #d09f51">↙ Receive Coins</button></div><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
+</script><section id="panel" class="hidden"><div class="card wallet-summary"><div class="wallet-heading"><div><h2>🪙 मेरा Wallet</h2><p id="who" class="muted"></p></div><button id="logoutBtn" type="button">Logout</button></div><div class="grid"><div class="stat">मूल Coins<b id="principal">—</b></div><div class="stat">Commission Coins<b id="commission">—</b></div><div class="stat">Total Coins<b id="total">—</b></div><div class="stat">रोज अनुमानित Growth<b id="daily">—</b></div></div><div id="coinActions" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0"><button type="button" data-way="send" style="background:linear-gradient(#ffe6a4,#ffc343);color:#351507">↗ Send Coins</button><button type="button" data-way="receive" style="background:#351517;color:#ffdf94;border:1px solid #d09f51">↙ Receive Coins</button></div><button id="addFriendBtn" type="button" style="width:100%;color:#ffdf94;background:#351517;border:1px solid #d09f51">＋ Add Friend</button><p class="wallet-note">अनुमान मूल Coins और वर्तमान दर पर आधारित है। वास्तविक क्रेडिट दिन पूरा होने पर।</p></div><details class="card password-card"><summary>🔒 पासवर्ड बदलें</summary>
 <form id="passwordChangeForm">
 <label for="oldClientPassword">मौजूदा पासवर्ड</label>
 <input id="oldClientPassword" type="password" autocomplete="current-password" required>
@@ -416,6 +416,10 @@ const app=initializeApp(firebaseConfig, 'lucky-lottery-client'),auth=getAuth(app
 import('./session-watch.mjs?v=1').then(m=>m.watchLogin(auth)).catch(()=>console.warn('Session sync unavailable'));
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
+$('addFriendBtn').onclick=async()=>{
+ try{const {addFriend}=await import('./friend-ui.mjs?v=1');addFriend(auth,(name,data)=>httpsCallable(getFunctions(app,'asia-south1'),name)(data).then(r=>r.data))}
+ catch{say('पेज रिफ्रेश करें।',true)}
+};
 $('coinActions').onclick=async e=>{
  const way=e.target.dataset.way;if(!way)return;
  try{

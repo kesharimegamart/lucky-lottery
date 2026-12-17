@@ -385,7 +385,9 @@ html{scroll-padding-top:72px}
 <table class="deskTable"><thead><tr><th>Client / ID</th><th>मूल</th><th>कमीशन</th><th>कुल</th></tr></thead><tbody id="reportRows"></tbody><tfoot id="reportSum"></tfoot></table></div></section>
 <section class="card" id="cricketView" hidden style="padding:10px"><div id="cricketHost" admin></div></section>
 <section class="card agent-panel" id="agentsView" hidden></section>
-<div id="walletView" hidden><details class="card" id="allDirectory"><summary>सभी क्लाइंट खोजें</summary><section class="card" id="fastClients">
+<div id="walletView" hidden><details class="card" id="friendPanel"><summary style="font-weight:700;cursor:pointer">Add Friend · सेटिंग और रिकॉर्ड</summary>
+<div class="bar" style="margin:10px 0"><b id="friendState"></b><button class="mini" id="friendToggle" disabled></button><button class="mini" id="friendRefresh">Refresh</button></div>
+<div id="friendRows" aria-live="polite"></div><button class="mini" hidden id="friendMore">अगले 25</button></details><details class="card" id="allDirectory"><summary>सभी क्लाइंट खोजें</summary><section class="card" id="fastClients">
 <select id="fastState" aria-label="Client status"><option value="all">All Clients</option><option value="active">Active</option><option value="locked">Locked</option></select>
 <input type="search" id="fastFind" placeholder="नाम या Client ID खोजें" aria-label="क्लाइंट खोजें">
 <div id="fastList"></div><button id="nextFast" hidden>अगले क्लाइंट ›</button>
@@ -464,7 +466,7 @@ import('./game-report-ui.mjs?v=1').then(({mountReport})=>{
   gameReport=mountReport($('gameReport'),async data=>(await call(data)).data,true,
     code=>directoryClients.find(c=>c.label===code)?.name);
 }).catch(()=>{$('gameReport').textContent='रिपोर्ट के लिए पेज रिफ्रेश करें।'});
-onAuthStateChanged(auth,u=>{gameReport?.clear();latestFixtures=[];pulse?.start(true);$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){clearDay();for(const key of ['allAgents','allLocked','allActive'])$(key).textContent='—';$('quickActions').close();$('fastFind').value='';$('fastList').replaceChildren();$('allClients').textContent=$('allLive').textContent='—';if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){status('');loadMatches();if(!$('dashboardView').hidden)void readDay();if(!$('agentsView').hidden)void refreshAgents();refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
+onAuthStateChanged(auth,u=>{gameReport?.clear();latestFixtures=[];pulse?.start(true);$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){friendVersion++;$('friendPanel').open=false;$('friendRows').replaceChildren();clearDay();for(const key of ['allAgents','allLocked','allActive'])$(key).textContent='—';$('quickActions').close();$('fastFind').value='';$('fastList').replaceChildren();$('allClients').textContent=$('allLive').textContent='—';if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){status('');loadMatches();if(!$('dashboardView').hidden)void readDay();if(!$('agentsView').hidden)void refreshAgents();refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
 $('loginBtn').onclick=async()=>{window.loginStage('submit');status('');try{window.luckyLoginAttempt=true;await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){
   $('password').value='';
   if(e.code==='auth/multi-factor-auth-required'){
@@ -739,6 +741,36 @@ setInterval(()=>{
  }
 },30000);
 
+const friendCall=httpsCallable(getFunctions(app,'asia-south1'),'clientFriend');
+let friendVersion=0,friendAfter=null,friendEnabled;
+async function friendList(more=false,toggle=false){
+ if(!admin())return;
+ const v=++friendVersion,box=$('friendRows'),button=$('friendToggle');
+ button.disabled=$('friendMore').disabled=$('friendRefresh').disabled=true;
+ $('friendState').textContent='लोड हो रहा है…';
+ try{
+   if(toggle)await friendCall({action:'toggle',enabled:!friendEnabled});
+   const {data}=await friendCall({action:'list',after:more?friendAfter:null});
+   if(!admin()||v!==friendVersion)return;
+   friendEnabled=data.enabled;friendAfter=data.after;
+   $('friendState').textContent=friendEnabled?'Add Friend ON':'Add Friend OFF';
+   button.textContent=friendEnabled?'बंद करें':'चालू करें';button.disabled=false;
+   if(!more)box.replaceChildren();
+   const ids=new Map(directoryClients.map(c=>[c.uid,c.label]));
+   for(const r of data.rows){
+     const row=deskNode(box,'div');row.style.cssText='padding:9px 0;border-top:1px solid #dce6ed;overflow-wrap:anywhere';
+     deskNode(row,'b',(ids.get(r.actor)||r.actor)+' → '+r.code);
+     deskNode(row,'small',' · '+new Date(r.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}));
+   }
+   if(!box.childElementCount)box.textContent='अभी कोई नई ID नहीं बनी।';
+   $('friendMore').hidden=!friendAfter;
+ }catch{if(v===friendVersion)$('friendState').textContent='सेवा उपलब्ध नहीं है। Refresh करें।'}
+ finally{if(v===friendVersion)$('friendMore').disabled=$('friendRefresh').disabled=false}
+}
+$('friendPanel').ontoggle=()=>{if($('friendPanel').open)void friendList()};
+$('friendToggle').onclick=()=>{if(confirm(friendEnabled?'सभी क्लाइंट के लिए Add Friend बंद करें?':'Add Friend चालू करें?'))void friendList(false,true)};
+$('friendRefresh').onclick=()=>friendList();
+$('friendMore').onclick=()=>friendList(true);
 function deskNode(parent,tag,text,cls){
   const node=document.createElement(tag);
   if(cls)node.className=cls;

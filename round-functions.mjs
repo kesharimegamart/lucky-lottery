@@ -363,3 +363,63 @@ export const adminDailyTransfers=onCall(options,async request=>{
   });
   return {rows,summary:summary?summary.data():null,agents:agents?agents.data().count:null,cursor:page.size>25?page.docs[24].id:null};
 });
+
+import {randomUUID as friendUid} from 'node:crypto';
+export const clientFriend=onCall(options,async request=>{
+ const actor=requireUser(request),d=request.data||{},auth=getAuth();
+ const ref=(col,id)=>db.collection(col).doc(id);
+ const cfg=ref('friendSettings','main'),audit=db.collection('friendRecords');
+ const check=(ok,msg)=>{if(!ok)throw new HttpsError('failed-precondition',msg)};
+ if(actor===adminUid){
+   if(d.action==='toggle'){
+     check(typeof d.enabled==='boolean','स्थिति जाँचें।');
+     await cfg.set({enabled:d.enabled,actor,at:new Date()});
+     return {enabled:d.enabled};
+   }
+   check(d.action==='list','Clients खोलें।');
+   let q=audit.orderBy('at','desc');
+   if(d.after){
+     check(typeof d.after==='string'&&/^[a-f0-9]{32}$/.test(d.after),'Refresh करें।');
+     const prev=await audit.doc(d.after).get();check(prev.exists,'Refresh करें।');q=q.startAfter(prev);
+   }
+   const [config,page]=await Promise.all([cfg.get(),q.limit(26).get()]);
+   return {enabled:config.get('enabled')!==false,rows:page.docs.slice(0,25).map(doc=>({code:doc.get('code'),actor:doc.get('actor'),at:doc.get('at').toMillis()})),after:page.size>25?page.docs[24].id:null};
+ }
+ check(d.action==='create','अनुमति नहीं है।');
+ const id=typeof d.id==='string'?d.id.trim().toUpperCase():'';
+ const name=typeof d.name==='string'?d.name.trim():'';
+ check(/^[A-Z0-9_-]{3,32}$/.test(id)&&!/^__.*__$/.test(id),'Client ID में 3–32 अक्षर, अंक, - या _ रखें।');
+ check(name&&name.length<=40&&!/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(name),'नाम जाँचें।');
+ check(typeof d.password==='string'&&d.password.trim().length>=8&&d.password.length<=128,'पासवर्ड 8–128 अक्षर का रखें।');
+ const token=await auth.verifyIdToken((request.rawRequest.headers.authorization||'').replace(/^Bearer /i,''),true).catch(()=>null);
+ check(token?.uid===actor,'दोबारा लॉगिन करें।');
+ const login=ref('walletLoginIds',id);
+ async function validate(tx){
+   const [config,w,owner,existing,agent,session]=await tx.getAll(cfg,ref('walletClients',actor),ref('walletAgentOwners',actor),login,ref('walletAgents',actor),ref('loginSessions',actor));
+   check(config.get('enabled')!==false,'Admin ने Add Friend बंद किया है।');
+   check(!agent.exists&&w.get('active')===true&&!w.get('deleted')&&!w.get('deletedAt')&&session.get('time')===token.auth_time,'सक्रिय Client से लॉगिन करें।');
+   check(!existing.exists,'यह Client ID पहले से है। दूसरी ID चुनें।');
+   if(!owner.exists)return null;
+   const agentUid=owner.get('agentUid');
+   check(typeof agentUid==='string'&&agentUid&&(await tx.get(ref('walletAgents',agentUid))).get('active')===true,'Agent लॉक है।');
+   return agentUid;
+ }
+ await db.runTransaction(validate);
+ const uid=friendUid().replaceAll('-',''),email=uid+'@clients.lucky-lottery.invalid';
+ await auth.createUser({uid,email,password:d.password,displayName:name});
+ try{
+   await db.runTransaction(async tx=>{
+     const agentUid=await validate(tx);
+     tx.create(login,{email,uid});
+     if(agentUid)tx.create(ref('walletAgentOwners',uid),{agentUid,code:id,name});
+     tx.create(ref('walletClients',uid),{principalCoins:0,commissionCoins:0,active:true,lastTransactionId:''});
+     tx.create(audit.doc(uid),{actor,agentUid,code:id,at:new Date()});
+   });
+ }catch(error){
+   if((await login.get()).get('uid')!==uid){
+     await auth.deleteUser(uid);
+     throw error;
+   }
+ }
+ return {id};
+});

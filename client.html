@@ -419,7 +419,7 @@ function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.inva
 $('coinActions').onclick=async e=>{
  const way=e.target.dataset.way;if(!way)return;
  try{
-  const {showTransfer}=await import('./transfer-ui.mjs?v=2');
+  const {showTransfer}=await import('./transfer-ui.mjs?v=3');
   await showTransfer(auth,(name,data)=>httpsCallable(getFunctions(app,'asia-south1'),name)(data).then(r=>r.data),way);
  }catch{say('पेज रिफ्रेश करें।',true)}
 };

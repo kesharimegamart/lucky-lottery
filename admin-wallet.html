@@ -433,7 +433,7 @@ html{scroll-padding-top:72px}
 </section>
 </div><section class="card client-form" id="clientForm" hidden><div class="bar"><h2>Add Client</h2><button class="mini" data-admin-screen="clients">‹ Clients</button></div><label for="createClientName">Name</label><input id="createClientName" autocomplete="off" maxlength="40"><label for="createClientId">Client ID</label><input id="createClientId" autocomplete="off" maxlength="32" placeholder="जैसे CL001"/>
 <label for="createClientPassword">Client Password</label><input id="createClientPassword" type="password" autocomplete="new-password" minlength="8"/>
-<label class="new-commission"><input type="checkbox" id="createCommissionEnabled" checked> Daily Commission</label>
+<small>Daily Commission OFF · बाद में Clients से ON करें</small>
 <button id="provisionBtn" style="width:100%;margin-top:13px">क्लाइंट ID और वॉलेट बनाएँ</button>
 <details><summary>पुरानी Firebase ID का वॉलेट</summary><label for="newUid">Client Firebase UID</label><input autocomplete="off" id="newUid" placeholder="Firebase Authentication UID"/><button id="createBtn" style="width:100%;margin-top:13px">+ Zero Balance Wallet बनाएँ</button></details></section>
 <dialog class="reset-access" id="quickActions"><form method="dialog"><h3 id="quickName"></h3><div style="display:grid;gap:8px"><button type="button" id="quickHistory">History</button><button type="button" id="passwordAction">Reset Password</button><button type="button" id="pinAction">Reset Transfer PIN</button><button class="secondary">बंद करें</button></div></form></dialog>
@@ -587,7 +587,7 @@ let preferencesReady = false;
 let agentModule;
 async function refreshAgents(){
   try {
-    agentModule ??= import('./agent-ui.mjs?v=team1').then(({mountAgentPanel})=>mountAgentPanel(app,$('agentsView'),true));
+    agentModule ??= import('./agent-ui.mjs?v=team2').then(({mountAgentPanel})=>mountAgentPanel(app,$('agentsView'),true));
     const refreshPanel=await agentModule;
     if(admin() && !$('agentsView').hidden)await refreshPanel();
   } catch {status('एजेंट पेज नहीं खुला। फिर कोशिश करें।',true)}
@@ -1218,14 +1218,16 @@ async function refresh() {
   status(listWarning?listWarning.replace(/^ • /,''):'', !!listWarning);
 }
 $('refreshBtn').onclick=()=>refresh().catch(e=>status(e.message,true));
-$('createBtn').onclick=async()=>{if(busy)return;const uid=$('newUid').value.trim();if(!/^[A-Za-z0-9]{20,128}$/.test(uid)){status('सही Firebase Auth UID डालें',true);return}setBusy(true);try{requireAdmin();const ref=doc(db,'walletClients',uid);if((await getDoc(ref)).exists())throw Error('इस UID का Wallet पहले से है');await setDoc(ref,{principalCoins:0,commissionCoins:0,active:true,lastTransactionId:''});$('newUid').value='';status('Zero Balance Wallet बनाया गया');await refresh()}catch(e){status(e.message,true)}finally{setBusy(false)}};
+async function prepareOff(uid){
+  const {data}=await commissionPreference({action:'prepareOff',uid});
+  if(data?.prepared!==true)throw Error('Commission OFF की पुष्टि नहीं हुई');
+}
+$('createBtn').onclick=async()=>{if(busy)return;const uid=$('newUid').value.trim();if(!/^[A-Za-z0-9]{20,128}$/.test(uid)){status('सही Firebase Auth UID डालें',true);return}setBusy(true);try{requireAdmin();const ref=doc(db,'walletClients',uid);if((await getDoc(ref)).exists())throw Error('इस UID का Wallet पहले से है');await prepareOff(uid);await setDoc(ref,{principalCoins:0,commissionCoins:0,active:true,lastTransactionId:''});$('newUid').value='';status('Zero Balance Wallet बनाया गया');await refresh()}catch(e){status(e.message,true)}finally{setBusy(false)}};
 $('provisionBtn').onclick = async () => {
   if (busy) return;
   const id = $('createClientId').value.trim().toUpperCase();
   const password = $('createClientPassword').value;
   const clientName = $('createClientName').value.trim().slice(0,40);
-  const startCommission = $('createCommissionEnabled').checked;
-  if (!startCommission && !preferencesReady) { status('Commission स्थिति पहले Refresh करें।', true); return; }
   if (!/^[A-Z0-9_-]{3,32}$/.test(id) || password.length < 8) {
     status('सही Client ID और कम से कम 8 अक्षरों का Password डालें', true);
     return;
@@ -1242,6 +1244,7 @@ $('provisionBtn').onclick = async () => {
     const temporaryAuth = initializeAuth(provisioningApp, {persistence: inMemoryPersistence});
     createdUser = (await createUserWithEmailAndPassword(temporaryAuth, email, password)).user;
     const uid = createdUser.uid;
+    await prepareOff(uid);
     if (clientName) await updateProfile(createdUser,{displayName:clientName});
     await runTransaction(db, async tx => {
       if ((await tx.get(loginRef)).exists()) throw Error('यह Client ID पहले से मौजूद है');
@@ -1251,20 +1254,14 @@ $('provisionBtn').onclick = async () => {
       tx.set(loginRef, {email, uid});
     });
     createdUser = undefined;
-    let commissionWarning = '';
-    if (!startCommission) {
-      try { await commissionPreference({action:'save',uid,enabled:false}); }
-      catch { commissionWarning = ' · Commission OFF सेव नहीं हुआ। Client List से बंद करें।'; }
-    }
     $('createClientName').value = '';
-    $('createCommissionEnabled').checked = true;
     $('createClientId').value = '';
     $('createClientPassword').value = '';
     selected = uid;
     try {
       await refresh();
       showAdminScreen('clients');
-      status('Client ' + id + ' और उसका Zero Balance Wallet बन गया' + commissionWarning, !!commissionWarning);
+      status('Client ' + id + ' और उसका Zero Balance Wallet बन गया · Commission OFF');
     } catch {
       status('Client ' + id + ' बन गया। Wallet List Refresh करके देखो।');
     }

@@ -285,3 +285,9 @@ export const cricketSync=onSchedule({region:options.region,schedule:'* * * * *',
     await sync(db,sportKey);
   }
 });
+
+import { transfers } from './coin-transfer.mjs';
+export const coinTransfer=onCall({...options,concurrency:4},request=>{
+ const uid=requireUser(request);
+ return execute(()=>transfers(db,getAuth(),request.auth,uid===adminUid,request.data||{}));
+});

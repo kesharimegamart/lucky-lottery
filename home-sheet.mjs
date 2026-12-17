@@ -197,14 +197,24 @@ export function mountSheet(app,auth){
      if(valid(v)&&kind==='lottery'&&locked.includes(category)){body.replaceChildren();msg.textContent='यह कैटेगरी अभी बंद है।'}
    }).catch(()=>{});
  }
+ const profileUrl='./client.html?v=account17';
+ let profilePrepared=false;
  function account(){
+   if(!profilePrepared&&user&&wallet?.active){
+     profilePrepared=true;
+     const preload=document.createElement('link');
+     preload.rel='prefetch';preload.as='document';preload.href=profileUrl;
+     document.head.append(preload);
+     // Warm the callable once. Client still checks fresh access before showing data.
+     void api('agentClientAccess',{}).catch(()=>{});
+   }
    reset(user.displayName||wallet?.name||'Wallet','मेरा Wallet');
    if(!wallet){msg.textContent='बैलेंस उपलब्ध नहीं है।';return}
    for(const [label,amount] of [['मूल Coins',wallet.principalCoins],['Commission Coins',wallet.commissionCoins],['Total Coins',wallet.principalCoins+wallet.commissionCoins]]){
      const row=el(body,'section',null,'line');el(row,'div',label);el(row,'strong',fmt(amount));
    }
    button(body,'Transaction History',()=>historyView()).className='primary';
-   el(body,'a','प्रोफाइल, पासवर्ड और पूरी रिपोर्ट ›').href='./client.html?v=account14';
+   el(body,'a','प्रोफाइल, पासवर्ड और पूरी रिपोर्ट ›').href=profileUrl;
  }
  async function historyView(){
    const v=open('history');reset('History','वॉलेट के सौदे');

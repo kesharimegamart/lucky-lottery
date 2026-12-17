@@ -12,7 +12,7 @@ export async function transfers(db,auth,identity,admin,d){
  const uid=identity.uid,a=d.action;
  const ref=(col,id)=>db.collection(col).doc(id);
  const cfg=ref('coinTransferConfig','main'),privateRef=u=>ref('coinTransferUsers',u),wallet=u=>ref('walletClients',u);
- const settings=s=>({enabled:s.get('enabled')!==false,limit:s.get('limit')??0});
+ const settings=s=>({enabled:s.get('enabled')!==false&&s.get('emergency')!==true,limit:s.get('limit')??0});
  async function resolve(id){
   check(validId(id),'Transfer ID या Client ID जाँचें।');
   const to=(await ref(id.startsWith('LL:')?'coinTransferIds':'walletLoginIds',id).get()).get('uid');
@@ -28,10 +28,10 @@ export async function transfers(db,auth,identity,admin,d){
  }
  if(['settings','save','history','block','inspect'].includes(a)){
   if(!admin)throw new HttpsError('permission-denied','Admin only');
-  if(a==='settings')return settings(await cfg.get());
+  if(a==='settings'){const doc=await cfg.get();return {...settings(doc),enabled:doc.get('enabled')!==false}}
   if(a==='save'){
    check(typeof d.enabled==='boolean'&&coins(d.limit));
-   await cfg.set({enabled:d.enabled,limit:d.limit,by:uid,at:new Date()});return {ok:true};
+   await cfg.set({enabled:d.enabled,limit:d.limit,by:uid,at:new Date()},{merge:true});return {ok:true};
   }
   if(a==='history'){
    let q=db.collection('coinTransfers').orderBy('createdAt','desc');

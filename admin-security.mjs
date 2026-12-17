@@ -103,10 +103,10 @@ export function settings(auth,uid){
     }
     const secret=await TOTP.generateSecret(await multiFactor(user).getSession());
     if(!d.open||auth.currentUser!==user)return;
-    done('Authenticator ऐप में Lucky Lottery के लिए यह सेटअप कुंजी डालें। इसे किसी से साझा न करें।');
+    done('Authenticator ऐप में Lucky Wallet के लिए यह सेटअप कुंजी डालें। इसे किसी से साझा न करें।');
     add(body,'code',secret.secretKey);
     code('2FA चालू करें',async value=>{
-      await multiFactor(user).enroll(TOTP.assertionForEnrollment(secret,value),'Lucky Lottery');
+      await multiFactor(user).enroll(TOTP.assertionForEnrollment(secret,value),'Lucky Wallet');
       done('Authenticator 2FA चालू है।');
     });
   });

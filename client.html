@@ -209,7 +209,14 @@ for(const file of ['app','auth','firestore','functions']){
 .fun-footer .terms-list li{display:list-item;margin:0;padding:0}
 .fun-footer .terms-list li::marker{color:#ffdb8b}
 </style>
-</head><body><header class="wallet-pin" id="walletPin" hidden>
+<link rel="preconnect" href="https://asia-south1-lucky-lottery-1d174.cloudfunctions.net" crossorigin>
+<style>
+#profileWait{margin:16px 0;padding:18px;border:1px solid #a97846;border-radius:14px;background:#34171b;text-align:left;color:#ffe4ab}
+#profileWait[hidden],#login.hidden,#panel.hidden{display:none!important}
+#profileWait .profileBar{margin:12px 0 0;height:11px;border-radius:8px;background:linear-gradient(100deg,#ffffff0e 20%,#ffffff22 50%,#ffffff0e 80%);background-size:200% 100%;animation:profileLoad 1.4s linear infinite}
+@keyframes profileLoad{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){#profileWait .profileBar{animation:none}}
+</style></head><body><header class="wallet-pin" id="walletPin" hidden>
 <a href="./index.html?v=wallet1213r1">Lucky Lottery</a>
 <div class="wallet-pin-meta">
 <div class="pin-identity"><strong class="pin-client-name" id="pinClient"></strong>
@@ -225,9 +232,12 @@ for(const file of ['app','auth','firestore','functions']){
 @media(prefers-reduced-motion:reduce){#loginBtn[aria-busy=true]::after{animation:none}}
 #loginStatus:empty{display:none}
 </style>
-<section id="login" class="card"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted"></p></section><script>
+<section id="profileWait" role="status" aria-label="प्रोफ़ाइल लोड हो रही है"><strong>मेरा Wallet</strong><div class="profileBar"></div><div class="profileBar" style="width:64%"></div><button type="button" id="profileRetry" hidden>फिर कोशिश करें</button></section>
+<section id="login" class="card hidden"><h2>🔐 Client Login</h2><label>Client ID</label><input id="clientId" autocomplete="username" placeholder="जैसे CL001"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="अपना Password"><button id="loginBtn" type="button" disabled>Login करें</button><p id="loginStatus" role="status" class="muted"></p></section><script>
 (()=>{
   const button=document.getElementById('loginBtn');
+  const again=document.getElementById('profileRetry');
+  again.onclick=()=>button.click();
   let timer,spin,stage,submitted=false,queued=false;
   function retry(){
     if(!stage)return;
@@ -236,10 +246,12 @@ for(const file of ['app','auth','firestore','functions']){
     button.removeAttribute('aria-busy');
     button.textContent='फिर कोशिश करें';
     button.dataset.retry=stage;
+    again.hidden=false;
   }
   window.loginStage=next=>{
     clearTimeout(timer);clearTimeout(spin);
     stage=next;
+    again.hidden=true;
     if(next==='submit')submitted=true;
     if(!next)submitted=false;
     delete button.dataset.retry;
@@ -719,7 +731,8 @@ onAuthStateChanged(auth, async user => {
   $('history').textContent = 'लोड हो रही है…';
   $('clientHistoryPage').textContent = '';
   $('previousClientHistory').disabled = $('loadOlderClient').disabled = true;
-  $('login').classList.remove('hidden');
+  $('login').classList.toggle('hidden',!!user);
+  $('profileWait').hidden=!user;
   $('panel').classList.add('hidden');
   $('walletPin').hidden = true;
   $('clientNameSetup').hidden = true;
@@ -745,6 +758,7 @@ onAuthStateChanged(auth, async user => {
     $('commission').textContent = fmt(wallet.commissionCoins);
     $('total').textContent = fmt(wallet.principalCoins + wallet.commissionCoins);
     $('login').classList.add('hidden');
+    $('profileWait').hidden=true;
     $('panel').classList.remove('hidden');
     window.loginStage();
     say('');

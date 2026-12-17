@@ -174,6 +174,9 @@ export async function showTransfer(auth,api,start){
  function send(){
   if(!profile.hasPin)return pinSetup();
   screen('Send Coins');
+  const note=el(main,'div','🔒 Coins केवल Lucky Lottery Wallet में ही ट्रांसफर किए जा सकते हैं।');
+  note.style.cssText='font-size:13px;color:#ffe3a1;font-weight:600;line-height:1.5';
+  el(note,'small','कृपया भेजने से पहले प्राप्तकर्ता का नाम और ID जाँच लें।').style.fontWeight='400';
   const box=el(main,'div','','box');
   el(box,'strong',fmt(profile.mool+profile.commission)+' Coins');
   el(box,'small','मूल '+fmt(profile.mool)+'  ·  Commission '+fmt(profile.commission));

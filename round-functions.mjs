@@ -3,7 +3,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { countsAsWalletActivity, touchWalletActivity, closeInactiveWallet } from './wallet-activity.mjs';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, AggregateField } from 'firebase-admin/firestore';
 import { checkLogin } from './session-check.mjs';
 import { onCall as firebaseCall, HttpsError } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
@@ -335,4 +335,31 @@ export const adminClientReset=onCall(options,async request=>{
     }
   }
   return {ok:true};
+});
+
+export const adminDailyTransfers=onCall(options,async request=>{
+  requireUser(request,true);
+  const {date,cursor}=request.data||{};
+  const start=typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)?Date.parse(date+'T00:00:00+05:30'):NaN;
+  if(!Number.isFinite(start)||start>Date.now()||new Date(start+19800000).toISOString().slice(0,10)!==date)
+    throw new HttpsError('invalid-argument','तारीख जाँचें।');
+  const receipts=db.collection('coinTransfers');
+  const base=receipts.where('createdAt','>=',new Date(start)).where('createdAt','<',new Date(start+86400000));
+  let list=base.orderBy('createdAt','desc');
+  if(cursor!=null){
+    if(typeof cursor!=='string'||!/^[-\w]{20,180}$/.test(cursor))throw new HttpsError('invalid-argument','Invalid page');
+    const last=await receipts.doc(cursor).get();
+    if(!last.exists)throw new HttpsError('not-found','Refresh करें।');
+    list=list.startAfter(last);
+  }
+  const [page,summary,agents]=await Promise.all([
+    list.limit(26).get(),
+    cursor?null:base.aggregate({count:AggregateField.count(),mool:AggregateField.sum('mool'),commission:AggregateField.sum('commission')}).get(),
+    cursor?null:db.collection('walletAgents').count().get()
+  ]);
+  const rows=page.docs.slice(0,25).map(doc=>{
+    const {from,to,fromId,toId,createdAt,mool,commission}=doc.data();
+    return {from,to,fromId,toId,time:createdAt.toMillis(),mool,commission};
+  });
+  return {rows,summary:summary?summary.data():null,agents:agents?agents.data().count:null,cursor:page.size>25?page.docs[24].id:null};
 });

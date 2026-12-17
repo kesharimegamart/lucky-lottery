@@ -306,6 +306,16 @@ html{scroll-padding-top:72px}
 #dashboardView #walletSummary h2{color:#fff!important}
 #overviewCard .trio #openLocked{background:transparent}
 @media(min-width:850px){.desk #dashboardView.dash-layout:not([hidden]){grid-template-areas:"overview daily" "wallet daily" "activity daily";align-items:start}#overviewCard{grid-area:overview}#walletSummary{grid-area:wallet}#todayCard{grid-area:activity}#dailyBox{grid-area:daily}}
+</style><style>
+#auditBox{margin-top:10px;border-top:1px solid #ffffff38;padding-top:8px}
+#auditBox>div{display:flex;justify-content:space-between;align-items:center}
+#auditBox>div button{font-size:13px;min-height:38px;padding:6px 10px;background:#ffffff14;border:1px solid #ffffff40;color:white}
+#auditBox #auditLock{background:#8c253c;border-color:#ffa5ad}
+#auditState{display:block;font-size:12px;color:#ffdf93;margin-top:5px}
+#auditDialog{max-height:85dvh;overflow:auto}
+#auditDialog details{font-size:14px;padding:10px 0;border-top:1px solid #cfdae4}
+#auditDialog summary{cursor:pointer;font-weight:700}
+#auditDialog p{margin:7px 0;font-size:13px}
 </style></head><body class="desk"><main class="wrap"><header class="admin-brand"><svg class="mark" aria-hidden="true" viewBox="0 0 40 40" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none"><path d="M4 10l9 8 7-13 7 13 9-8-5 19H9zM10 34h20"/><path d="M20 16l3 5-3 4-3-4z" fill="currentColor" stroke="none"/></svg><div><h1>Lucky Wallet</h1><p>ADMIN CONSOLE</p></div><button class="secondary" id="logoutBtn">Logout</button></header>
 <noscript>JavaScript चालू करें।</noscript>
 <style>
@@ -365,7 +375,13 @@ html{scroll-padding-top:72px}
 <section class="card" id="overviewCard"><div class="bar"><h2>Overview</h2><time id="dashboardDate"></time><button id="adminSecurity" title="Admin सुरक्षा" aria-label="Admin सुरक्षा"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 11l3 3 5-5"/></svg></button><button id="dashRefresh" aria-label="Refresh"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 7 M20 4v7h-7"/></svg></button></div>
 <div class="trio"><button id="openDirectory"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-2a7 6 0 0 1 14 0v2 M11 3a4 4 0 1 0 .01 0 M17 4q5 3 0 6 M19 14q3 1 3 6"/></svg>Clients<b id="allClients">—</b></button><button data-admin-screen="agents"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v14H3z M9 7V3h6v4 M3 12h18 M12 11v3"/></svg>Agents<b id="allAgents">—</b></button><button id="openActive"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 .01 0 M7 12l3 3 6-6"/></svg>Active<b id="allActive">—</b></button><button id="openLocked"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>Locked<b id="allLocked">—</b></button></div></section>
 <section class="card" id="walletSummary"><h2><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8V6H3v15h17V8 M3 6l14-4v4 M21 11h-6v5h6z"/></svg> Wallet Summary</h2><div class="funds"><div><small>मूल Coins</small><strong id="sumMool">—</strong></div><div><small>कमीशन</small><strong id="sumComm">—</strong></div><div><small>कुल Coins</small><strong id="sumAll">—</strong></div></div>
-</section><section id="todayCard" class="card"><div id="orderPulse"></div><a class="next" href="./admin.html?v=desk13">अगला राउंड <strong id="dashNextRound">—</strong><b>राउंड खोलें ›</b></a><details id="matchDetails"><summary>मैच रिपोर्ट · <span id="allLive">—</span> Live</summary><section class="card"><div class="bar"><h2>Cricket · मैच</h2><button class="mini" data-admin-screen="cricket">मैच मैनेज करें ›</button></div>
+<aside id="auditBox">
+<div><button id="auditOpen" type="button">Coin Audit ›</button><button id="auditLock" disabled>Transfer Lock</button></div>
+<output id="auditState" role="status">जाँच लोड हो रही है…</output>
+<dialog id="auditDialog" class="reset-access"><div class="bar"><h3>Coin Audit</h3><button class="mini" id="auditClose">बंद करें</button></div>
+<div class="bar"><button id="auditRun">अभी मिलान करें</button><button id="auditRefresh" class="mini">Refresh</button></div>
+<p id="auditMsg" role="status"></p><div id="auditList"></div>
+<small>रोज़ 12:05 AM IST · अंतर मिलने पर पहले पूरी हिस्ट्री जाँचें।</small></dialog></aside></section><section id="todayCard" class="card"><div id="orderPulse"></div><a class="next" href="./admin.html?v=desk13">अगला राउंड <strong id="dashNextRound">—</strong><b>राउंड खोलें ›</b></a><details id="matchDetails"><summary>मैच रिपोर्ट · <span id="allLive">—</span> Live</summary><section class="card"><div class="bar"><h2>Cricket · मैच</h2><button class="mini" data-admin-screen="cricket">मैच मैनेज करें ›</button></div>
 <div id="matchList" class="boardList" aria-live="polite">मैच लोड हो रहे हैं…</div></section>
 </details></section><section class="card" id="dailyBox">
 <div class="line"><h2>⇄ Daily Transfer</h2><label><span id="dayText">आज</span> ▾<input id="dayPick" type="date" aria-label="तारीख चुनें"></label></div>
@@ -466,7 +482,7 @@ import('./game-report-ui.mjs?v=1').then(({mountReport})=>{
   gameReport=mountReport($('gameReport'),async data=>(await call(data)).data,true,
     code=>directoryClients.find(c=>c.label===code)?.name);
 }).catch(()=>{$('gameReport').textContent='रिपोर्ट के लिए पेज रिफ्रेश करें।'});
-onAuthStateChanged(auth,u=>{gameReport?.clear();latestFixtures=[];pulse?.start(true);$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){friendVersion++;$('friendPanel').open=false;$('friendRows').replaceChildren();clearDay();for(const key of ['allAgents','allLocked','allActive'])$(key).textContent='—';$('quickActions').close();$('fastFind').value='';$('fastList').replaceChildren();$('allClients').textContent=$('allLive').textContent='—';if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){status('');loadMatches();if(!$('dashboardView').hidden)void readDay();if(!$('agentsView').hidden)void refreshAgents();refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
+onAuthStateChanged(auth,u=>{gameReport?.clear();latestFixtures=[];pulse?.start(true);$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){clearAudit();friendVersion++;$('friendPanel').open=false;$('friendRows').replaceChildren();clearDay();for(const key of ['allAgents','allLocked','allActive'])$(key).textContent='—';$('quickActions').close();$('fastFind').value='';$('fastList').replaceChildren();$('allClients').textContent=$('allLive').textContent='—';if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){void auditRead();status('');loadMatches();if(!$('dashboardView').hidden)void readDay();if(!$('agentsView').hidden)void refreshAgents();refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
 $('loginBtn').onclick=async()=>{window.loginStage('submit');status('');try{window.luckyLoginAttempt=true;await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){
   $('password').value='';
   if(e.code==='auth/multi-factor-auth-required'){
@@ -771,6 +787,71 @@ $('friendPanel').ontoggle=()=>{if($('friendPanel').open)void friendList()};
 $('friendToggle').onclick=()=>{if(confirm(friendEnabled?'सभी क्लाइंट के लिए Add Friend बंद करें?':'Add Friend चालू करें?'))void friendList(false,true)};
 $('friendRefresh').onclick=()=>friendList();
 $('friendMore').onclick=()=>friendList(true);
+
+const auditAPI=httpsCallable(getFunctions(app,'asia-south1'),'coinAudit',{timeout:365000});
+let auditEpoch=0,auditLocked=false,auditBusy=false,auditRunning=false;
+function clearAudit(){
+ auditEpoch++;auditBusy=auditRunning=false;
+ $('auditDialog').close();$('auditList').replaceChildren();$('auditState').textContent='जाँच लोड हो रही है…';
+ $('auditLock').disabled=true;$('auditRun').disabled=false;$('auditMsg').textContent='';
+}
+function drawAudit(data){
+ const {reports,alerts,locked,enabled}=data,last=reports[0],list=$('auditList');
+ const date=at=>new Date(at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ const status=!last?'पहली जाँच बाकी':!last.ok?'जाँच अधूरी':last.issueCount?last.issueCount+' अंतर · जाँचें':'हिसाब मिला · '+date(last.at);
+ const note=locked?'ट्रांसफर लॉक':!enabled?'ट्रांसफर बंद':'';
+ const warn=alerts.length&&alerts[0].at>(last?.at||0);
+ auditLocked=locked;
+ $('auditState').textContent=[note,warn?'नया अलर्ट':null,status].filter(Boolean).join(' · ');
+ $('auditState').style.color=warn||last?.issueCount||locked||!last?.ok?'#ffdc86':'#baefdf';
+ $('auditLock').disabled=false;$('auditLock').textContent=locked?'लॉक हटाएँ':'Transfer Lock';
+ list.replaceChildren();
+ const ids=new Map(directoryClients.map(c=>[c.uid,c.label]));
+ function issue(parent,item){
+   const diff=item.m==null?'':' · मूल '+number(item.m)+' · कमीशन '+number(item.c);
+   deskNode(parent,'p',(ids.get(item.uid)||item.uid)+' · '+item.reason+diff+(item.ref?' · Ref '+item.ref:''));
+ }
+ if(alerts.length){
+   const box=deskNode(list,'details');box.open=!!warn;
+   deskNode(box,'summary','हाल के अलर्ट · '+alerts.length);
+   for(const item of alerts){deskNode(box,'small',date(item.at));issue(box,item)}
+ }
+ if(!last)deskNode(list,'p','पहली रिपोर्ट के लिए अभी मिलान करें।');
+ for(const r of reports){
+   const box=deskNode(list,'details');box.open=r===last;
+   deskNode(box,'summary',date(r.at)+(r.source==='daily'?' · ऑटो':' · मैनुअल')+(!r.ok?' · अधूरी':r.issueCount?' · '+r.issueCount+' अंतर':' · मिलान सही'));
+   if(!r.ok)continue;
+   deskNode(box,'p',r.clients+' Clients · मूल '+number(r.totalM)+' · कमीशन '+number(r.totalC)+' · कुल '+number(r.totalM+r.totalC));
+   deskNode(box,'p',r.agents+' Agents · '+number(r.totalA)+' Coins · '+number(r.transfers)+' ट्रांसफर रसीदें');
+   for(const item of r.issues)issue(box,item);
+   if(r.issueCount>r.issues.length)deskNode(box,'small','पहले 100 अंतर दिखाए गए हैं।');
+ }
+}
+async function auditRead(action='status'){
+ if(!admin()||auditBusy||action==='run'&&auditRunning)return;
+ const ticket=++auditEpoch;
+ if(action==='run'){auditRunning=true;$('auditRun').disabled=true;$('auditMsg').textContent='मिलान चल रहा है…'}
+ else if(action==='lock'){auditBusy=true;$('auditLock').disabled=true}
+ try{
+   const {data}=await auditAPI({action,...(action==='lock'?{locked:!auditLocked}:{})});
+   if(!admin()||ticket!==auditEpoch)return;
+   drawAudit(data);$('auditMsg').textContent='';
+ }catch(e){
+   if(ticket!==auditEpoch||!admin())return;
+   $('auditState').textContent=$('auditMsg').textContent=action==='lock'?'लॉक की पुष्टि नहीं हुई। Refresh करें।':'ऑडिट उपलब्ध नहीं। Refresh करें।';
+   $('auditLock').disabled=true;
+ }finally{
+   if(action==='run'){auditRunning=false;$('auditRun').disabled=false;if(ticket!==auditEpoch&&admin()&&!auditBusy)void auditRead()}
+   if(action==='lock')auditBusy=false;
+ }
+}
+$('auditOpen').onclick=()=>{$('auditDialog').showModal();if(!auditRunning)void auditRead()};
+$('auditClose').onclick=()=>$('auditDialog').close();
+$('auditRefresh').onclick=()=>auditRead();
+$('auditRun').onclick=()=>auditRead('run');
+$('auditLock').onclick=()=>{if(confirm(auditLocked?'Emergency Lock हटाएँ? सामान्य सेटिंग लागू होगी।':'सभी क्लाइंट के आपसी Coin Transfer रोकें?'))void auditRead('lock')};
+setInterval(()=>{if(admin()&&!document.hidden&&!$('dashboardView').hidden&&!auditRunning)void auditRead()},120000);
+
 function deskNode(parent,tag,text,cls){
   const node=document.createElement(tag);
   if(cls)node.className=cls;
@@ -807,7 +888,7 @@ for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{
 $('goMatches').onclick=()=>{showAdminScreen('dashboard');$('matchDetails').open=true;$('matchDetails').scrollIntoView({block:'start'})};
 for(const id of ['dashRefresh','reportsRefresh'])$(id).onclick=async()=>{
   $(id).disabled=true;
-  try{if(id==='dashRefresh'){void readDay();pulse?.start(true);void loadMatches();}else void gameReport?.refresh();await refresh()}
+  try{if(id==='dashRefresh'){void auditRead();void readDay();pulse?.start(true);void loadMatches();}else void gameReport?.refresh();await refresh()}
   catch(e){status(e.message,true)}finally{$(id).disabled=false}
 };
 const matchRead=httpsCallable(getFunctions(app,'asia-south1'),'manualCricket');

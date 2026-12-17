@@ -69,8 +69,13 @@ export function mountSheet(app,auth){
  b,small{display:block}b{font-size:20px;line-height:1.2}small{color:#f4d5bc;font:500 11px/1.45 system-ui}
  .send{background:linear-gradient(#ffe7a1,#ffbd3f);color:#381409;font-weight:800}
  @media(max-width:380px){button{padding:0 6px}section{gap:4px;padding:6px;font-size:12px}b{font-size:17px}}
- </style><section><button type="button" aria-label="मेरा Wallet"><b></b><small></small></button><button type="button" class="send">↗ Send</button><button type="button">↙ Receive</button></section><output role="status"></output>`;
+ </style><section><button type="button" aria-label="मेरा Wallet"><b></b><small></small></button><button type="button" class="send">↗ Send</button><button type="button">↙ Receive</button></section><button type="button" id="invite" style="display:block;margin:5px 0 0 auto;min-height:36px;color:#ffe095;font:700 13px system-ui">＋ Add Friend</button><output role="status"></output>`;
  const [summary,send,receive]=bar.querySelectorAll('button');
+ bar.querySelector('#invite').onclick=async()=>{
+   const owner=user;
+   try{const {addFriend}=await import('./friend-ui.mjs?v=1');if(owner===user&&!strip.hidden)addFriend(auth,api)}
+   catch{bar.querySelector('output').textContent='पेज रिफ्रेश करें।'}
+ };
  summary.onclick=()=>{open('wallet');account()};
  function refreshStrip(){
    strip.hidden=!(wallet?.active&&user&&user===auth.currentUser);

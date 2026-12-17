@@ -197,7 +197,7 @@ export function mountSheet(app,auth){
      if(valid(v)&&kind==='lottery'&&locked.includes(category)){body.replaceChildren();msg.textContent='यह कैटेगरी अभी बंद है।'}
    }).catch(()=>{});
  }
- const profileUrl='./client.html?v=account17';
+ const profileUrl='./client.html?v=account18';
  let profilePrepared=false;
  function account(){
    if(!profilePrepared&&user&&wallet?.active){
@@ -212,6 +212,19 @@ export function mountSheet(app,auth){
    if(!wallet){msg.textContent='बैलेंस उपलब्ध नहीं है।';return}
    for(const [label,amount] of [['मूल Coins',wallet.principalCoins],['Commission Coins',wallet.commissionCoins],['Total Coins',wallet.principalCoins+wallet.commissionCoins]]){
      const row=el(body,'section',null,'line');el(row,'div',label);el(row,'strong',fmt(amount));
+   }
+   const moves=el(body,'div');
+   moves.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 9px';
+   for(const [mode,label] of [['send','↗  Send Coins'],['receive','↙  Receive Coins']]){
+     const trigger=button(moves,label,async()=>{
+       const v=version;
+       try{
+        const {showTransfer}=await import('./transfer-ui.mjs?v=1');
+        if(valid(v))await showTransfer(auth,api,mode);
+       }catch{if(valid(v))msg.textContent='पेज रिफ्रेश करें।'}
+     });
+     trigger.style.minHeight='45px';
+     if(mode==='send')trigger.className='primary';
    }
    button(body,'Transaction History',()=>historyView()).className='primary';
    el(body,'a','प्रोफाइल, पासवर्ड और पूरी रिपोर्ट ›').href=profileUrl;
@@ -260,6 +273,10 @@ export function mountSheet(app,auth){
  function transaction(parent,t){
    const row=el(parent,'section',null,'line');
    const label=el(row,'div',({round_entry:'एंट्री',round_win:'जीत',round_refund:'रिफंड',daily_commission:'Daily commission'})[t.reason||t.type]||String(t.reason||t.type).replaceAll('_',' '));
+   if(t.transferId){
+    label.textContent=(t.reason==='transfer_in'?'से मिले · ':'भेजे · ')+t.other+' · '+(t.type.startsWith('principal')?'मूल':'Commission');
+    el(label,'small','Ref · '+t.transferId.slice(-8));
+   }
    el(label,'small',t.createdAt?.toDate?.().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}));
    const minus=t.type.endsWith('_deduct');el(row,minus?'em':'strong',(minus?'−':'+')+fmt(t.amount));
  }

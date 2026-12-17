@@ -1,4 +1,4 @@
-import { agentRefs, manageAgentWallet, manageCategoryLocks } from './agent-wallet.mjs';
+import { initialCommission, commissionStatus, agentRefs, manageAgentWallet, manageCategoryLocks } from './agent-wallet.mjs';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
@@ -124,7 +124,7 @@ export const walletCommissionPreference = onCall(options, request => {
       const agentMap = new Map(agentDocs.map(doc=>[doc.id,doc]));
       return { clients: snapshots.map((doc, index) => {
         const agentUid = ownership[index].get('agentUid');
-        return { uid: doc.id, enabled: agentMap.get(agentUid)?.get('commissionEnabled') ?? (doc.get('enabled') !== false), name: names.get(doc.id) || '',
+        return { uid: doc.id, enabled: commissionStatus(doc,agentMap.get(agentUid)), name: names.get(doc.id) || '',
           agent: agentUid ? agentMap.get(agentUid)?.get('name') || 'Agent' : null };
       }) };
     }
@@ -135,17 +135,31 @@ export const walletCommissionPreference = onCall(options, request => {
     const owner=await owners.doc(uid).get();
     if(self){
       const agent=owner.exists?await agents.doc(owner.get('agentUid')).get():null;
-      return {enabled:agent?.get('commissionEnabled')??((await ref.get()).get('enabled')!==false)};
+      return {enabled:commissionStatus(await ref.get(),agent)};
     }
-    if(owner.exists)throw new HttpsError('failed-precondition','Use the agent commission switch');
+    if(data.action==='prepareOff'){
+      if(owner.exists)throw new RangeError('Existing owner');
+      return db.runTransaction(async tx=>{
+        const [wallet,current]=await tx.getAll(db.collection('walletClients').doc(uid),ref);
+        if(wallet.exists)throw new RangeError('Wallet already exists');
+        if(current.exists){
+          if(current.get('optInOnly')!==true || current.get('enabled')!==false)throw new RangeError('Existing preference');
+        }else tx.create(ref,initialCommission());
+        return {prepared:true};
+      });
+    }
     if (data.action !== 'save' || typeof data.enabled !== 'boolean') throw new RangeError('Invalid commission setting');
     return db.runTransaction(async tx => {
       const [wallet, current] = await tx.getAll(db.collection('walletClients').doc(uid), ref);
       if (!wallet.exists) throw new RangeError('Wallet missing');
+      if(owner.exists){
+        if(current.get('optInOnly')!==true)throw new RangeError('Use the agent commission switch');
+        if(data.enabled && (await tx.get(agents.doc(owner.get('agentUid')))).get('commissionEnabled')===false)throw new RangeError('पहले Agent Commission ON करें');
+      }
       const changes = (current.get('changes') || []).filter(change => change.date !== date);
       changes.push({date, enabled:data.enabled});
       changes.sort((a,b) => a.date.localeCompare(b.date));
-      tx.set(ref,{enabled:data.enabled,changes,updatedBy:actor,updatedAt:new Date()});
+      tx.set(ref,{enabled:data.enabled,changes,updatedBy:actor,updatedAt:new Date()},{merge:true});
       return {enabled:data.enabled, date};
     });
   });
@@ -412,6 +426,7 @@ export const clientFriend=onCall(options,async request=>{
      const agentUid=await validate(tx);
      tx.create(login,{email,uid});
      if(agentUid)tx.create(ref('walletAgentOwners',uid),{agentUid,code:id,name});
+     tx.create(ref('walletCommissionPreferences',uid),initialCommission());
      tx.create(ref('walletClients',uid),{principalCoins:0,commissionCoins:0,active:true,lastTransactionId:''});
      tx.create(audit.doc(uid),{actor,agentUid,code:id,at:new Date()});
    });

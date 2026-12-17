@@ -219,6 +219,17 @@ for(const file of ['app','auth','firestore','functions']){
 .desk #walletView .client-detail-actions button{min-width:0;padding:6px 2px;font-size:11px}
 .desk #walletView .client-detail-actions .delete-wallet{color:#9f2439;background:#ffe9ec}
 .desk #walletView .coin-value{font-variant-numeric:tabular-nums;font-weight:650}
+</style><style>
+dialog.reset-access{width:min(390px,94vw);border:1px solid #d6e1e8;border-radius:18px;padding:20px;color:#183447;background:white;box-shadow:0 16px 58px #00152633;overflow-wrap:anywhere}
+.reset-access::backdrop{background:#041e34a8}
+.reset-access h3{margin:0 0 12px;font-size:19px}
+.reset-access strong{color:#066d5f}
+.reset-access p{font-size:14px;color:#485e70}
+.reset-access label,.reset-access output{display:block;font-size:14px;margin:12px 0;color:#233d51}
+.reset-access input{width:100%;box-sizing:border-box;font-size:16px;margin-top:5px;padding:10px;border-radius:9px;border:1px solid #b5c9d5;background:white;color:#17283c}
+.reset-access output{color:#992c3d}
+.reset-access footer{display:flex;gap:8px}
+.reset-access footer button{flex:1;min-height:44px}
 </style></head><body class="desk"><main class="wrap"><header class="admin-brand"><svg class="mark" aria-hidden="true" viewBox="0 0 40 40" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none"><path d="M4 10l9 8 7-13 7 13 9-8-5 19H9zM10 34h20"/><path d="M20 16l3 5-3 4-3-4z" fill="currentColor" stroke="none"/></svg><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><button class="secondary" id="logoutBtn">Logout</button></header>
 <noscript>JavaScript चालू करें।</noscript>
 <style>
@@ -751,9 +762,63 @@ function renderClientList() {
       remove.onclick = () => toggleWallet(client, true);
       controls.append(remove);
     }
+    for(const [kind,label] of [['password','Reset Password'],['pin','Reset Transfer PIN']]){
+      const reset=document.createElement('button');
+      reset.type='button';reset.className='secondary';reset.textContent=label;
+      reset.onclick=()=>resetClientAccess(client,kind);
+      controls.append(reset);
+    }
     detail.append(controls);
   }
 }
+
+function resetClientAccess(client,kind){
+  if(!admin()||busy)return;
+  const isPass=kind==='password', dialog=document.createElement('dialog');
+  dialog.className='reset-access';
+  dialog.innerHTML=`<form>
+    <h3></h3><strong></strong>
+    <p></p>
+    ${isPass?'<label>नया पासवर्ड<input type="password" required autocomplete="new-password" minlength="8" maxlength="128" placeholder="कम से कम 8 अक्षर"></label><label>फिर से लिखें<input type="password" required autocomplete="new-password" maxlength="128"></label>':''}
+    <output role="status"></output>
+    <footer><button class="secondary" type="button">वापस</button><button type="submit">रीसेट करें</button></footer>
+  </form>`;
+  const find=s=>dialog.querySelector(s),form=find('form'),out=find('output');
+  const [back,save]=dialog.querySelectorAll('button');
+  find('h3').textContent=isPass?'Reset Password':'Reset Transfer PIN';
+  find('strong').textContent=[client.name,client.label].filter(Boolean).join(' · ');
+  find('p').textContent=isPass?'पहचान जाँचकर नया पासवर्ड सिर्फ़ क्लाइंट को दें। PIN वही रहेगा।':'पुराना PIN हट जाएगा। क्लाइंट Send Coins में पासवर्ड से नया PIN बनाएगा।';
+  back.onclick=()=>dialog.close();
+  dialog.oncancel=e=>{if(back.disabled)e.preventDefault()};
+  dialog.onclose=()=>{form.reset();dialog.remove()};
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(!admin()||save.disabled)return;
+    const data={kind,id:client.label,uid:client.uid};
+    if(isPass){
+      const [a,b]=form.querySelectorAll('input');
+      if(a.value.trim().length<8||a.value!==b.value){out.textContent='दोनों पासवर्ड एक जैसे और कम से कम 8 अक्षर के रखें।';return}
+      data.password=a.value;
+    }
+    back.disabled=save.disabled=true;
+    out.textContent='कृपया रुकें…';
+    try{
+      const call=httpsCallable(getFunctions(app,'asia-south1'),'adminClientReset');
+      const result=await call(data);
+      if(!result.data?.ok)throw Error('रीसेट की पुष्टि नहीं हुई।');
+      form.reset();
+      form.querySelectorAll('label').forEach(n=>n.remove());
+      find('p').remove();save.remove();back.textContent='बंद करें';
+      out.style.color='#076451';
+      out.textContent=isPass?'पासवर्ड बदल गया। क्लाइंट नए पासवर्ड से लॉगिन करें।':'PIN हट गया। क्लाइंट Send Coins से नया PIN बनाएँ।';
+    }catch(err){
+      out.textContent=err.code==='functions/not-found'?'रीसेट सेवा अभी उपलब्ध नहीं है।':err.message;
+      save.disabled=false;
+    }finally{back.disabled=false}
+  };
+  document.body.append(dialog);dialog.showModal();
+}
+
 async function toggleWallet(client, remove = false) {
   if (busy || !admin()) return;
   const next = !client.active;

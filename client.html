@@ -1,4 +1,4 @@
-<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lucky Lottery | Client Wallet</title><style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font:16px system-ui;background:radial-gradient(circle at top,#76231b,#210b0b 60%,#110808);color:#fff;min-height:100vh}.wrap{max-width:800px;margin:auto;padding:18px 14px 70px}h1{color:#ffdc55;font-size:27px}h2{font-size:19px;color:#ffe8a0}.card{border:1px solid #85583e;background:#341917;border-radius:18px;padding:18px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{border:1px solid #78503b;border-radius:13px;background:#241110;padding:14px;font-size:13px}.stat b{display:block;font-size:clamp(19px,5vw,29px);color:#ffdb55;margin-top:8px;overflow-wrap:anywhere}label{display:block;margin:12px 0 6px}input{width:100%;padding:13px;background:#1d0e0d;color:white;border:1px solid #9c7360;border-radius:11px;font:inherit}button{border:0;border-radius:11px;background:#ffda55;color:#25100b;font-weight:800;padding:13px 18px;margin-top:14px;cursor:pointer}.hidden{display:none}.muted{color:#e6c6ba;font-size:13px;line-height:1.5}.item{border-bottom:1px solid #69483a;padding:12px 0;font-size:13px;overflow-wrap:anywhere}.error{color:#ffb8b8}.ok{color:#b8ffd0}.home-link{display:inline-flex;align-items:center;min-height:44px;padding:0 13px;border:1px solid #9c7360;border-radius:10px;color:#ffe8a0;font-weight:700;text-decoration:none}.home-link:focus-visible{outline:2px solid #ffda55;outline-offset:2px}
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lucky Wallet | Client Wallet</title><style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font:16px system-ui;background:radial-gradient(circle at top,#76231b,#210b0b 60%,#110808);color:#fff;min-height:100vh}.wrap{max-width:800px;margin:auto;padding:18px 14px 70px}h1{color:#ffdc55;font-size:27px}h2{font-size:19px;color:#ffe8a0}.card{border:1px solid #85583e;background:#341917;border-radius:18px;padding:18px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{border:1px solid #78503b;border-radius:13px;background:#241110;padding:14px;font-size:13px}.stat b{display:block;font-size:clamp(19px,5vw,29px);color:#ffdb55;margin-top:8px;overflow-wrap:anywhere}label{display:block;margin:12px 0 6px}input{width:100%;padding:13px;background:#1d0e0d;color:white;border:1px solid #9c7360;border-radius:11px;font:inherit}button{border:0;border-radius:11px;background:#ffda55;color:#25100b;font-weight:800;padding:13px 18px;margin-top:14px;cursor:pointer}.hidden{display:none}.muted{color:#e6c6ba;font-size:13px;line-height:1.5}.item{border-bottom:1px solid #69483a;padding:12px 0;font-size:13px;overflow-wrap:anywhere}.error{color:#ffb8b8}.ok{color:#b8ffd0}.home-link{display:inline-flex;align-items:center;min-height:44px;padding:0 13px;border:1px solid #9c7360;border-radius:10px;color:#ffe8a0;font-weight:700;text-decoration:none}.home-link:focus-visible{outline:2px solid #ffda55;outline-offset:2px}
 /* Compact, readable transaction history. Display only. */
 .history-card{padding:14px;border-color:#a67a49;background:linear-gradient(145deg,#381a17,#291210)}
 .history-card h2{margin:0 0 12px;font-size:18px;letter-spacing:.1px}
@@ -217,13 +217,13 @@ for(const file of ['app','auth','firestore','functions']){
 @keyframes profileLoad{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){#profileWait .profileBar{animation:none}}
 </style></head><body><header class="wallet-pin" id="walletPin" hidden>
-<a href="./index.html?v=wallet1213r1">Lucky Lottery</a>
+<a href="./index.html?v=wallet1213r1">Lucky Wallet</a>
 <div class="wallet-pin-meta">
 <div class="pin-identity"><strong class="pin-client-name" id="pinClient"></strong>
 <button type="button" id="pinSetName" hidden>नाम सेट करें</button></div>
 <span title="आज की कन्फर्म एंट्री जिनका हिसाब बाकी है">Mool: <b id="pinMool">—</b> · Exp: <b id="pinExposure">—</b></span>
 </div>
-</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html?v=wallet1213r1">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY LOTTERY ★</h1><p class="muted">Client Wallet</p><noscript>JavaScript चालू करें।</noscript>
+</header><main class="wrap"><nav aria-label="मुख्य नेविगेशन"><a class="home-link" href="./index.html?v=wallet1213r1">← होमपेज और रिजल्ट</a></nav><h1>★ LUCKY WALLET ★</h1><p class="muted">Client Wallet</p><noscript>JavaScript चालू करें।</noscript>
 <style>
 #loginBtn{position:relative;width:100%;min-height:46px}
 #loginBtn[aria-busy=true]{opacity:1;cursor:progress}
@@ -417,13 +417,13 @@ import('./session-watch.mjs?v=1').then(m=>m.watchLogin(auth)).catch(()=>console.
 function say(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'ok'}
 function emailForClient(id){return id.toLowerCase()+'@clients.lucky-lottery.invalid'}
 $('addFriendBtn').onclick=async()=>{
- try{const {addFriend}=await import('./friend-ui.mjs?v=1');addFriend(auth,(name,data)=>httpsCallable(getFunctions(app,'asia-south1'),name)(data).then(r=>r.data))}
+ try{const {addFriend}=await import('./friend-ui.mjs?v=2');addFriend(auth,(name,data)=>httpsCallable(getFunctions(app,'asia-south1'),name)(data).then(r=>r.data))}
  catch{say('पेज रिफ्रेश करें।',true)}
 };
 $('coinActions').onclick=async e=>{
  const way=e.target.dataset.way;if(!way)return;
  try{
-  const {showTransfer}=await import('./transfer-ui.mjs?v=3');
+  const {showTransfer}=await import('./transfer-ui.mjs?v=4');
   await showTransfer(auth,(name,data)=>httpsCallable(getFunctions(app,'asia-south1'),name)(data).then(r=>r.data),way);
  }catch{say('पेज रिफ्रेश करें।',true)}
 };

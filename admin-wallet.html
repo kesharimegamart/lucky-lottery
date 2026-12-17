@@ -285,7 +285,7 @@ for(const file of ['app','auth','firestore','functions']){
 <div class="funds"><div><small>मूल Coins</small><strong id="sumMool">—</strong></div><div><small>कमीशन</small><strong id="sumComm">—</strong></div><div><small>कुल Coins</small><strong id="sumAll">—</strong></div></div>
 <div class="toolsRow"><button data-admin-screen="add">+ Client</button><button class="mini" data-admin-screen="agents">Agents</button><button class="mini" id="goRate">कमीशन दर</button></div>
 </section>
-<div id="orderPulse"></div>
+<div id="transferTools"></div><div id="orderPulse"></div>
 <a class="next" href="./admin.html?v=desk13">अगला राउंड <strong id="dashNextRound">—</strong><b>राउंड खोलें ›</b></a>
 </div>
 <section class="card"><div class="bar"><h2>Cricket · मैच</h2><button class="mini" data-admin-screen="cricket">मैच मैनेज करें ›</button></div>
@@ -539,6 +539,7 @@ function renderReport(){
   total.insertCell().textContent='कुल ('+list.length+')';amounts(total,list);
 }
 $('reportFilter').oninput=renderReport;
+import('./transfer-ui.mjs?v=1').then(({transferAdmin})=>transferAdmin($('transferTools'),auth,httpsCallable(getFunctions(app,'asia-south1'),'coinTransfer'),admin)).catch(()=>{$('transferTools').textContent='Transfer के लिए Refresh करें।'});
 import('./storage-ui.mjs?v=2').then(({storagePanel})=>storagePanel($('storageTools'),httpsCallable(getFunctions(app,'asia-south1'),'manageStorage',{timeout:540000}),admin)).catch(()=>{$('storageTools').textContent='डेटा सफ़ाई के लिए पेज दोबारा खोलें।'});
 for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{
   $('clientSearch').value='';$('clientStatusFilter').value=b.dataset.filter;
@@ -1005,7 +1006,7 @@ async function loadWalletHistory(reset) {
       const label = document.createElement('span');
       const date = document.createElement('small');
       const amount = document.createElement('strong');
-      label.textContent = entry.cricket ? 'Cricket · '+entry.cricket+' · '+({cricket_adjustment:'स्कोर सुधार',round_entry:'Entry',round_win:'Win',round_refund:'Refund'}[entry.reason]||'') : ledgerTransactionTitle(entry);
+      label.textContent = entry.cricket ? 'Cricket · '+entry.cricket+' · '+({cricket_adjustment:'स्कोर सुधार',round_entry:'Entry',round_win:'Win',round_refund:'Refund'}[entry.reason]||'') : entry.transferId?(entry.reason==='transfer_in'?'Received · ':'Sent · ')+entry.other+' · '+(entry.type.startsWith('principal')?'मूल':'Commission')+' · '+entry.transferId.slice(-8):ledgerTransactionTitle(entry);
       date.textContent = entry.createdAt?.toDate?.().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short'}) || 'Pending';
       amount.textContent = (entry.type?.endsWith('_deduct') ? '−' : '+') + number(entry.amount);
       label.append(date);

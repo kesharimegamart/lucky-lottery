@@ -43,8 +43,7 @@ function dailyCredit(principal, date, carry, basisPoints = 600) {
   };
 }
 
-function commissionEnabledForDate(changes, date) {
-  let enabled = true;
+function commissionEnabledForDate(changes, date, enabled = true) {
   for (const change of changes || []) {
     if (change.date > date) break;
     enabled = change.enabled;
@@ -77,7 +76,10 @@ async function settleWallet(db, walletRef, startDate, today, serverTimestamp, sc
       const agent=owner.exists?await tx.get(db.collection('walletAgents').doc(owner.get('agentUid'))):null;
       const policy=agent?.get('commissionChanges')||[];
       const effective=policy.some(c=>c.date<=date)?policy:preferences.get('changes');
-      if (!commissionEnabledForDate(effective, date)) {
+      const allowed = preferences.get('optInOnly') === true
+        ? commissionEnabledForDate(preferences.get('changes'), date, false) && commissionEnabledForDate(policy, date)
+        : commissionEnabledForDate(effective, date);
+      if (!allowed) {
         tx.set(stateRef, {startDate, nextDate, carry:carryForward, carryVersion:2});
         return true;
       }

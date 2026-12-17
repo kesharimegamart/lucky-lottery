@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Lucky Lottery - Admin Wallet</title><style>
+<html lang="hi"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Lucky Wallet - Admin Wallet</title><style>
 :root{--bg:#170909;--panel:#301716;--panel2:#42201d;--gold:#ffda58;--muted:#d9bdb7;--line:#80513b}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#6c1f16 0,#230b0a 45%,#130808 100%);color:#fff;font:16px system-ui,-apple-system,sans-serif;min-height:100vh}.wrap{max-width:1050px;margin:auto;padding:18px 14px 70px}.brand{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}.brand h1{font-size:clamp(24px,5vw,35px);margin:0;color:var(--gold);letter-spacing:.5px}.brand p{margin:6px 0;color:var(--muted);font-size:13px}.pill{font-size:12px;border:1px solid #c99b54;color:var(--gold);padding:7px 10px;border-radius:99px;white-space:nowrap}.card{background:linear-gradient(145deg,#43201e,#281312);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:15px;box-shadow:0 12px 30px #0003}.card h2{font-size:19px;margin:0 0 10px;color:#ffe9a3}.muted{color:var(--muted);font-size:13px;line-height:1.55}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.hidden{display:none!important}label{display:block;margin:14px 0 7px;color:#ffe8d5;font-size:14px;font-weight:650}input,select{width:100%;background:#190c0b;color:#fff;border:1px solid #9c6c5b;border-radius:12px;padding:14px 12px;font:inherit;min-height:48px}input:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px}button{border:0;border-radius:12px;padding:13px 17px;min-height:46px;background:var(--gold);color:#2b1109;font-size:15px;font-weight:800;cursor:pointer}button:disabled{opacity:.5}button.secondary{background:#69443b;color:#fff;border:1px solid #ad7861}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:#231210;border:1px solid #825443;border-radius:15px;padding:15px;min-width:0;color:#e8cfc1;font-size:13px}.stat strong{display:block;color:var(--gold);font-size:clamp(22px,4vw,30px);margin:6px 0;overflow-wrap:anywhere}.stat small{display:block;font-size:11px;color:var(--muted)}.item{padding:13px 0;border-bottom:1px solid #6b443a;overflow-wrap:anywhere;font-size:13px}.error,.ok{border-radius:12px;padding:12px 15px;font-size:14px;overflow-wrap:anywhere}.error{color:#ffd3d3;background:#6e1d1d}.ok{color:#c8ffdc;background:#183d2c}.actionbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.actionbar button{flex:1}.step{color:#ffdd7a;font-size:12px;letter-spacing:.7px;font-weight:850;margin-bottom:8px}.hint{font-size:12px;color:#e7c7ae;margin-top:9px}.summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:15px}.layout .card{margin-bottom:0}.full{grid-column:1/-1}#balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}#login{max-width:490px;margin:32px auto}.foot{font-size:12px;text-align:center;color:#e0bca7;margin-top:20px}@media(max-width:680px){.layout{grid-template-columns:1fr}.full{grid-column:auto}.card{padding:17px}.brand{align-items:flex-start}.pill{font-size:10px}.summary{grid-template-columns:1fr 1fr}#balances{grid-template-columns:1fr 1fr}.stat{padding:12px}.stat strong{font-size:22px}}@media(max-width:350px){.brand{display:block}.pill{display:inline-block;margin-top:10px}}
 
 .client-directory{padding:0;overflow:hidden}
@@ -306,7 +306,7 @@ html{scroll-padding-top:72px}
 #dashboardView #walletSummary h2{color:#fff!important}
 #overviewCard .trio #openLocked{background:transparent}
 @media(min-width:850px){.desk #dashboardView.dash-layout:not([hidden]){grid-template-areas:"overview daily" "wallet daily" "activity daily";align-items:start}#overviewCard{grid-area:overview}#walletSummary{grid-area:wallet}#todayCard{grid-area:activity}#dailyBox{grid-area:daily}}
-</style></head><body class="desk"><main class="wrap"><header class="admin-brand"><svg class="mark" aria-hidden="true" viewBox="0 0 40 40" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none"><path d="M4 10l9 8 7-13 7 13 9-8-5 19H9zM10 34h20"/><path d="M20 16l3 5-3 4-3-4z" fill="currentColor" stroke="none"/></svg><div><h1>Lucky Lottery</h1><p>ADMIN CONSOLE</p></div><button class="secondary" id="logoutBtn">Logout</button></header>
+</style></head><body class="desk"><main class="wrap"><header class="admin-brand"><svg class="mark" aria-hidden="true" viewBox="0 0 40 40" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none"><path d="M4 10l9 8 7-13 7 13 9-8-5 19H9zM10 34h20"/><path d="M20 16l3 5-3 4-3-4z" fill="currentColor" stroke="none"/></svg><div><h1>Lucky Wallet</h1><p>ADMIN CONSOLE</p></div><button class="secondary" id="logoutBtn">Logout</button></header>
 <noscript>JavaScript चालू करें।</noscript>
 <style>
 #loginBtn{position:relative;width:100%;min-height:46px}
@@ -472,13 +472,13 @@ $('loginBtn').onclick=async()=>{window.loginStage('submit');status('');try{windo
   if(e.code==='auth/multi-factor-auth-required'){
     window.loginStage?.();
     if($('loginMsg'))$('loginMsg').textContent='';
-    try{(await import('./admin-security.mjs?v=1')).challenge(auth,e);return}catch{}
+    try{(await import('./admin-security.mjs?v=2')).challenge(auth,e);return}catch{}
   }
   status('Login असफल। दोबारा कोशिश करें।',true);}finally{window.loginStage()}};
 $('logoutBtn').onclick=()=>signOut(auth);
 $('adminSecurity').onclick=async()=>{
   if(!admin())return;
-  try{(await import('./admin-security.mjs?v=1')).settings(auth,ADMIN_UID)}
+  try{(await import('./admin-security.mjs?v=2')).settings(auth,ADMIN_UID)}
   catch{status('सुरक्षा सेटिंग नहीं खुली। पेज रिफ्रेश करें।',true)}
 };
 let directoryClients = [];
@@ -797,7 +797,7 @@ function renderReport(){
   total.insertCell().textContent='कुल ('+list.length+')';amounts(total,list);
 }
 $('reportFilter').oninput=renderReport;
-import('./transfer-ui.mjs?v=1').then(({transferAdmin})=>transferAdmin($('transferTools'),auth,httpsCallable(getFunctions(app,'asia-south1'),'coinTransfer'),admin)).catch(()=>{$('transferTools').textContent='Transfer के लिए Refresh करें।'});
+import('./transfer-ui.mjs?v=4').then(({transferAdmin})=>transferAdmin($('transferTools'),auth,httpsCallable(getFunctions(app,'asia-south1'),'coinTransfer'),admin)).catch(()=>{$('transferTools').textContent='Transfer के लिए Refresh करें।'});
 import('./storage-ui.mjs?v=2').then(({storagePanel})=>storagePanel($('storageTools'),httpsCallable(getFunctions(app,'asia-south1'),'manageStorage',{timeout:540000}),admin)).catch(()=>{$('storageTools').textContent='डेटा सफ़ाई के लिए पेज दोबारा खोलें।'});
 for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{
   $('clientSearch').value='';$('clientStatusFilter').value=b.dataset.filter;

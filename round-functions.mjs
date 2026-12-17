@@ -291,3 +291,48 @@ export const coinTransfer=onCall({...options,concurrency:4},request=>{
  const uid=requireUser(request);
  return execute(()=>transfers(db,getAuth(),request.auth,uid===adminUid,request.data||{}));
 });
+
+export const adminClientReset=onCall(options,async request=>{
+  const actor=requireUser(request,true);
+  const {kind,id,uid,password}=request.data||{};
+  if(!['password','pin'].includes(kind)||typeof id!=='string'||!/^[A-Z0-9_-]{3,32}$/.test(id)||
+     typeof uid!=='string'||!/^[-\w]{1,128}$/.test(uid)||uid===actor)
+    throw new HttpsError('invalid-argument','Client ID जाँचें।');
+  if(kind==='password'&&(typeof password!=='string'||password.trim().length<8||password.length>128))
+    throw new HttpsError('invalid-argument','8 से 128 अक्षर का पासवर्ड रखें।');
+  const auth=getAuth();
+  const token=await auth.verifyIdToken((request.rawRequest.headers.authorization||'').replace(/^Bearer /i,''),true).catch(()=>null);
+  if(token?.uid!==actor||!Number.isSafeInteger(token.auth_time)||Date.now()/1000-token.auth_time>900)
+    throw new HttpsError('unauthenticated','सुरक्षा के लिए Admin दोबारा लॉगिन करें।');
+  const ref=(c,key)=>db.collection(c).doc(key);
+  const account=await auth.getUser(uid);
+  const audit=db.collection('clientResetAudit').doc();
+  const session=ref('loginSessions',uid);
+  await db.runTransaction(async tx=>{
+    const [login,wallet,agent]=await tx.getAll(ref('walletLoginIds',id),ref('walletClients',uid),ref('walletAgents',uid));
+    if(!wallet.exists||wallet.get('deleted')||wallet.get('deletedAt')||agent.exists||
+       login.get('uid')!==uid||!account.email?.endsWith('@clients.lucky-lottery.invalid')||
+       login.get('email')!==account.email)
+      throw new HttpsError('failed-precondition','Client ID की पुष्टि नहीं हुई।');
+    tx.create(audit,{actor,uid,id,kind,at:new Date(),state:kind==='pin'?'done':'requested'});
+    if(kind==='pin'){
+      tx.set(ref('coinTransferUsers',uid),{hash:null,salt:null,fail:0,until:0,pinAuth:Math.floor(Date.now()/1000)},{merge:true});
+    }
+  });
+  if(kind==='password'){
+    try{await auth.updateUser(uid,{password})}
+    catch(e){
+      await audit.update({state:'unconfirmed'});
+      throw new HttpsError('failed-precondition','पासवर्ड बदलने की पुष्टि नहीं हुई। पासवर्ड और Client ID जाँचें।');
+    }
+    try{
+      const batch=db.batch();
+      batch.set(session,{time:Math.floor(Date.now()/1000)+1},{merge:true});
+      batch.update(audit,{state:'done'});
+      await batch.commit();
+    }catch{
+      throw new HttpsError('internal','पासवर्ड बदल गया। पुराने सेशन की जाँच बाकी है।');
+    }
+  }
+  return {ok:true};
+});

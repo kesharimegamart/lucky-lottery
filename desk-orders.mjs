@@ -20,13 +20,24 @@ details{border-top:1px solid #dce5ec;margin-top:6px}
 .item>:first-child{text-align:left}.item.yes{background:#eefaf6}
 .total{margin-top:6px;background:#163a54;color:white;padding:8px;border-radius:7px;flex-wrap:wrap}
 footer{margin-top:5px}
+:host{margin:0}section{padding:0;border:0}
+header{font-size:16px;margin:0 0 4px}
+summary{font-size:13px;min-height:38px}
+summary.stats{display:grid;grid-template-columns:1fr 1fr 1.2fr auto;gap:4px;align-items:center;color:#15344e;font-weight:650}
+summary.stats>*:nth-child(n+2){text-align:right}
+summary.stats::after{content:'›';color:#018577;font-size:17px}
+details[open]>summary.stats::after{transform:rotate(90deg)}
+summary.stats::-webkit-details-marker{display:none}
+details{margin:0;border-color:#edf1f5}
+.list{overscroll-behavior:contain}
+footer{display:none}
 `;
 function add(parent,t,value,cls){const n=document.createElement(t);n.textContent=value??'';n.className=cls||'';parent.append(n);return n}
 function orders(n){return n+(n===1?' सौदा':' सौदे')}
 function sum(items){return items.reduce((n,item)=>n+item.amount,0)}
 export function mountOrders(host,db,read,visible){
  const root=host.attachShadow({mode:'open'});add(root,'style',css);
- const box=add(root,'section'),top=add(box,'header','आज के सौदे'),sync=add(top,'small');
+ const box=add(root,'section'),top=add(box,'header',"Today’s Activity"),sync=add(top,'small');
  const area=add(box,'div'),matches=add(box,'div');
  let day='',stop,epoch=0,fixtureVersion=0,fixtures=[],lastMinute='',timer;
  const streams=new Map();
@@ -44,20 +55,22 @@ export function mountOrders(host,db,read,visible){
    const lottery=rows.filter(r=>r.roundId&&!r.cricket),cricket=rows.filter(r=>r.cricket);
    const byTime=t=>lottery.filter(r=>r.roundId===day+'_'+t.replace(':','-'));
    const next=slots.find(t=>t>lastMinute);
-   const grid=add(area,'div',null,'grid');
-   function tile(name,items){
-     const cell=add(grid,'div',null,items.length?'yes':'');
-     add(cell,'small',name);add(cell,'strong',items.length?orders(items.length):'कोई सौदा नहीं');add(cell,'span',fmt(sum(items))+' Coins');
+   function stat(name,items,expanded){
+     const wrap=add(area,'details');wrap.open=!!expanded;
+     const head=add(wrap,'summary',null,'stats');
+     add(head,'b',name);add(head,'span',items.length+' एंट्री');add(head,'b',fmt(sum(items))+' Coins');
+     return wrap;
    }
-   tile(next?'Lottery · '+next:'राउंड समाप्त',next?byTime(next):[]);
-   tile('Lottery · पूरा दिन',lottery);
-   const bar=add(area,'div',null,'total');
-   add(bar,'span','Cricket · आज');add(bar,'b',orders(cricket.length)+' · '+fmt(sum(cricket))+' Coins');
-   const details=add(area,'details');details.open=!!open;
-   add(details,'summary','सभी 23 लॉटरी स्लॉट · '+slots.filter(t=>byTime(t).length).length+' में सौदे');
+   const crOpen=area.dataset.cricket==='yes';
+   const details=stat('Lottery',lottery,open);
+   if(next)row(details,'अगला · '+next,byTime(next));
    const list=add(details,'div',null,'list');
    for(const t of slots)row(list,t,byTime(t));
    list.scrollTop=scroll;
+   const cr=stat('Cricket',cricket,crOpen);
+   cr.ontoggle=()=>{if(cr.isConnected)area.dataset.cricket=cr.open?'yes':'no'};
+   row(cr,'आज कुल',cricket);
+   cr.append(matches);
    const total=add(area,'footer');add(total,'span','आज कुल · '+orders(rows.length));add(total,'b',fmt(sum(rows))+' Coins');
  }
  async function cricket(){
@@ -88,7 +101,7 @@ export function mountOrders(host,db,read,visible){
  function reset(){
    epoch++;fixtureVersion++;clearTimeout(timer);stop?.();stop=null;
    for(const s of streams.values())s.end();streams.clear();
-   area.replaceChildren();matches.replaceChildren();sync.textContent='';fixtures=[];
+   area.replaceChildren();matches.replaceChildren();area.dataset.cricket='no';sync.textContent='';fixtures=[];
  }
  function failed(token){
    if(epoch!==token)return;

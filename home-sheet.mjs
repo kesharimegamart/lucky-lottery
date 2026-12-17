@@ -57,6 +57,37 @@ export function mountSheet(app,auth){
  const functions=getFunctions(app,'asia-south1'),db=getFirestore(app);
  const api=(name,data)=>httpsCallable(functions,name)(data).then(r=>r.data);
  let version=0,user,wallet,matches=[],focusMatch,kind='',busy=false,previous='';
+ const strip=document.createElement('div');
+ strip.hidden=true;strip.style.order='-150';
+ document.querySelector('main.wrap').prepend(strip);
+ const bar=strip.attachShadow({mode:'open'});
+ bar.innerHTML=`<style>
+ :host{display:block}:host([hidden]){display:none!important}
+ section{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid #c18b46;border-radius:15px;background:linear-gradient(115deg,#501818,#251011);color:#ffe3a0;font:600 13px system-ui}
+ button{font:inherit;cursor:pointer;color:inherit;min-height:44px;padding:0 10px;background:#291011;border:1px solid #edc376;border-radius:10px}
+ button:first-child{flex:1;text-align:left;padding:0 3px;border:none;background:none;min-width:0;overflow-wrap:anywhere}
+ b,small{display:block}b{font-size:20px;line-height:1.2}small{color:#f4d5bc;font:500 11px/1.45 system-ui}
+ .send{background:linear-gradient(#ffe7a1,#ffbd3f);color:#381409;font-weight:800}
+ @media(max-width:380px){button{padding:0 6px}section{gap:4px;padding:6px;font-size:12px}b{font-size:17px}}
+ </style><section><button type="button" aria-label="मेरा Wallet"><b></b><small></small></button><button type="button" class="send">↗ Send</button><button type="button">↙ Receive</button></section><output role="status"></output>`;
+ const [summary,send,receive]=bar.querySelectorAll('button');
+ summary.onclick=()=>{open('wallet');account()};
+ function refreshStrip(){
+   strip.hidden=!(wallet?.active&&user&&user===auth.currentUser);
+   const fmt=n=>Number(n??0).toLocaleString('en-IN');
+   summary.firstChild.textContent=strip.hidden?'':fmt(wallet.principalCoins+wallet.commissionCoins);
+   summary.lastChild.textContent=strip.hidden?'':'मूल '+fmt(wallet.principalCoins)+' · कमीशन '+fmt(wallet.commissionCoins);
+ }
+ for(const [trigger,mode] of [[send,'send'],[receive,'receive']]){
+   trigger.onclick=async()=>{
+     const owner=user,notice=bar.querySelector('output');
+     notice.textContent='';
+     try{
+       const {showTransfer}=await import('./transfer-ui.mjs?v=2');
+       if(!strip.hidden&&owner===user&&owner===auth.currentUser)await showTransfer(auth,api,mode);
+     }catch{notice.textContent='पेज रिफ्रेश करें।'}
+   };
+ }
  function valid(v){return d.open&&v===version&&user===auth.currentUser}
  function reset(name,detail='',badge=''){
    title.textContent=name;sub.textContent=detail;state.textContent=badge;state.hidden=!badge;
@@ -219,7 +250,7 @@ export function mountSheet(app,auth){
      const trigger=button(moves,label,async()=>{
        const v=version;
        try{
-        const {showTransfer}=await import('./transfer-ui.mjs?v=1');
+        const {showTransfer}=await import('./transfer-ui.mjs?v=2');
         if(valid(v))await showTransfer(auth,api,mode);
        }catch{if(valid(v))msg.textContent='पेज रिफ्रेश करें।'}
      });
@@ -312,7 +343,7 @@ export function mountSheet(app,auth){
  },true);
  return {
    updateMatches,
-   login(u){if(u!==user){user=u;wallet=null;matches=[];if(d.open)d.close()}},
-   balance(w){wallet=w;if(!wallet?.active&&d.open)d.close();else if(kind==='wallet'&&d.open)account()}
+   login(u){if(u!==user){user=u;wallet=null;refreshStrip();matches=[];if(d.open)d.close()}},
+   balance(w){wallet=w;refreshStrip();if(!wallet?.active&&d.open)d.close();else if(kind==='wallet'&&d.open)account()}
  };
 }

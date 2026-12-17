@@ -114,7 +114,7 @@ export async function showTransfer(auth,api,start){
     if(!valid()||share.disabled)return;
     share.disabled=true;
     try{
-      const file=new File([await png],'Lucky-Lottery-QR.png',{type:'image/png'});
+      const file=new File([await png],'Lucky-Wallet-QR.png',{type:'image/png'});
       if(!valid())return;
       if(navigator.share&&navigator.canShare?.({files:[file]})){
         msg.textContent='WhatsApp चुनें।';
@@ -129,7 +129,7 @@ export async function showTransfer(auth,api,start){
   function download(){
     if(!valid())return;
     const link=el(main,'a');
-    link.download='Lucky-Lottery-QR.png';link.href=canvas.toDataURL();link.click();link.remove();
+    link.download='Lucky-Wallet-QR.png';link.href=canvas.toDataURL();link.click();link.remove();
     msg.textContent='डाउनलोड किया हुआ QR WhatsApp पर भेजें।';
   }
   btn(box,'ID कॉपी करें',async()=>{try{await navigator.clipboard.writeText(profile.id);msg.textContent='ID कॉपी हुई।'}catch{msg.textContent='ID दबाकर कॉपी करें।'}},'copy').style.cssText='min-height:40px;padding:4px 14px;margin-top:6px';
@@ -174,7 +174,7 @@ export async function showTransfer(auth,api,start){
  function send(){
   if(!profile.hasPin)return pinSetup();
   screen('Send Coins');
-  const note=el(main,'div','🔒 Coins केवल Lucky Lottery Wallet में ही ट्रांसफर किए जा सकते हैं।');
+  const note=el(main,'div','🔒 Coins केवल Lucky Wallet में ही ट्रांसफर किए जा सकते हैं।');
   note.style.cssText='font-size:13px;color:#ffe3a1;font-weight:600;line-height:1.5';
   el(note,'small','कृपया भेजने से पहले प्राप्तकर्ता का नाम और ID जाँच लें।').style.fontWeight='400';
   const box=el(main,'div','','box');

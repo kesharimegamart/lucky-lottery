@@ -69,7 +69,12 @@ export function mountSheet(app,auth){
  b,small{display:block}b{font-size:20px;line-height:1.2}small{color:#f4d5bc;font:500 11px/1.45 system-ui}
  .send{background:linear-gradient(#ffe7a1,#ffbd3f);color:#381409;font-weight:800}
  @media(max-width:380px){button{padding:0 6px}section{gap:4px;padding:6px;font-size:12px}b{font-size:17px}}
- </style><section><button type="button" aria-label="मेरा Wallet"><b></b><small></small></button><button type="button" class="send">↗ Send</button><button type="button">↙ Receive</button></section><button type="button" id="invite" style="display:block;margin:5px 0 0 auto;min-height:36px;color:#ffe095;font:700 13px system-ui">＋ Add Friend</button><output role="status"></output>`;
+ section{display:grid;grid-template-columns:minmax(0,1fr) clamp(46px,14vw,70px) clamp(52px,16vw,78px) clamp(64px,19vw,92px);gap:4px;padding:6px}
+ button:not(:first-child){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:51px;padding:3px 0;font:650 clamp(10px,2.9vw,13px)/1.2 system-ui}
+ #invite{background:#ffda790d;border-color:#bd904b}
+ button:active{filter:brightness(.88)}
+ @media(max-width:335px){section{grid-template-columns:repeat(3,1fr)}button:first-child{grid-column:1/-1;min-height:30px;display:flex;align-items:center;justify-content:space-between;gap:8px}}
+ </style><section><button type="button" aria-label="मेरा Wallet"><b></b><small></small></button><button type="button" class="send"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg>Send</button><button type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19M5 6v13h13"/></svg>Receive</button><button type="button" id="invite"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3a4 4 0 1 0 .01 0 M2 21v-2a7 6 0 0 1 14 0v2 M19 7v6 M16 10h6"/></svg>Add Friend</button></section><output role="status"></output>`;
  const [summary,send,receive]=bar.querySelectorAll('button');
  bar.querySelector('#invite').onclick=async()=>{
    const owner=user;

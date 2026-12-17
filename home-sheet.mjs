@@ -83,7 +83,7 @@ export function mountSheet(app,auth){
      const owner=user,notice=bar.querySelector('output');
      notice.textContent='';
      try{
-       const {showTransfer}=await import('./transfer-ui.mjs?v=2');
+       const {showTransfer}=await import('./transfer-ui.mjs?v=3');
        if(!strip.hidden&&owner===user&&owner===auth.currentUser)await showTransfer(auth,api,mode);
      }catch{notice.textContent='पेज रिफ्रेश करें।'}
    };
@@ -250,7 +250,7 @@ export function mountSheet(app,auth){
      const trigger=button(moves,label,async()=>{
        const v=version;
        try{
-        const {showTransfer}=await import('./transfer-ui.mjs?v=2');
+        const {showTransfer}=await import('./transfer-ui.mjs?v=3');
         if(valid(v))await showTransfer(auth,api,mode);
        }catch{if(valid(v))msg.textContent='पेज रिफ्रेश करें।'}
      });

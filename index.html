@@ -698,7 +698,7 @@ function waitForPanel(e){
   e.preventDefault();e.stopImmediatePropagation();pendingTap=a;
 }
 document.addEventListener('click',waitForPanel,true);
-const mount=import('./home-sheet.mjs?v=20').then(({mountSheet})=>{
+const mount=import('./home-sheet.mjs?v=21').then(({mountSheet})=>{
   quickSheet=mountSheet(clientApp,homeAuth);
   quickSheet.login(homeAuth.currentUser);
   quickSheet.balance(quickWallet);

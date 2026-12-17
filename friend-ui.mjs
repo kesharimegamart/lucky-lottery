@@ -39,7 +39,7 @@ export function addFriend(auth,api){
      if(!dialog.open||auth.currentUser!==user)return;
      form.reset();form.hidden=true;msg.textContent='';get('div').hidden=false;
      get('p').textContent='✓ Client ID बन गई · '+result.id;
-     get('a').href='https://wa.me/?text='+encodeURIComponent('Lucky Lottery · Client ID '+result.id+'\nhttps://goluckylottery.com/client.html');
+     get('a').href='https://wa.me/?text='+encodeURIComponent('Lucky Wallet · Client ID '+result.id+'\nhttps://goluckylottery.com/client.html');
    }catch(err){msg.textContent=err.code==='functions/failed-precondition'?err.message:'ID बनने की पुष्टि नहीं हुई। Admin से जाँच करें।'}
    finally{close.disabled=submit.disabled=false}
  };

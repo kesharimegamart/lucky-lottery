@@ -14,9 +14,18 @@ import { placeRoundCart, placeRoundEntry, roundTimeMs } from './round-wallet.mjs
 initializeApp();
 const db = getFirestore();
 const adminUid = 'G88cofmUeuMxAU8zXVOeoKyjx8n1';
+async function requireFullSite(request) {
+  if (request.auth?.uid === adminUid) return;
+  const mode = await db.doc('settings/siteMode').get();
+  if (mode.exists && mode.get('balanceOnly') !== false) {
+    throw new HttpsError('failed-precondition', 'Balance only mode');
+  }
+}
+
 function onCall(config,handler){
   return firebaseCall(config,async request=>{
     if(request.auth)await checkLogin(db,request.auth);
+    await requireFullSite(request);
     return handler(request);
   });
 }
@@ -291,7 +300,7 @@ export const dailyStorageCleanup=onSchedule({
 },async()=>{await nightlyCleanup(db)});
 
 
-export const cricketLiveScore=firebaseCall({...options,timeoutSeconds:20},()=>publicScores(db));
+export const cricketLiveScore=firebaseCall({...options,timeoutSeconds:20},async request=>{await requireFullSite(request);return publicScores(db)});
 export const cricketSync=onSchedule({region:options.region,schedule:'* * * * *',secrets:[sportKey],maxInstances:1,timeoutSeconds:90,retryCount:0},async()=>{
   const start=Date.now();
   if(await sync(db,sportKey)){

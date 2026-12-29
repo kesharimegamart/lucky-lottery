@@ -33,8 +33,13 @@ service cloud.firestore {
         && request.auth.uid == 'G88cofmUeuMxAU8zXVOeoKyjx8n1';
     }
 
+    function fullSite() {
+      let mode = /databases/$(database)/documents/settings/siteMode;
+      return !exists(mode) || get(mode).data.balanceOnly == false;
+    }
+
     function isActiveAgent() {
-      return signedIn()
+      return fullSite() && signedIn()
         && exists(/databases/$(database)/documents/agents/$(request.auth.uid))
         && get(/databases/$(database)/documents/agents/$(request.auth.uid)).data.role == 'agent'
         && get(/databases/$(database)/documents/agents/$(request.auth.uid)).data.active == true;
@@ -70,12 +75,13 @@ service cloud.firestore {
     }
 
     match /results/{id} {
-      allow read: if true;
+      allow read: if fullSite() || isAdmin();
       allow write: if isAdmin();
     }
 
     match /settings/{id} {
-      allow read: if true;
+      allow get: if id == 'siteMode' || fullSite() || isAdmin();
+      allow list: if fullSite() || isAdmin();
       allow write: if isAdmin();
     }
 
@@ -86,7 +92,7 @@ service cloud.firestore {
 
     match /agents/{agentUid} {
       allow get: if isAdmin()
-        || (signedIn() && request.auth.uid == agentUid);
+        || (fullSite() && signedIn() && request.auth.uid == agentUid);
 
       allow list: if isAdmin();
 
@@ -273,7 +279,7 @@ service cloud.firestore {
 
     match /walletClients/{clientUid} {
       allow get: if isAdmin()
-        || canReadOwnWallet(clientUid);
+        || (canReadOwnWallet(clientUid) && (fullSite() || resource.data.active == true));
 
       allow list: if isAdmin();
 
@@ -299,7 +305,7 @@ service cloud.firestore {
 
       match /transactions/{transactionId} {
         allow get, list: if isAdmin()
-          || canReadOwnWallet(clientUid);
+          || (fullSite() && canReadOwnWallet(clientUid));
 
         allow create: if isAdmin()
           && validTransactionCreate(clientUid, transactionId);

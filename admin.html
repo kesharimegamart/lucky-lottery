@@ -206,7 +206,7 @@ $('loginBtn').addEventListener('click',async()=>{$('loginMsg').textContent='ल�
   }
   $('loginMsg').textContent='लॉगिन असफल। दोबारा कोशिश करें।';}});
 $('logoutBtn').addEventListener('click',()=>signOut(auth));
-import {mountMode} from './site-control.mjs?v=1';
+import {mountMode} from './site-control.mjs?v=wallet3';
 mountMode(auth,db);
 onAuthStateChanged(auth,async user=>{$('loginPanel').classList.toggle('hidden',!!user);$('managePanel').classList.toggle('hidden',!user);if(user){$('who').textContent='लॉगिन: '+user.email;if(location.hash==='#entries')document.querySelector('[data-client-entry-box]').open=true;
 void loadRoundActivity();await loadMode();await renderAdmin()}});

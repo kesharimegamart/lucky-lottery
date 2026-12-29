@@ -482,7 +482,7 @@ import('./game-report-ui.mjs?v=1').then(({mountReport})=>{
   gameReport=mountReport($('gameReport'),async data=>(await call(data)).data,true,
     code=>directoryClients.find(c=>c.label===code)?.name);
 }).catch(()=>{$('gameReport').textContent='रिपोर्ट के लिए पेज रिफ्रेश करें।'});
-import {mountMode} from './site-control.mjs?v=1';
+import {mountMode} from './site-control.mjs?v=wallet3';
 mountMode(auth,db);
 onAuthStateChanged(auth,u=>{gameReport?.clear();latestFixtures=[];pulse?.start(true);$('loginBtn').disabled=false;showCricket(u?.uid===ADMIN_UID && !$('cricketView').hidden);if(u?.uid!==ADMIN_UID){clearAudit();friendVersion++;$('friendPanel').open=false;$('friendRows').replaceChildren();clearDay();for(const key of ['allAgents','allLocked','allActive'])$(key).textContent='—';$('quickActions').close();$('fastFind').value='';$('fastList').replaceChildren();$('allClients').textContent=$('allLive').textContent='—';if(walletDialog.open)walletDialog.close()}$('login').classList.toggle('hidden',!!u&&u.uid===ADMIN_UID);$('panel').classList.toggle('hidden',!u||u.uid!==ADMIN_UID);window.loginStage();if(u&&u.uid===ADMIN_UID){void auditRead();status('');loadMatches();if(!$('dashboardView').hidden)void readDay();if(!$('agentsView').hidden)void refreshAgents();refresh().catch(e=>status(e.message,true))}else if(u){status('इस खाते को Admin अनुमति नहीं है',true);signOut(auth)}});
 $('loginBtn').onclick=async()=>{window.loginStage('submit');status('');try{window.luckyLoginAttempt=true;await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value=''}catch(e){

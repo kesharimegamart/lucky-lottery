@@ -18,11 +18,13 @@ button:disabled{opacity:.55;cursor:default}
 .directory-heading h2{font-size:19px;overflow-wrap:anywhere}
 </style>
 </head>
-<body>
+<body data-page="agent">
 <style>html[data-check-mode] body>:not(#modeMask){display:none!important}#modeMask{position:fixed;inset:0;display:grid;place-content:center;background:#edf4f7;color:#183449;text-align:center;font:16px system-ui;z-index:2147483647}#modeMask a{color:#006b59;padding:14px}</style>
 <div id="modeMask" role="status">कनेक्शन जाँच रहे हैं…<a href="">फिर कोशिश करें</a></div>
-<script type="module" src="./balance-gate.mjs?v=1"></script>
+<script type="module" src="./balance-gate.mjs?v=wallet3"></script>
 <main>
+<a href="./client.html?v=wallet3" id="clientLink" style="display:none">Client Wallet →</a>
+<style>html[data-wallet-only] #clientLink{display:block!important;background:#006b59;color:white;text-decoration:none;font-weight:700;padding:16px;border-radius:12px;margin-bottom:12px;text-align:center}</style>
 <header><div><h1>Lucky Wallet</h1><small>Agent Console</small></div><button id="logout" hidden>Logout</button></header>
 <form id="login" class="card" hidden>
 <label>Agent ID<input name="code" autocomplete="username" required pattern="[A-Za-z0-9_-]{3,32}"></label>
@@ -33,7 +35,7 @@ button:disabled{opacity:.55;cursor:default}
 <section id="agent" class="card agent-panel" hidden></section>
 </main>
 <script type="text/lucky-pending" data-module>
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
+import {initializeApp,getApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {mountAgentPanel} from './agent-ui.mjs?v=team1';
 const firebaseConfig = {
@@ -75,7 +77,14 @@ onAuthStateChanged(auth, async user => {
   panel.replaceChildren();
   panel.hidden = logout.hidden = true;
   login.hidden = Boolean(user);
-  if (!user) return;
+  if (!user) {
+    if(document.documentElement.hasAttribute('data-wallet-only') && !location.search.includes('agentLogin')){
+      const clientAuth=getAuth(getApp('lucky-lottery-client'));
+      await clientAuth.authStateReady();
+      if(version===generation && clientAuth.currentUser)location.replace('./client.html?walletFrom=agent');
+    }
+    return;
+  }
   const report=document.createElement('div');
   panel.append(report);
   const refresh = mountAgentPanel(app, panel, false);
@@ -89,6 +98,7 @@ onAuthStateChanged(auth, async user => {
   if (version !== generation) return;
   status.textContent = '';
   panel.hidden = logout.hidden = false;
+  if(document.documentElement.hasAttribute('data-wallet-only'))return;
   Promise.all([import('./game-report-ui.mjs?v=1'),import('https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js')])
     .then(([{mountReport},{getFunctions,httpsCallable}])=>{
       if(version!==generation)return;

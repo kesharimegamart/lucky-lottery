@@ -216,10 +216,12 @@ for(const file of ['app','auth','firestore','functions']){
 #profileWait .profileBar{margin:12px 0 0;height:11px;border-radius:8px;background:linear-gradient(100deg,#ffffff0e 20%,#ffffff22 50%,#ffffff0e 80%);background-size:200% 100%;animation:profileLoad 1.4s linear infinite}
 @keyframes profileLoad{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){#profileWait .profileBar{animation:none}}
-</style></head><body>
+</style><style>
+html[data-wallet-only] :is(#clientRoundEntry,#myRoundEntries,#cricketView,.home-link,.wallet-pin-meta span[title],.fun-footer details:first-child){display:none!important}
+</style></head><body data-page="client">
 <style>html[data-check-mode] body>:not(#modeMask){display:none!important}#modeMask{position:fixed;inset:0;display:grid;place-content:center;background:#edf4f7;color:#183449;text-align:center;font:16px system-ui;z-index:2147483647}#modeMask a{color:#006b59;padding:14px}</style>
 <div id="modeMask" role="status">कनेक्शन जाँच रहे हैं…<a href="">फिर कोशिश करें</a></div>
-<script type="module" src="./balance-gate.mjs?v=1"></script><header class="wallet-pin" id="walletPin" hidden>
+<script type="module" src="./balance-gate.mjs?v=wallet3"></script><header class="wallet-pin" id="walletPin" hidden>
 <a href="./index.html?v=wallet1213r1">Lucky Wallet</a>
 <div class="wallet-pin-meta">
 <div class="pin-identity"><strong class="pin-client-name" id="pinClient"></strong>
@@ -410,6 +412,7 @@ const firebaseConfig = {
   appId: "1:124480241873:web:4b2592767e7186dc3f05f0",
   measurementId: "G-TN1P1PTKJJ"
 };
+const walletOnly=document.documentElement.hasAttribute('data-wallet-only');
 import {roundLedgerDetails} from './round-history.mjs?v=ledger-detail-1';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-functions.js';
 
@@ -579,6 +582,7 @@ function makeHistoryRow(t) {
   if (Object.hasOwn(roundTitles, t.reason)) meta.title = roundTitles[t.reason];
   if(t.transferId)meta.title=(t.reason==='transfer_in'?'Received · ':'Sent · ')+t.other+' · '+(type.startsWith('principal')?'मूल':'Commission')+' · Ref '+t.transferId.slice(-8);
   if(t.cricket) meta.title='Cricket · '+meta.title+' · '+t.cricket;
+  if(walletOnly && (t.roundId || t.cricket || /^(round_|cricket_)/.test(t.reason||'')))meta.title='Wallet · '+(meta.direction==='credit'?'Credit':meta.direction==='debit'?'Debit':'Transaction');
   const item = document.createElement('div');
   item.className = 'tx-row tx-' + meta.direction;
   function part(tag,cls,value){const el=document.createElement(tag);el.className=cls;if(value!==undefined)el.textContent=value;return el}
@@ -608,7 +612,7 @@ function renderClientHistoryPage() {
   $('history').replaceChildren();
   page.docs.forEach((entry, index) => {
     const value=entry.data();
-    if(value.cricket&&value.matchId){
+    if(!walletOnly&&value.cricket&&value.matchId){
       $('history').append(page.cricketLedger(value,async id=>{
         if(!page.valid())return [];
         await requireAgentAccess();
@@ -622,6 +626,7 @@ function renderClientHistoryPage() {
     const icon = row.querySelector('.tx-icon');
     icon.textContent = String(historyPageIndex * historyPageSize + index + 1);
     icon.classList.add('tx-index');
+    if(walletOnly){$('history').append(row);return}
     $('history').append(roundLedgerDetails({...entry.data(),id:entry.id}, row, loadClientLedgerRound));
   });
   if (!page.docs.length) $('history').textContent = 'अभी कोई Transaction नहीं';
@@ -646,12 +651,19 @@ async function loadClientHistoryPage(index, reset = false) {
     const {walletPage,cricketLedger}=await import('./cricket-history.mjs?v=1');
     const valid=()=>generation===sessionGeneration&&auth.currentUser?.uid===user.uid;
     const tx=collection(db,'walletClients',user.uid,'transactions');
-    const batch=await walletPage(async(after,n)=>{
+    const readPage=async(after,n)=>{
       if(!valid()||request!==historyRequestId)return [];
       const clauses=[orderBy('createdAt','desc'),limit(n)];
       if(after)clauses.push(startAfter(after));
       return (await getDocs(query(tx,...clauses))).docs;
-    },historyPageSize,index>0?historyPages[index-1]:undefined);
+    };
+    const previous=index>0?historyPages[index-1]:undefined;
+    let batch;
+    if(walletOnly){
+      const rows=await readPage(previous?.after,historyPageSize+1);
+      const docs=rows.slice(0,historyPageSize);
+      batch={docs,after:docs.at(-1),more:rows.length>historyPageSize};
+    }else batch=await walletPage(readPage,historyPageSize,previous);
     if(!valid()||request!==historyRequestId)return;
     if(reset)historyPages=[];
     historyPages[index]={...batch,valid,tx,cricketLedger};
@@ -687,11 +699,12 @@ async function loadDailyEstimate(wallet, generation) {
 }
 
 let cricketPanel;
-onSnapshot(doc(db,'settings','cricketNotice'),snap=>{
+if(!walletOnly)onSnapshot(doc(db,'settings','cricketNotice'),snap=>{
   $('cricketView').hidden=!snap.exists();
   cricketPanel?.('refresh');
 },()=>{});
 async function showCricket(visible) {
+  if(walletOnly)return;
   if (!visible) { cricketPanel?.(false); return; }
   try {
     const {mountCricket}=await import('./cricket-ui.mjs?v=24');
@@ -777,7 +790,7 @@ onAuthStateChanged(auth, async user => {
     $('panel').classList.remove('hidden');
     window.loginStage();
     say('');
-    if (location.hash==='#cricketView') {
+    if (!walletOnly && location.hash==='#cricketView') {
       $('cricketView').open=true;
       $('cricketView').scrollIntoView({block:'start'});
     }
@@ -789,7 +802,8 @@ onAuthStateChanged(auth, async user => {
         say(error.message, true);
       }
     }, 15000);
-    void loadRounds(generation);
+    if(!walletOnly) void loadRounds(generation);
+    else httpsCallable(getFunctions(app,'asia-south1'),'recordWalletLogin')().catch(()=>{});
     unsubscribe = onSnapshot(walletRef, async snapshot => {
       if (generation !== sessionGeneration || snapshot.metadata.fromCache) return;
       if (!snapshot.exists() || !snapshot.data().active) {
@@ -803,6 +817,10 @@ onAuthStateChanged(auth, async user => {
       $('pinMool').textContent = fmt(current.principalCoins);
       $('commission').textContent = fmt(current.commissionCoins);
       $('total').textContent = fmt(current.principalCoins + current.commissionCoins);
+      if(walletOnly && current.principalCoins!==wallet.principalCoins){
+        wallet.principalCoins=current.principalCoins;
+        loadDailyEstimate(current,generation).catch(()=>{});
+      }
       historyStale = true;
       if ($('walletHistory').open && historyPageIndex === 0) void loadClientHistoryPage(0, true);
     }, async error => {

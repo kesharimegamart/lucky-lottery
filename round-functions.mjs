@@ -22,13 +22,14 @@ async function requireFullSite(request) {
   }
 }
 
-function onCall(config,handler){
+function onCall(config,handler,walletAccess=false){
   return firebaseCall(config,async request=>{
     if(request.auth)await checkLogin(db,request.auth);
-    await requireFullSite(request);
+    if(!walletAccess) await requireFullSite(request);
     return handler(request);
   });
 }
+const walletCall=(config,handler)=>onCall(config,handler,true);
 const options = { region: 'asia-south1', maxInstances: 5 };
 
 function requireUser(request, admin = false) {
@@ -56,7 +57,8 @@ async function execute(work) {
   }
 }
 
-export const agentWallet = onCall(options, request => {
+export const agentWallet = walletCall(options, async request => {
+  if(request.data?.action==='gameReport')await requireFullSite(request);
   const actor = requireUser(request);
   return execute(() => manageAgentWallet(db, getAuth(), actor, actor === adminUid, request.data || {}));
 });
@@ -73,7 +75,7 @@ async function linkedAgentAccess(uid) {
   return { allowed, linked: owner.exists };
 }
 
-export const agentClientAccess = onCall(options, request => {
+export const agentClientAccess = walletCall(options, request => {
   const uid = requireUser(request);
   return execute(() => linkedAgentAccess(uid));
 });
@@ -111,7 +113,7 @@ export const getMyFunRoundEntries = onCall(options, request => {
   });
 });
 
-export const walletCommissionPreference = onCall(options, request => {
+export const walletCommissionPreference = walletCall(options, request => {
   const data = request.data || {};
   const self = data.action === 'self';
   const actor = requireUser(request, !self);
@@ -226,7 +228,7 @@ export const settleFunRounds = onSchedule({
 });
 
 
-export const recordWalletLogin = onCall(options, async request => {
+export const recordWalletLogin = walletCall(options, async request => {
   const uid = requireUser(request);
   if ((await db.collection('walletClients').doc(uid).get()).get('active') !== true) {
     throw new HttpsError('failed-precondition', 'Wallet is inactive');
@@ -310,7 +312,7 @@ export const cricketSync=onSchedule({region:options.region,schedule:'* * * * *',
 });
 
 import { transfers } from './coin-transfer.mjs';
-export const coinTransfer=onCall({...options,concurrency:4},request=>{
+export const coinTransfer=walletCall({...options,concurrency:4},request=>{
  const uid=requireUser(request);
  return execute(()=>transfers(db,getAuth(),request.auth,uid===adminUid,request.data||{}));
 });
@@ -388,7 +390,7 @@ export const adminDailyTransfers=onCall(options,async request=>{
 });
 
 import {randomUUID as friendUid} from 'node:crypto';
-export const clientFriend=onCall(options,async request=>{
+export const clientFriend=walletCall(options,async request=>{
  const actor=requireUser(request),d=request.data||{},auth=getAuth();
  const ref=(col,id)=>db.collection(col).doc(id);
  const cfg=ref('friendSettings','main'),audit=db.collection('friendRecords');

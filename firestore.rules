@@ -80,7 +80,7 @@ service cloud.firestore {
     }
 
     match /settings/{id} {
-      allow get: if id == 'siteMode' || fullSite() || isAdmin();
+      allow get: if id in ['siteMode','walletCommissionRates'] || fullSite() || isAdmin();
       allow list: if fullSite() || isAdmin();
       allow write: if isAdmin();
     }
@@ -92,7 +92,7 @@ service cloud.firestore {
 
     match /agents/{agentUid} {
       allow get: if isAdmin()
-        || (fullSite() && signedIn() && request.auth.uid == agentUid);
+        || (signedIn() && request.auth.uid == agentUid);
 
       allow list: if isAdmin();
 
@@ -305,7 +305,7 @@ service cloud.firestore {
 
       match /transactions/{transactionId} {
         allow get, list: if isAdmin()
-          || (fullSite() && canReadOwnWallet(clientUid));
+          || canReadOwnWallet(clientUid);
 
         allow create: if isAdmin()
           && validTransactionCreate(clientUid, transactionId);

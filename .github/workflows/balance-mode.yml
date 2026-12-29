@@ -1,4 +1,4 @@
-name: Balance mode Firebase deployment
+name: Wallet mode Firebase deployment
 on:
   push:
     branches: [main]
@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   deploy:
-    if: github.event.before == 'b73b5c8922b0f5e5c12f12146bb702592a5c7d7f'
+    if: github.event.before == '48c254f146278c6afd39cf6632dcd8f0e7ebd4ef'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-check-mode lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,6 +19,9 @@ button:disabled{opacity:.55;cursor:default}
 </style>
 </head>
 <body>
+<style>html[data-check-mode] body>:not(#modeMask){display:none!important}#modeMask{position:fixed;inset:0;display:grid;place-content:center;background:#edf4f7;color:#183449;text-align:center;font:16px system-ui;z-index:2147483647}#modeMask a{color:#006b59;padding:14px}</style>
+<div id="modeMask" role="status">कनेक्शन जाँच रहे हैं…<a href="">फिर कोशिश करें</a></div>
+<script type="module" src="./balance-gate.mjs?v=1"></script>
 <main>
 <header><div><h1>Lucky Wallet</h1><small>Agent Console</small></div><button id="logout" hidden>Logout</button></header>
 <form id="login" class="card" hidden>
@@ -29,7 +32,7 @@ button:disabled{opacity:.55;cursor:default}
 <p id="status" role="status"></p>
 <section id="agent" class="card agent-panel" hidden></section>
 </main>
-<script type="module">
+<script type="text/lucky-pending" data-module>
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {mountAgentPanel} from './agent-ui.mjs?v=team1';
